@@ -533,7 +533,7 @@ namespace {
     }
 
     void DrawArrayList(float width) {
-        if (!Options::arrayList.On()) return;
+        if (!Options::arrayList.On() || MenuState::boardOpen.load()) return;
         std::vector<std::pair<float, const std::string*>> names;
         for (const auto& mod : Registry::Mods()) {
             if (mod->enabled.load()) names.push_back({ImGui::CalcTextSize(mod->name.c_str()).x, &mod->name});

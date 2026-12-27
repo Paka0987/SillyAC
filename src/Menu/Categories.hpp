@@ -45,6 +45,8 @@ namespace Silly::Category {
 
     inline constexpr const char* kBurgerBot = "Burger Bot";
 
+    inline constexpr const char* kPlugins = "Plugins";
+
     inline constexpr const char* kExperimental = "Experimental";
 
     struct Place {
@@ -85,6 +87,7 @@ namespace Silly::Category {
             {kSoundBoard, kFun},
             {kBurgerBot, kTop},
             {kOnline, kTop},
+            {kPlugins, kTop},
             {kExperimental, kTop},
     };
 

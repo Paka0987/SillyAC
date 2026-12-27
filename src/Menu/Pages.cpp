@@ -7,6 +7,7 @@
 #include "Mods.hpp"
 #include "NameList.hpp"
 #include "Online.hpp"
+#include "Plugins.hpp"
 #include "Sound.hpp"
 #include "Travel.hpp"
 
@@ -266,6 +267,24 @@ namespace Silly::Pages {
             return rows;
         }
 
+        std::vector<Row> PluginRows() {
+            std::vector<Row> rows;
+            const auto plugins = Plugins::All();
+            for (const Plugins::Entry& plugin : plugins) {
+                const std::string version = plugin.version.empty() ? "" : " " + plugin.version;
+                const std::string by = plugin.author.empty() ? "" : " by " + plugin.author;
+                const std::string about = !plugin.status.empty() ? plugin.status : plugin.on ? plugin.name + version + by : plugin.file + " is off. Only turn on plugins from people you trust";
+                Row row = ActionRow(plugin.asking ? "Press again to trust " + plugin.name : "Use " + plugin.name, about, [file = plugin.file] { Plugins::Switch(file); });
+                row.fixed = false;
+                row.active = plugin.on;
+                rows.push_back(std::move(row));
+            }
+            if (Plugins::NeedsRestart()) rows.push_back(ActionRow("Restart the game to apply", "Plugins only start or stop when the game starts", {}));
+            if (plugins.empty()) rows.push_back(ActionRow("No plugins yet", "Copy .so plugins to files/SillyAC/Plugins in the game's folder, then restart the game", {}));
+            rows.push_back(ActionRow("Make your own plugin", "Get SillyPluginTemplate.zip from the newest release at github.com/Paka0987/SillyAC", {}));
+            return rows;
+        }
+
         std::vector<Row> CreditRows() {
             return {
                     ActionRow("Menu by Silly", "Made Silly.AC and its look", {}),
@@ -274,7 +293,7 @@ namespace Silly::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kOnline, Category::kGoop}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins}) {
                 if (name == page) return true;
             }
             return false;
@@ -301,6 +320,7 @@ namespace Silly::Pages {
             for (const Category::Place& place : Category::kLayout) {
                 if (HasContent(place.name)) tree.push_back({place.name, place.parent});
             }
+            for (const std::string& page : Plugins::LoadedPages()) tree.push_back({page, Category::kPlugins});
             for (const std::string& category : Registry::Categories()) {
                 if (!listed(category)) tree.push_back({category, kMain});
             }
@@ -313,7 +333,7 @@ namespace Silly::Pages {
                 tree.push_back({group.name + kSuffix, *group.parent ? group.parent + kSuffix : kModSettings});
             }
             for (const std::string& group : Registry::SettingGroups()) {
-                if (!listed(group + kSuffix)) tree.push_back({group + kSuffix, kModSettings});
+                if (!listed(group + kSuffix) && !Plugins::IsPage(group)) tree.push_back({group + kSuffix, kModSettings});
             }
             return tree;
         }
@@ -345,11 +365,19 @@ namespace Silly::Pages {
             if (category == Category::kPlayers) return PlayerRows(false);
             if (category == Category::kOnline) return OnlineRows();
             if (category == Category::kGoop) return GoopRows();
+            if (category == Category::kPlugins) return PluginRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows();
             if (category == kConfig) return ConfigRows();
             if (category == kCredits) return CreditRows();
             std::vector<Row> rows;
+            if (Plugins::IsPage(category)) {
+                rows = ModsWhere([&](const Mod& mod) { return mod.category == category; });
+                for (const auto& setting : Registry::Settings()) {
+                    if (setting->group == category) rows.push_back(SettingRow(*setting));
+                }
+                return rows;
+            }
             for (const auto& setting : Registry::Settings()) {
                 if (!setting->group.empty() && setting->group + kSuffix == category) rows.push_back(SettingRow(*setting));
             }

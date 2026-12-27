@@ -35,7 +35,8 @@ namespace Silly::HandMenu {
         constexpr float kHeight = 236.0f;
         constexpr float kKeysHeight = 174.0f;
         constexpr float kKeysGap = 8.0f;
-        constexpr float kLift = 0.02f;
+        constexpr float kGripOverlap = 0.008f;
+        constexpr float kTowardsFace = 0.03f;
         constexpr float kEdge = 8.0f;
         constexpr float kHeader = 36.0f;
         constexpr float kSideWidth = 84.0f;
@@ -562,7 +563,7 @@ namespace Silly::HandMenu {
             paint.originY = kHeight * 0.5f;
             paint.down = true;
             paint.alpha = base;
-            paint.Box({0.0f, 0.0f, kWidth, kHeight}, 14.0f, Canvas::Fade(look.back, 0.97f));
+            paint.Box({0.0f, 0.0f, kWidth, kHeight}, 14.0f, look.back);
             paint.Frame({0.0f, 0.0f, kWidth, kHeight}, 14.0f, 1.3f, Canvas::Fade(look.accent, 0.55f));
             paint.Box({kEdge, kHeader - 1.0f, kWidth - kEdge * 2.0f, 0.8f}, 0.0f, Canvas::Fade(look.dim, 0.35f));
             PaintHeader(paint);
@@ -616,7 +617,7 @@ namespace Silly::HandMenu {
             paint.originY = kKeysHeight * 0.5f;
             paint.down = true;
             paint.alpha = base;
-            paint.Box({0.0f, 0.0f, kWidth, kKeysHeight}, 14.0f, Canvas::Fade(look.back, 0.97f));
+            paint.Box({0.0f, 0.0f, kWidth, kKeysHeight}, 14.0f, look.back);
             paint.Frame({0.0f, 0.0f, kWidth, kKeysHeight}, 14.0f, 1.3f, Canvas::Fade(look.accent, 0.55f));
 
             const Rect field{kEdge, 8.0f, kWidth - kEdge * 2.0f, 26.0f};
@@ -709,7 +710,8 @@ namespace Silly::HandMenu {
             const Quaternion base = attachedLeft ? Scene::Euler(315, 345, 180) : Scene::Euler(315, 15, 0);
             const Quaternion tilt = Scene::Euler(Options::handTilt.Float(), Options::handTurn.Float(), Options::handRoll.Float());
             const Vector3 moved(Options::handX.Float() * side, Options::handY.Float(), Options::handZ.Float());
-            anchor->SetLocal(Vector3(0.06f * side, 0.05f, 0.06f) + moved, base * tilt);
+            const Vector3 aboveHand(-kTowardsFace, 0.0f, kHeight * kUnit * 0.5f * Options::menuSize.Float() - kGripOverlap);
+            anchor->SetLocal(Vector3(0.06f * side, 0.05f, 0.06f) + Scene::Turn(base, aboveHand) + moved, base * tilt);
         }
 
         Vector3 PointerOffset() { return {0.0f, Options::pointerHeight.Float(), Options::pointerReach.Float()}; }
@@ -742,7 +744,7 @@ namespace Silly::HandMenu {
 
         Vector3 BoardPlace(int board) {
             const float drop = board == 0 ? 0.0f : (kHeight + kKeysHeight) * 0.5f + kKeysGap;
-            return {0.0f, 0.0f, kLift - drop * kUnit};
+            return {0.0f, 0.0f, -drop * kUnit};
         }
 
         void Prepare() {

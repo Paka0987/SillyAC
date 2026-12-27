@@ -36,6 +36,7 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Fun | Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
+| Plugins | Mods made by other people, each plugin with its own page |
 | Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 
 ## Controls
@@ -125,6 +126,20 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Giveaway Bags** (Items > Bags) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
 - Monsters stay at 10 at a time, because more of them can crash the game.
+
+## Plugins
+
+The **Plugins** tab runs mods that other people made for this menu. A plugin is one `.so` file.
+
+![The Plugins tab and a plugin page](docs/plugins.png)
+
+1. Copy it to `Android/data/woosterGames.animalCompany/files/SillyAC/Plugins` on the headset.
+2. Start the game, open **Plugins** and press **Use (plugin)**. Press it again to say that you trust it.
+3. Restart the game. The plugin gets its own page in the tab.
+
+**Only use plugins from people you trust.** A plugin is a real program and can do anything the game can. New plugins and changed files stay off until you turn them on. If a plugin closes the game, the menu turns it off the next time you start.
+
+**To make your own**, download `SillyPluginTemplate.zip` from the [newest release](https://github.com/Paka0987/SillyAC/releases/latest). It has a starter plugin, three examples and a workflow that builds it on GitHub, so you don't have to install anything. The same files are in [`plugin-template`](plugin-template).
 
 ## Experimental
 
@@ -240,6 +255,8 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | `config.json` | Your settings, enabled mods and favorites |
 | `preset1.json` to `preset3.json` | Saved presets |
 | `Sounds/` | Sound files for the Sound Board and emotes. The launcher can fill it with the emote sounds |
+| `Plugins/` | Plugins made by other people |
+| `plugins.json` | Which plugins you trust |
 | `builds/` | Saved builds from Builder Mode |
 | `goop/` | Saved goop builds |
 | `waypoints.json` | Your waypoints and home |
@@ -260,6 +277,8 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | `src/Mods` | The mods |
 | `src/Net` | Connection to the menu server |
 | `src/Overlay` | OpenXR laser panel |
+| `src/Plugins` | Loads plugins and gives them their functions |
+| `plugin-template` | The template for making plugins |
 | `assets` | Font atlas, menu sounds, emotes and the speech recognizer |
 | `tools` | The script that makes the font atlas and the menu sounds |
 | `launcher` | The launcher app and the loader that starts the menu with the game |

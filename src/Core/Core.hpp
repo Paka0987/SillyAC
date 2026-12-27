@@ -80,6 +80,7 @@ namespace Silly {
                        std::vector<std::string> incompatible = {});
         Mod& AddButton(std::string category, std::string name, std::string description,
                        std::function<void()> action);
+        Setting& AddSetting(std::unique_ptr<Setting> setting);
     }
 
     namespace Runtime {

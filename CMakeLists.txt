@@ -194,6 +194,8 @@ add_library(SillyAC SHARED
         src/Net/Link.cpp
         src/Net/Online.cpp
         src/Net/Socket.cpp
+        src/Plugins/PluginGame.cpp
+        src/Plugins/Plugins.cpp
         src/Overlay/XrHands.cpp
         src/Overlay/XrHook.cpp
         src/Overlay/XrMenuBridge.cpp
@@ -222,6 +224,8 @@ target_include_directories(SillyAC PRIVATE
         src/Mods
         src/Net
         src/Overlay
+        src/Plugins
+        plugin-template/include
         extern/json
         extern/imgui
         extern/imgui/backends

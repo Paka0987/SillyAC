@@ -333,6 +333,8 @@ namespace Silly {
             mod.type = ModType::Fixed;
             return mod;
         }
+
+        Setting& AddSetting(std::unique_ptr<Setting> setting) { return Add(std::move(setting)); }
     }
 
     namespace Runtime {

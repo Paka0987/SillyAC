@@ -10,6 +10,7 @@ on:
       - CMakeLists.txt
       - build.ps1
       - launcher/SillyLauncher.apk
+      - plugin-template/**
       - .github/workflows/release.yml
   workflow_dispatch:
 
@@ -56,6 +57,20 @@ jobs:
           if ((Get-Item libSillyAC.so).Length -lt 40MB) { throw 'The build is too small, so assets are missing.' }
           if (-not (Test-Path launcher\SillyLauncher.apk)) { throw 'launcher\SillyLauncher.apk is missing.' }
 
+      - name: Pack the plugin template
+        shell: pwsh
+        run: |
+          .\plugin-template\build.ps1 -Examples
+          if ($LASTEXITCODE -ne 0) { throw 'The plugin template does not build.' }
+          $nm = Join-Path $env:ANDROID_NDK_HOME 'toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-nm.exe'
+          foreach ($plugin in Get-ChildItem plugin-template\out\*.so) {
+            $symbols = & $nm -D --defined-only $plugin.FullName
+            if (-not ($symbols -match ' T silly_plugin_start$')) { throw "$($plugin.Name) cannot be loaded." }
+          }
+          Compress-Archive plugin-template\out\hand-lasers.so, plugin-template\out\item-fountain.so, plugin-template\out\friend-finder.so ExamplePlugins.zip
+          git archive --format=zip -o SillyPluginTemplate.zip HEAD:plugin-template
+          if ($LASTEXITCODE -ne 0) { throw 'The template could not be packed.' }
+
       - name: Post the release
         shell: pwsh
         env:
@@ -65,16 +80,4 @@ jobs:
         run: |
           $title = "$env:MESSAGE".Split("`n")[0].Trim()
           if (-not $title) { $title = "Build $env:GITHUB_RUN_NUMBER" }
-          gh release create "build-$env:GITHUB_RUN_NUMBER" libSillyAC.so launcher\SillyLauncher.apk --target $env:GITHUB_SHA --title $title --notes "Install SillyLauncher.apk on your headset, open it and press Patch or Update. It downloads libSillyAC.so by itself. The older launcher cannot download this menu, so uninstall that one. Built from $env:GITHUB_SHA." --latest
-
-      - name: Remove the builds of the old menu
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          foreach ($number in 4..17) {
-            gh release delete "build-$number" --cleanup-tag --yes 2>$null
-            if ($LASTEXITCODE -ne 0) { Write-Host "build-$number is not there" }
-          }
-          exit 0
+          gh release create "build-$env:GITHUB_RUN_NUMBER" libSillyAC.so launcher\SillyLauncher.apk SillyPluginTemplate.zip ExamplePlugins.zip --target $env:GITHUB_SHA --title $title --notes "Install SillyLauncher.apk on your headset, open it and press Patch or Update. It downloads libSillyAC.so by itself. The older launcher cannot download this menu, so uninstall that one. SillyPluginTemplate.zip is for making your own plugins, and ExamplePlugins.zip has three to try. Built from $env:GITHUB_SHA." --latest

@@ -12,6 +12,7 @@ namespace Silly::Config {
         std::mutex nameLock;
         constexpr const char* kMenuName = "Silly.AC";
         constexpr const char* kOldFolder = "HamburburAC";
+        constexpr const char* kOldName = "Hamburbur.AC";
         constexpr const char* kBotName = "Burger Bot";
         std::string menuName = kMenuName;
         std::string botName = kBotName;
@@ -119,7 +120,10 @@ namespace Silly::Config {
             Runtime::Notify("Config", "Config file is damaged");
             return;
         }
-        if (root.contains("menu_name") && root["menu_name"].is_string()) SetMenuName(root["menu_name"].get<std::string>());
+        if (root.contains("menu_name") && root["menu_name"].is_string()) {
+            const std::string name = root["menu_name"].get<std::string>();
+            SetMenuName(name == kOldName ? kMenuName : name);
+        }
         if (root.contains("bot_name") && root["bot_name"].is_string()) SetBotName(root["bot_name"].get<std::string>());
         if (root.contains("settings") && root["settings"].is_object()) {
             const auto& values = root["settings"];

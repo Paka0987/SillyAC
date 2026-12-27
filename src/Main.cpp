@@ -25,6 +25,7 @@
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
 #include "NameList.hpp"
+#include "Plugins.hpp"
 #include "QuickWheel.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
@@ -73,7 +74,8 @@ namespace {
         MenuState::rightHanded = Options::rightHanded.On();
         MenuState::holdToOpen = !Options::toggleMenu.On();
         bool wanted = !Runtime::Toasts().empty();
-        if (!wanted && Options::arrayList.On()) {
+        MenuState::boardOpen = UsesHandMenu() && HandMenu::IsOpen();
+        if (!wanted && Options::arrayList.On() && !MenuState::boardOpen.load()) {
             for (const auto& mod : Registry::Mods()) wanted = wanted || mod->enabled.load();
         }
         MenuState::hudWanted = wanted;
@@ -141,6 +143,7 @@ namespace {
             configLoaded = true;
             Runtime::CheckSupport();
             Config::Load(0);
+            Plugins::Started();
             Runtime::Notify("Silly.AC", "Loaded, open with " + Options::menuButton.Text());
             Runtime::Notify("Credits", "Menu by Silly, mods by Rain.lol");
         }
@@ -148,6 +151,7 @@ namespace {
         Emotes::Tick(handButtons.menu, newFrame);
         if (newFrame) QuickWheel::Tick();
         Runtime::Tick();
+        Plugins::EndFrame();
         HollowPurple::Tick();
         ItemMods::Tick();
         Giveaway::Tick();
@@ -193,6 +197,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
     Net::UseJava(vm);
     Mods::Register();
+    Plugins::Load();
     XrHook::EnsureInstalled();
     BNM::Loading::AddOnLoadedEvent(OnLoaded);
     BNM::Loading::TryLoadByJNI(env);
