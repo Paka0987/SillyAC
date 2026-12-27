@@ -80,6 +80,11 @@ namespace Silly::Online {
             status = text;
         }
 
+        void Note(const std::string& problem) {
+            __android_log_print(ANDROID_LOG_WARN, "SillyAC", "online: %s", problem.c_str());
+            std::ofstream(Config::Folder() / "online.txt", std::ios::trunc) << problem << "\n";
+        }
+
         json Call(const std::string& path, const json& body) {
             const json answer = json::parse(Net::Post(kServer, path, body.dump()), nullptr, false);
             if (answer.is_discarded() || Text(answer, "error") == "not found") throw std::runtime_error("The server is not ready");
@@ -239,6 +244,7 @@ namespace Silly::Online {
                         told = wanted;
                         members.clear();
                         messages.push_front(json({{"t", "room"}, {"room", told.room}, {"id", told.id}}).dump());
+                        __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: %s", told.room.empty() ? "not in a room" : "told the server which room this is");
                     }
                 }
                 for (const std::string& message : messages) link.Send(message);
@@ -265,9 +271,10 @@ namespace Silly::Online {
                 } catch (const Refused& problem) {
                     wait = kRefusedWait;
                     Lose(problem.what());
+                    Note(problem.what());
                 } catch (const std::exception& problem) {
                     Lose("Can't reach the server");
-                    std::ofstream(Config::Folder() / "online.txt", std::ios::trunc) << problem.what() << "\n";
+                    Note(problem.what());
                 }
                 Rest(wait * std::uniform_real_distribution(0.75, 1.25)(random));
                 wait = std::min(wait * 2.0, kLongestWait);

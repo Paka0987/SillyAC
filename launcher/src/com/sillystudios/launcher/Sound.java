@@ -47,4 +47,10 @@ final class Sound {
         }
         return sounds;
     }
+
+    static String names(List<Sound> sounds) {
+        StringBuilder text = new StringBuilder();
+        for (Sound sound : sounds) text.append(sound.name).append('\n');
+        return text.toString();
+    }
 }

@@ -43,6 +43,8 @@ namespace Silly::Category {
     inline constexpr const char* kFun = "Fun";
     inline constexpr const char* kEmotes = "Emotes";
     inline constexpr const char* kSoundBoard = "Sound Board";
+    inline constexpr const char* kMusic = "Music";
+    inline constexpr const char* kRock = "Rock Printer";
 
     inline constexpr const char* kBurgerBot = "Burger Bot";
 
@@ -86,6 +88,8 @@ namespace Silly::Category {
             {kFun, kTop},
             {kEmotes, kFun},
             {kSoundBoard, kFun},
+            {kMusic, kFun},
+            {kRock, kFun},
             {kRoom, kTop},
             {kBurgerBot, kTop},
             {kOnline, kTop},
@@ -119,9 +123,11 @@ namespace Silly::Category {
             "Spawn Monster", "Monster Gun", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
             "Projectile Gun", "Spawn Projectiles",
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
-            "Air Strike", "Hollow Purple", "Item Domain", "Item Black Hole",
+            "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain", "Item Black Hole",
             "Item Wings", "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
-            "Emote Wheel", "Stop Emote",
+            "Emote Wheel", "Stop Emote", "Emote Sounds",
+            "Play Theremin", "Play Ukulele", "Song Player",
+            "Rock Printer", "Undo Print",
             "Burger Bot", "Voice Control", "Test Voice",
             "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
     };
@@ -142,10 +148,13 @@ namespace Silly::Category {
             {"Gun", ""},
             {"Power", ""},
             {"Air Strike", "Power"},
+            {"Missiles", "Power"},
             {"Domain", "Power"},
             {"Black Hole", "Power"},
             {"Wings", ""},
             {"Emotes", ""},
+            {"Music", ""},
+            {"Rock Printer", ""},
             {"Burger Bot", ""},
             {"Experimental", ""},
     };
@@ -169,6 +178,8 @@ namespace Silly::Category {
             {kPowers, "Power"},
             {kFun, "Wings"},
             {kEmotes, "Emotes"},
+            {kMusic, "Music"},
+            {kRock, "Rock Printer"},
             {kExperimental, "Experimental"},
     };
 }

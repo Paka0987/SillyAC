@@ -163,6 +163,7 @@ add_library(SillyAC SHARED
         src/Mods/Dumper.cpp
         src/Mods/EmoteWheel.cpp
         src/Mods/Emotes.cpp
+        src/Mods/EmoteSounds.cpp
         src/Mods/Experimental.cpp
         src/Mods/Giveaway.cpp
         src/Mods/Goop.cpp
@@ -173,14 +174,25 @@ add_library(SillyAC SHARED
         src/Mods/Kits.cpp
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
+        src/Mods/Missiles.cpp
         src/Mods/Mods.cpp
         src/Mods/Monsters.cpp
         src/Mods/Movement.cpp
+        src/Mods/Instruments.cpp
+        src/Mods/Music.cpp
+        src/Mods/RockPlan.cpp
+        src/Mods/RockPrinter.cpp
+        src/Mods/RockShapes.cpp
+        src/Mods/RockSkin.cpp
+        src/Mods/RockStudio.cpp
+        src/Mods/RockWorld.cpp
+        src/Mods/Song.cpp
         src/Mods/Prefabs.cpp
         src/Mods/Projectiles.cpp
         src/Mods/Protection.cpp
         src/Mods/QuickWheel.cpp
         src/Mods/Rig.cpp
+        src/Mods/Rockets.cpp
         src/Mods/Room.cpp
         src/Mods/RobotVoice.cpp
         src/Mods/Size.cpp

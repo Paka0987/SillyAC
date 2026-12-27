@@ -107,6 +107,9 @@ final class Launcher {
             note("Looking for emote sounds on GitHub");
             List<Sound> found = Sound.all(Files.read(Sound.LIST));
             if (found.isEmpty()) throw new IOException("There are no emote sounds on GitHub");
+            prepare();
+            Files.write(new File(work, "sounds.txt"), new ByteArrayInputStream(Sound.names(found).getBytes(StandardCharsets.UTF_8)));
+            run("collect.sh");
             readInstalled();
             List<Sound> missing = new ArrayList<>();
             long size = 0;
@@ -123,7 +126,7 @@ final class Launcher {
             fetch(missing, size);
             run("sounds.sh");
             Files.clear(soundFolder());
-            note("Added " + missing.size() + " emote sounds. If the game is open, press Reload Sounds in the Sound Board");
+            note("Added " + missing.size() + " emote sounds. They play the next time you open the emote wheel");
             readInstalled();
         });
     }
@@ -259,7 +262,7 @@ final class Launcher {
             newestInstalled = release != null && release.sha256.equals(menu);
             sounds = heard;
             soundState = heard.isEmpty() ? "none" : "ok";
-            soundText = heard.isEmpty() ? "None yet. Import gets them from GitHub" : heard.size() + " in your Sounds folder";
+            soundText = heard.isEmpty() ? "None yet. Import gets them from GitHub" : heard.size() + " in your EmoteSounds folder";
             publish();
         }
     }

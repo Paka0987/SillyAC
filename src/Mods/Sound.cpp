@@ -146,11 +146,6 @@ namespace Silly {
         std::ptrdiff_t gateOpenOffset = 0;
         std::ptrdiff_t gateQuietOffset = 0;
 
-        const std::filesystem::path& Folder() {
-            static const std::filesystem::path folder = Config::Folder() / "Sounds";
-            return folder;
-        }
-
         float Read(const Samples& samples, double position) {
             const auto index = static_cast<std::size_t>(position);
             const std::size_t size = samples->Size();
@@ -375,7 +370,7 @@ namespace Silly {
         Samples Load(const std::string& name) {
             auto track = std::make_shared<Track>();
             std::thread([name, track] {
-                Decode(Folder() / name, track);
+                Decode(SoundBoard::Folder() / name, track);
                 track->Finish();
             }).detach();
             return track;
@@ -587,6 +582,24 @@ namespace Silly {
     }
 
     namespace SoundBoard {
+        const std::filesystem::path& Folder() {
+            static const std::filesystem::path folder = Config::Folder() / "Sounds";
+            return folder;
+        }
+
+        std::vector<std::string> Files(const std::filesystem::path& folder) {
+            std::error_code error;
+            std::filesystem::create_directories(folder, error);
+            std::vector<std::string> found;
+            for (std::filesystem::directory_iterator file(folder, error), end; !error && file != end; file.increment(error)) {
+                std::string extension = file->path().extension().string();
+                for (char& c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (extension == ".wav" || extension == ".mp3" || extension == ".ogg" || extension == ".m4a") found.push_back(file->path().filename().string());
+            }
+            std::sort(found.begin(), found.end());
+            return found;
+        }
+
         std::vector<std::string> Names() {
             {
                 std::scoped_lock guard(lock);
@@ -679,7 +692,7 @@ namespace Silly {
                     board = usable ? Board{name, samples, 0.0, Runtime::Now(), dance * kBoardRate} : Board{};
                 }
                 if (!usable) {
-                    Runtime::Notify("Sound Board", "Could not play " + name);
+                    Runtime::Notify("Sound Board", "Could not play " + std::filesystem::path(name).filename().string());
                     return;
                 }
                 if (Options::boardMic.On()) WarnIfUnheard(ticket);
@@ -717,15 +730,7 @@ namespace Silly {
         }
 
         void Reload() {
-            std::error_code error;
-            std::filesystem::create_directories(Folder(), error);
-            std::vector<std::string> found;
-            for (std::filesystem::directory_iterator file(Folder(), error), end; !error && file != end; file.increment(error)) {
-                std::string extension = file->path().extension().string();
-                for (char& c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                if (extension == ".wav" || extension == ".mp3" || extension == ".ogg" || extension == ".m4a") found.push_back(file->path().filename().string());
-            }
-            std::sort(found.begin(), found.end());
+            std::vector<std::string> found = Files(Folder());
             std::scoped_lock guard(lock);
             names = std::move(found);
             listed = true;

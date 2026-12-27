@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,8 @@ namespace Silly::Sound {
 }
 
 namespace Silly::SoundBoard {
+    const std::filesystem::path& Folder();
+    std::vector<std::string> Files(const std::filesystem::path& folder);
     std::vector<std::string> Names();
     bool Playing(const std::string& name);
     bool Started(const std::string& name);

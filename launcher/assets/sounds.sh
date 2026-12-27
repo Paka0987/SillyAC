@@ -1,18 +1,5 @@
-[ -d "$DATA" ] || fail "Could not find the storage of your headset"
-OWNER="$APP:$(stat -c %g "$DATA")"
-LABEL=$(label "$DATA")
-FOLDER="$DATA"
-if [ -d "$DATA/$GAME/files/HamburburAC" ] && [ ! -e "$DATA/$GAME/files/SillyAC" ]; then
-    mv "$DATA/$GAME/files/HamburburAC" "$DATA/$GAME/files/SillyAC" || fail "Could not move your old menu folder"
-fi
-for part in "$GAME" files SillyAC Sounds; do
-    FOLDER="$FOLDER/$part"
-    [ -d "$FOLDER" ] && continue
-    mkdir "$FOLDER" && chown "$OWNER" "$FOLDER" && chmod 2770 "$FOLDER" && chcon "$LABEL" "$FOLDER" || fail "Could not make $FOLDER"
-done
-
-say "Putting them in the Sounds folder"
-LABEL=$(label "$FOLDER")
+sound_folder
+say "Putting them in the EmoteSounds folder"
 for file in "$WORK/sounds/"*; do
     [ -f "$file" ] || fail "There are no sounds to copy"
     case "$file" in *.part) continue ;; esac

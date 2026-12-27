@@ -39,11 +39,10 @@ namespace Silly::MenuUsers {
         }
 
         std::string RoomKey() {
-            static BNM::Method<Il2CppObject*> runner = Find("PrefabGenerator").GetMethod("get_runner", 0);
             static BNM::Method<Il2CppObject*> session = RunnerType().GetMethod("get_SessionInfo", 0);
             static BNM::Method<BNM::Structures::Mono::String*> name = BNM::Class("Fusion", "SessionInfo").GetMethod("get_Name", 0);
-            Il2CppObject* current = runner();
-            if (!current || !reinterpret_cast<UnityObject*>(current)->Alive()) return "";
+            Il2CppObject* current = NetPlayer::Runner();
+            if (!current) return "";
             Il2CppObject* info = session[current]();
             BNM::Structures::Mono::String* text = info ? name[info]() : nullptr;
             const std::string room = text ? text->str() : "";
@@ -140,7 +139,7 @@ namespace Silly::MenuUsers {
         }
 
         bool Supported() {
-            return HasMethod("NetPlayer", "get_objectID", 0) && HasMethod("NetPlayer", "get_localObjectID", 0) && HasMethod("PrefabGenerator", "get_runner", 0)
+            return HasMethod("NetPlayer", "get_objectID", 0) && HasMethod("NetPlayer", "get_localObjectID", 0) && BNM::Class("Fusion", "SimulationBehaviour").GetMethod("get_Runner", 0).IsValid()
                     && RunnerType().GetMethod("get_SessionInfo", 0).IsValid() && BNM::Class("Fusion", "SessionInfo").GetMethod("get_Name", 0).IsValid();
         }
     }

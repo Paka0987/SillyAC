@@ -203,6 +203,13 @@ namespace Silly::Game {
         return local && local->Alive() && local->IsMine() ? local : nullptr;
     }
 
+    Il2CppObject* NetPlayer::Runner() {
+        static BNM::Method<Il2CppObject*> method = BNM::Class("Fusion", "SimulationBehaviour").GetMethod("get_Runner", 0);
+        NetPlayer* local = method.IsValid() ? Local() : nullptr;
+        Il2CppObject* runner = local ? method[local]() : nullptr;
+        return runner && reinterpret_cast<UnityObject*>(runner)->Alive() ? runner : nullptr;
+    }
+
     std::optional<float> NetPlayer::Scale() {
         static BNM::Method<float> method = Type().GetMethod("get_playerScale", 0);
         if (!method.IsValid()) return std::nullopt;

@@ -1,1 +1,1 @@
-To use these sounds find your folder that contains your soundbaord sounds and add these files
+To use these sounds find your EmoteSounds folder (Android/data/woosterGames.animalCompany/files/SillyAC/EmoteSounds) and add these files

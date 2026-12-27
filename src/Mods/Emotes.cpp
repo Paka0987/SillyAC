@@ -2,6 +2,7 @@
 #include "BotWalk.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
+#include "EmoteSounds.hpp"
 #include "EmoteWheel.hpp"
 #include "Game.hpp"
 #include "Pack.hpp"
@@ -14,7 +15,6 @@
 #include "XrHook.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <atomic>
@@ -24,6 +24,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 
 namespace Silly::Emotes {
     using namespace Game;
@@ -148,21 +149,10 @@ namespace Silly::Emotes {
             return {position(0), rotation(3), {position(7), position(14)}, {rotation(10), rotation(17)}, rotation(21)};
         }
 
-        std::string Plain(const std::string& text) {
-            std::string plain;
-            for (const char c : text) {
-                if (c == '&') plain += "and";
-                else if (std::isalnum(static_cast<unsigned char>(c))) plain += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            }
-            constexpr std::pair<const char*, const char*> kSame[] = {{"getgriddy", "griddy"}, {"therobot", "robot"}, {"therenegade", "renegade"},
-                                                                    {"jabbaswitchwaylong", "jabbaswitchway"}};
-            for (const auto& [longer, shorter] : kSame) if (plain == longer) return shorter;
-            return plain;
-        }
-
-        std::string FindSound(const std::string& emote) {
-            for (const std::string& file : SoundBoard::Names()) if (Plain(file.substr(0, file.rfind('.'))) == Plain(emote)) return file;
-            return {};
+        std::vector<std::string> Names() {
+            std::vector<std::string> names;
+            for (const Pack::EmotePage& shown : Book().pages) for (const Pack::EmoteEntry& emote : shown.emotes) names.push_back(emote.name);
+            return names;
         }
 
         void Follow(float& from, float live, bool hold) {
@@ -281,7 +271,7 @@ namespace Silly::Emotes {
                 facingSet = false;
                 gripsSet = false;
             }
-            if (Options::emoteSounds.On()) sound = FindSound(emote.name);
+            if (Options::emoteSounds.On()) sound = EmoteSounds::Find(emote.name);
             if (sound.empty()) return;
             waiting = true;
             restarts = 0;
@@ -532,7 +522,10 @@ namespace Silly::Emotes {
             wheelFacing = Heading(player->Head()->GetRotation());
             handStart = HandOffset();
             wheel->SetActive(true);
-            if (Options::emoteSounds.On()) SoundBoard::Wake();
+            if (Options::emoteSounds.On()) {
+                EmoteSounds::Refresh();
+                SoundBoard::Wake();
+            }
             ShowPage();
         }
 
@@ -579,7 +572,7 @@ namespace Silly::Emotes {
                 wheel->Select(slot);
                 Scene::Vibrate(false, 0.15f, 0.02f);
                 const auto* emote = Entry(slot);
-                if (emote && Options::emoteSounds.On()) SoundBoard::Prepare(FindSound(emote->name));
+                if (emote && Options::emoteSounds.On()) SoundBoard::Prepare(EmoteSounds::Find(emote->name));
             }
             if (slot >= 0) {
                 recent = slot;
@@ -625,7 +618,9 @@ namespace Silly::Emotes {
     bool Choosing() { return open; }
 
     void Tick(bool menuPressed, bool newFrame) {
+        static bool collected = false;
         try {
+            if (!std::exchange(collected, true)) EmoteSounds::Collect(Names);
             if (menuPressed && motion >= 0 && !stopping) Stop();
             Advance();
             Hover();
@@ -658,5 +653,6 @@ namespace Silly::Emotes {
         wheelMod = &Registry::AddToggle(Category::kEmotes, "Emote Wheel", "Hold right B, point at an emote and let go", [] {}, WarnAboutButton, Stop);
         wheelMod->supported = supported;
         Registry::AddButton(Category::kEmotes, "Stop Emote", "Ends the emote you are doing", Stop).supported = supported;
+        Registry::AddButton(Category::kEmotes, "Emote Sounds", "Shows how many have one. Name your files after the emote", [] { EmoteSounds::ShowFolder(Names); });
     }
 }

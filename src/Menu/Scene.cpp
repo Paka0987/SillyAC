@@ -443,7 +443,7 @@ namespace Silly::Scene {
             SetTexture(material, Atlas());
             static int order = 0;
             order = (order + 1) % 64;
-            SetQueue(material, kTransparentQueue + 1 + order);
+            SetQueue(material, seeThrough ? kTransparentQueue - 1 : kTransparentQueue + 1 + order);
             body->mesh.Set(CreateMesh());
             ::GameObject* object = CreateObject("SillySurface");
             body->object.Set(object);

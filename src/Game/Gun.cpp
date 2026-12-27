@@ -75,10 +75,10 @@ namespace Silly {
 
     void Gun::Tick(float repeatDelay, const Action& action, bool needsHit) {
         const bool left = Options::gunHand.Int() == 1;
-        const bool aiming = left ? input.now.leftGrip : input.now.rightGrip;
+        const bool gripped = left ? input.now.leftGrip : input.now.rightGrip;
         const bool firing = left ? input.now.leftTrigger : input.now.rightTrigger;
         ::Transform* hand = left ? player->LeftHand() : player->RightHand();
-        if (!aiming || !hand) {
+        if (!gripped || !hand) {
             Hide();
             wasFiring = firing;
             return;
@@ -89,6 +89,9 @@ namespace Silly {
         RaycastHit hit;
         const bool found = Raycast(origin, direction, hit, kRange, kMapLayers);
         aimed = found;
+        aiming = true;
+        from = origin;
+        toward = direction;
         target = hit;
         const Vector3 end = found ? hit.point : origin + direction * kMissLength;
         const Color colour = BeamColour(found);
@@ -115,6 +118,7 @@ namespace Silly {
 
     void Gun::Hide() {
         aimed = false;
+        aiming = false;
         line.Hide();
         pointer.Destroy();
     }

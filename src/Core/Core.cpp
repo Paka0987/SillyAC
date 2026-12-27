@@ -255,6 +255,13 @@ namespace Silly {
         Setting& wingSpan = Decimal("Wings", "wing_span", "Wing Span", 1.3f, 0.5f, 2.5f, 0.1f);
         Setting& wingSize = Integer("Wings", "wing_size", "Feather Size %", 0, -100, 100, 10);
         Setting& wingFlap = Decimal("Wings", "wing_flap", "Flap Speed", 1, 0, 3, 0.25f);
+        Setting& musicVolume = Integer("Music", "music_volume", "Music Volume %", 100, 10, 100, 10);
+        Setting& musicScale = Choice("Music", "music_scale", "Notes You Can Play", 0, {"Easy", "Major", "Minor", "Blues", "Every Note", "Slide"});
+        Setting& musicKey = Choice("Music", "music_key", "Music Key", 0, {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"});
+        Setting& musicOctaves = Integer("Music", "music_octaves", "Octaves", 2, 1, 3);
+        Setting& songInstrument = Choice("Music", "song_instrument", "Songs Play On", 2, {"Theremin", "Ukulele", "Both"});
+        Setting& songTempo = Integer("Music", "song_tempo", "Song Speed %", 100, 50, 200, 10);
+        Setting& songRepeat = Toggle("Music", "song_repeat", "Repeat Songs", false);
         Setting& domainItem = Choice("Domain", "domain_item", "Domain Item", 0, {"Metal Ball", "Picked Item", "Random Items"});
         Setting& domainColour = Choice("Domain", "domain_colour", "Domain Color", 0, {"Purple", "Red", "Blue", "Rainbow", "Item Settings"});
         Setting& domainCount = Integer("Domain", "domain_count", "Domain Item Count", 60, 20, 100, 10);
@@ -279,6 +286,18 @@ namespace Silly {
         Setting& strikePattern = Choice("Air Strike", "strike_pattern", "Pattern", 0, {"Line", "Circle"});
         Setting& strikeCount = Integer("Air Strike", "strike_count", "Rockets", 8, 3, 15);
         Setting& strikeDelay = Integer("Air Strike", "strike_delay", "Countdown (Seconds)", 3, 1, 5);
+
+        Setting& missileKind = Choice("Missiles", "missile_kind", "Missile", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket"});
+        Setting& missileCount = Integer("Missiles", "missile_count", "Missiles Per Shot", 4, 1, 8);
+        Setting& missileSpeed = Integer("Missiles", "missile_speed", "Missile Speed", 25, 10, 50, 5);
+        Setting& missileRange = Integer("Missiles", "missile_range", "Lock Range (m)", 60, 20, 100, 10);
+
+        Setting& rockReplace = Toggle("Rock Printer", "rock_replace", "Replace Whole Asteroid", true);
+        Setting& rockFill = Integer("Rock Printer", "rock_fill", "Size On Asteroids %", 100, 30, 100, 10);
+        Setting& rockSize = Integer("Rock Printer", "rock_size", "Size In Caves (blocks)", 14, 8, 45, 1);
+        Setting& rockTurn = Choice("Rock Printer", "rock_turn", "Turn Shape", 0, {"To Me", "Right", "Away", "Left"});
+        Setting& rockLetters = Integer("Rock Printer", "rock_letters", "Letter Thickness", 4, 2, 12);
+        Setting& rockSpeed = Choice("Rock Printer", "rock_speed", "Print Speed", 1, {"Slow", "Normal", "Fast"});
 
         Setting& emoteButton = Choice("Emotes", "emote_button", "Emote Wheel Button", 0, {"Right B", "Right A", "Left X"});
         Setting& emoteHead = Toggle("Emotes", "emote_head", "Emotes Move Your Body", true);

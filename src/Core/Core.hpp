@@ -53,6 +53,7 @@ namespace Silly {
         std::atomic<bool> available{true};
         std::atomic<bool> enabled{false};
         std::atomic<bool> favourite{false};
+        bool remembered = true;
     };
 
     struct PlayerEntry {
@@ -108,6 +109,8 @@ namespace Silly {
         void SetMenuName(const std::string& name);
         std::string BotName();
         void SetBotName(const std::string& name);
+        std::string Note(const std::string& key);
+        void SetNote(const std::string& key, const std::string& text);
     }
 
     namespace Options {
@@ -250,6 +253,13 @@ namespace Silly {
         extern Setting& wingSpan;
         extern Setting& wingSize;
         extern Setting& wingFlap;
+        extern Setting& musicVolume;
+        extern Setting& musicScale;
+        extern Setting& musicKey;
+        extern Setting& musicOctaves;
+        extern Setting& songInstrument;
+        extern Setting& songTempo;
+        extern Setting& songRepeat;
         extern Setting& domainItem;
         extern Setting& domainColour;
         extern Setting& domainCount;
@@ -272,6 +282,16 @@ namespace Silly {
         extern Setting& strikePattern;
         extern Setting& strikeCount;
         extern Setting& strikeDelay;
+        extern Setting& missileKind;
+        extern Setting& missileCount;
+        extern Setting& missileSpeed;
+        extern Setting& missileRange;
+        extern Setting& rockReplace;
+        extern Setting& rockFill;
+        extern Setting& rockSize;
+        extern Setting& rockTurn;
+        extern Setting& rockLetters;
+        extern Setting& rockSpeed;
         extern Setting& emoteButton;
         extern Setting& emoteHead;
         extern Setting& emoteTilt;

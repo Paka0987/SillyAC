@@ -12,6 +12,7 @@
 #include "Labels.hpp"
 #include "Loot.hpp"
 #include "MenuUsers.hpp"
+#include "Missiles.hpp"
 #include "MenuState.hpp"
 #include "Mods.hpp"
 #include "AirStrike.hpp"
@@ -24,9 +25,11 @@
 #include "HollowPurple.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
+#include "Music.hpp"
 #include "NameList.hpp"
 #include "Plugins.hpp"
 #include "QuickWheel.hpp"
+#include "RockPrinter.hpp"
 #include "Room.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
@@ -161,10 +164,13 @@ namespace {
         SpawnGuard::Tick();
         Domain::Tick();
         Wings::Tick();
+        Music::Tick();
         Room::Tick();
         Builder::Tick();
+        RockPrinter::Tick();
         BlackHole::Tick();
         AirStrike::Tick();
+        Missiles::Tick();
         BurgerBot::Tick();
         Loot::Tick();
         Kits::Tick();

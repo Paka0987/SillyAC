@@ -71,6 +71,7 @@ namespace Silly::Game {
         std::optional<float> Scale();
         void SetScale(float value);
         static NetPlayer* Local();
+        static Il2CppObject* Runner();
     };
 
     struct Pin {

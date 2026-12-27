@@ -28,11 +28,6 @@ namespace Silly::Prefabs {
             return type;
         }
 
-        BNM::Method<Il2CppObject*>& Runner() {
-            static BNM::Method<Il2CppObject*> method = Find("PrefabGenerator").GetMethod("get_runner", 0);
-            return method;
-        }
-
         BNM::Method<void>& Despawn() {
             static BNM::Method<void> method = BNM::Class("Fusion", "NetworkRunner").GetMethod("Despawn", 1);
             return method;
@@ -58,7 +53,7 @@ namespace Silly::Prefabs {
 
         bool Delete(::Component* object) {
             static BNM::Method<void> request = ObjectType().GetMethod("RequestStateAuthority", 0);
-            Il2CppObject* runner = Runner()();
+            Il2CppObject* runner = NetPlayer::Runner();
             if (!runner) return false;
             if (!HasAuthority()[object]()) {
                 if (request.IsValid()) request[object]();
@@ -121,7 +116,7 @@ namespace Silly::Prefabs {
     }
 
     bool CanDelete() {
-        return ObjectType().IsValid() && Runner().IsValid() && Despawn().IsValid() && HasAuthority().IsValid() && IsChildOf().IsValid();
+        return ObjectType().IsValid() && BNM::Class("Fusion", "SimulationBehaviour").GetMethod("get_Runner", 0).IsValid() && Despawn().IsValid() && HasAuthority().IsValid() && IsChildOf().IsValid();
     }
 
     bool CanSpawn() { return HasMethod("NetworkPrefabSheet", "GetByName", 1) && HasMethod("PrefabGenerator", "SpawnNetworkObject", 3); }

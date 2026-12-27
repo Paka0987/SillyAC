@@ -32,8 +32,8 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Goop Builds, Prefabs, Recall Item, Bring My Items, Item Finder |
 | Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
-| Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
-| Fun | Item Wings, Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
+| Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
+| Fun | Item Wings, Emotes, Sound Board, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
@@ -136,6 +136,35 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 
 In Settings > Mod Settings > Wings Settings you can pick the item, the color, the number of feathers, the span and the flap speed. Items that can hurt somebody are refused. The picture is drawn on a PC from the mod's own code, not taken in the game.
 
+## Music
+
+**Fun > Music** plays the game's own theremin and ukulele. They are real items, so players near you hear them without the menu.
+
+- **Play Theremin** puts a theremin in front of you. Raise your right hand for higher notes and squeeze the right trigger to play. Squeeze harder to play louder.
+- **Play Ukulele** holds a ukulele at your chest. Your left hand picks the note: close to the ukulele is high, far away is low. The right trigger plucks the note and the right grip strums a chord.
+- The name of the note is shown above your hand, and the controller buzzes when it changes.
+- Press a song to hear it. The theremin plays the melody and the ukulele plays the chords.
+- For your own songs, copy `.mid` files to `files/SillyAC/Songs` in the game's folder and press **Reload Songs**.
+- **Music Settings** has the notes you can play, the key, octaves, volume, song speed, repeat and which instrument plays the songs. **Easy** only gives you notes that sound good together. **Slide** plays every pitch in between, like a real theremin.
+
+## Rock Printer
+
+**Fun > Rock Printer** turns a shape, your own words or a 3D model into real rock. Players near it see it without the menu, and everybody can climb it and mine it.
+
+![Shapes printed on a big asteroid](docs/rock-printer.png)
+
+1. Go to the asteroids, or to the rock in the mines or the subway maintenance tunnels.
+2. Pick a shape, or press **Type Text** and write something.
+3. Turn on **Rock Printer** and hold the grip to aim. You see a copy of what you get. Red means you can't print there.
+4. Pull the trigger and stay within 30 meters until it is done. A whole asteroid takes about 5 to 15 seconds.
+
+- **Undo Print** puts the old rock back. It also stops a print, and it remembers your last 10 prints in the room.
+- Every asteroid has a hard golden core that nobody can remove. The printer hides it inside the shape or puts the shape on a rock island, and words float in front of it. Thin shapes like the sword still show some of it.
+- **Rock Printer Settings** has the size, letter thickness, print speed and which way the shape looks. Turn **Replace Whole Asteroid** off to stick the shape on where you aim. In caves it always does that, on floors, walls and ceilings.
+- Blocks next to a player wait until that player steps back, so nobody gets stuck in rock.
+- For your own 3D models, copy `.obj` or `.stl` files to `files/SillyAC/Models` in the game's folder and press **Reload Models**. In Blender use **File > Export > Wavefront (.obj)** with the normal settings. Chunky models look best. Colors and textures are not printed.
+- In caves, ore that was hidden inside the rock can become visible.
+
 ## Plugins
 
 The **Plugins** tab runs mods that other people made for this menu. A plugin is one `.so` file.
@@ -214,12 +243,14 @@ You need a rooted Quest and Animal Company installed.
 1. Download `SillyLauncher.apk` from the [newest release](https://github.com/Paka0987/SillyAC/releases/latest), install it on the headset and open it. It is under Unknown Sources.
 2. Allow **Silly.AC** in your root app, then press **Refresh**.
 3. Press **Patch**. The launcher finds Animal Company, downloads the newest `libSillyAC.so` from the releases of this repository, checks it and puts it in the game's library folder.
-4. Press **Import** next to **Emote sounds** if you want music with the emotes. It downloads the sounds in the `Emote-Sounds` folder of this repository and puts them in the menu's `Sounds` folder.
+4. Press **Import** next to **Emote sounds** if you want music with the emotes. It downloads the sounds in the `Emote-Sounds` folder of this repository and puts them in the menu's `EmoteSounds` folder.
 5. Press **Play**, then open the menu with **Y**.
 
 The menu tells you when a newer release is out. Press **Update** then. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
 
-**Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. If the game is open, press **Reload Sounds** in the Sound Board afterwards.
+**Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. New sounds play the next time you open the emote wheel.
+
+To use your own sound for an emote, name the file after the emote, like `floss.mp3`, and put it in `EmoteSounds`. Emotes look there first, then in `Sounds`. Emote sounds that an older version put in `Sounds` are moved to `EmoteSounds` for you.
 
 ## Compatibility
 
@@ -263,7 +294,10 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `config.json` | Your settings, enabled mods and favorites |
 | `preset1.json` to `preset3.json` | Saved presets |
-| `Sounds/` | Sound files for the Sound Board and emotes. The launcher can fill it with the emote sounds |
+| `Sounds/` | Sound files for the Sound Board |
+| `EmoteSounds/` | Sound files for the emotes, named after them. The launcher can fill it |
+| `Songs/` | Your own songs for Music, `.mid` |
+| `Models/` | 3D models for the Rock Printer, `.obj` or `.stl` |
 | `Plugins/` | Plugins made by other people |
 | `plugins.json` | Which plugins you trust |
 | `builds/` | Saved builds from Builder Mode |

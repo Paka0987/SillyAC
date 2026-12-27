@@ -23,14 +23,17 @@
 #include "LinePool.hpp"
 #include "Loot.hpp"
 #include "MenuUsers.hpp"
+#include "Missiles.hpp"
 #include "Monsters.hpp"
 #include "Motion.hpp"
 #include "Movement.hpp"
+#include "Music.hpp"
 #include "Prefabs.hpp"
 #include "Projectiles.hpp"
 #include "Protection.hpp"
 #include "QuickWheel.hpp"
 #include "Rig.hpp"
+#include "RockPrinter.hpp"
 #include "Size.hpp"
 #include "Survival.hpp"
 #include "Tags.hpp"
@@ -628,10 +631,13 @@ namespace Silly::Mods {
         Projectiles::Register();
         Domain::Register();
         Wings::Register();
+        Music::Register();
         Room::Register();
         BlackHole::Register();
         AirStrike::Register();
+        Missiles::Register();
         Builder::Register();
+        RockPrinter::Register();
         Goop::Register();
         Emotes::Register();
         BurgerBot::Register();
