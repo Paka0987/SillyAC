@@ -12,6 +12,7 @@ Silly.AC is under the [Sillys-Source-Available-License](LICENSE), version 1.0. I
 These parts belong to others and stay under their own terms:
 
 - **Emote motions** in `assets/emotes.pack` come from the emote projects above. No license was found for them, and some of the material may belong to other companies.
+- **Emote sounds** in the `Emote-Sounds` folder belong to their own makers.
 - **Mods** are based on work by Rain.lol.
 - **Libraries and the font** in the table below.
 
