@@ -89,6 +89,18 @@ namespace Silly::Canvas {
         return letters;
     }
 
+    std::size_t VertexRoom(std::size_t needed) {
+        std::size_t room = 256;
+        while (room < needed) room *= 2;
+        return room;
+    }
+
+    std::size_t IndexRoom(std::size_t needed) {
+        std::size_t room = 3 * 512;
+        while (room < needed) room *= 2;
+        return room;
+    }
+
     int Painter::Put(float x, float y, float u, float v, const Colour& colour) {
         x = zoomX + (x - zoomX) * zoom + shiftX;
         y = zoomY + (y - zoomY) * zoom + shiftY;

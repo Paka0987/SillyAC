@@ -89,4 +89,6 @@ namespace Silly::Canvas {
     };
 
     std::vector<int> Letters(const std::string& text);
+    std::size_t VertexRoom(std::size_t needed);
+    std::size_t IndexRoom(std::size_t needed);
 }

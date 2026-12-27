@@ -495,8 +495,7 @@ namespace Silly::Scene {
         const std::size_t vertices = mesh.positions.size() / 3;
         const std::size_t indices = mesh.triangles.size();
         if (vertices > body->vertexRoom || !body->positions.Get()) {
-            std::size_t room = 256;
-            while (room < vertices) room *= 2;
+            const std::size_t room = Canvas::VertexRoom(vertices);
             body->positions.Set(Unity("Vector3").NewArray<Vector3>(room));
             body->uvs.Set(Unity("Vector2").NewArray<Vector2>(room));
             body->colours.Set(Unity("Color").NewArray<Color>(room));
@@ -504,8 +503,7 @@ namespace Silly::Scene {
         }
         if (indices > body->indexRoom || !body->triangles.Get()) {
             static const BNM::Class integer("System", "Int32");
-            std::size_t room = 1024;
-            while (room < indices) room *= 2;
+            const std::size_t room = Canvas::IndexRoom(indices);
             body->triangles.Set(integer.NewArray<int>(room));
             body->indexRoom = room;
         }
