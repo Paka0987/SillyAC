@@ -8,6 +8,8 @@
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
 #include "Domain.hpp"
+#include "Room.hpp"
+#include "Wings.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
 #include "Experimental.hpp"
@@ -625,6 +627,8 @@ namespace Silly::Mods {
         Giveaway::Register();
         Projectiles::Register();
         Domain::Register();
+        Wings::Register();
+        Room::Register();
         BlackHole::Register();
         AirStrike::Register();
         Builder::Register();

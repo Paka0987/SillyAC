@@ -348,6 +348,17 @@ namespace Silly::Canvas {
         Line(x - reach, y + reach, x + reach, y - reach, size * 0.15f, colour);
     }
 
+    void Painter::Crown(float x, float y, float size, const Colour& colour) {
+        const float side = down ? -1.0f : 1.0f;
+        const auto at = [&](float across, float up) { return std::array<float, 2>{x + across * size, y + up * size * side}; };
+        const Colour dark = Mix(colour, {0.0f, 0.0f, 0.0f, colour[3]}, 0.28f);
+        Shape({at(-0.42f, -0.34f), at(-0.5f, 0.26f), at(-0.12f, -0.12f), at(-0.12f, -0.34f)}, colour);
+        Shape({at(0.42f, -0.34f), at(0.5f, 0.26f), at(0.12f, -0.12f), at(0.12f, -0.34f)}, colour);
+        Shape({at(-0.26f, -0.34f), at(0.0f, 0.44f), at(0.26f, -0.34f)}, colour);
+        Shape({at(-0.42f, -0.46f), at(-0.42f, -0.3f), at(0.42f, -0.3f), at(0.42f, -0.46f)}, dark);
+        for (const auto& tip : {at(-0.5f, 0.28f), at(0.0f, 0.46f), at(0.5f, 0.28f)}) Disc(tip[0], tip[1], size * 0.07f, colour);
+    }
+
     void Painter::Erase(float x, float y, float size, const Colour& colour, const Colour& mark) {
         const float half = size * 0.32f;
         Shape({{x - size * 0.5f, y}, {x - size * 0.2f, y - half}, {x + size * 0.48f, y - half}, {x + size * 0.48f, y + half}, {x - size * 0.2f, y + half}}, colour);

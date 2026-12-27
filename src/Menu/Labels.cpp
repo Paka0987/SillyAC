@@ -3,6 +3,8 @@
 #include "Game.hpp"
 #include "Scene.hpp"
 
+#include <android/log.h>
+
 #include <algorithm>
 #include <exception>
 #include <memory>
@@ -23,6 +25,7 @@ namespace Silly::Labels {
             Vector3 position;
             float size = 0.0f;
             std::array<float, 3> colour{};
+            bool crown = false;
         };
 
         struct Board {
@@ -55,6 +58,10 @@ namespace Silly::Labels {
                 if (shown++ >= kMost) break;
                 const Vector3 place = Scene::Turn(back, label.position - eyes);
                 paint.depth = place.z;
+                if (label.crown) {
+                    paint.Crown(place.x, place.y, label.size, Canvas::Solid(label.colour));
+                    continue;
+                }
                 std::vector<std::string> lines(1);
                 for (const char letter : label.text) {
                     if (letter == '\n') lines.emplace_back();
@@ -76,6 +83,10 @@ namespace Silly::Labels {
         if (!broken && !text.empty()) wanted.push_back({text, position, size, colour});
     }
 
+    void DrawCrown(Vector3 position, float size, const std::array<float, 3>& colour) {
+        if (!broken) wanted.push_back({"", position, size, colour, true});
+    }
+
     void Tick() {
         const double now = Runtime::Now();
         if (!wanted.empty()) lastUse = now;
@@ -86,6 +97,7 @@ namespace Silly::Labels {
         } catch (const std::exception& error) {
             board.reset();
             broken = true;
+            __android_log_print(ANDROID_LOG_WARN, "SillyAC", "names and crowns stopped: %s", error.what());
             Runtime::Notify("Names can't be shown", error.what());
         }
         wanted.clear();

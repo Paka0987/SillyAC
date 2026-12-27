@@ -244,6 +244,12 @@ namespace Silly {
         extern Setting& blockKills;
         extern Setting& voiceKind;
         extern Setting& allowPushes;
+        extern Setting& wingItem;
+        extern Setting& wingColour;
+        extern Setting& wingFeathers;
+        extern Setting& wingSpan;
+        extern Setting& wingSize;
+        extern Setting& wingFlap;
         extern Setting& domainItem;
         extern Setting& domainColour;
         extern Setting& domainCount;

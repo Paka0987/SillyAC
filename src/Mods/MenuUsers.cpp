@@ -6,6 +6,8 @@
 #include "Motion.hpp"
 #include "Online.hpp"
 
+#include <android/log.h>
+
 #include <algorithm>
 #include <cstdio>
 #include <list>
@@ -28,8 +30,8 @@ namespace Silly::MenuUsers {
         std::list<User> users;
         std::set<std::uint32_t> announced;
         LinePool markers;
-        Line crown;
-        Line myCrown;
+        std::size_t lastSeen = 0;
+        std::size_t lastHere = 0;
 
         BNM::Class RunnerType() {
             static BNM::Class type("Fusion", "NetworkRunner");
@@ -85,6 +87,11 @@ namespace Silly::MenuUsers {
                 user.role = found->second;
                 Greet(id, other->DisplayName(), user.role);
             }
+            if (roles.size() != lastHere || users.size() != lastSeen) {
+                lastHere = roles.size();
+                lastSeen = users.size();
+                __android_log_print(ANDROID_LOG_INFO, "SillyAC", "menu users: the server lists %d in this room, %d found among %d players", static_cast<int>(lastHere), static_cast<int>(lastSeen), static_cast<int>(others.size()));
+            }
             std::erase_if(announced, [&](std::uint32_t id) { return !present.contains(id); });
         }
 
@@ -94,25 +101,23 @@ namespace Silly::MenuUsers {
             return head && head->Alive() ? head : nullptr;
         }
 
-        void DrawCrown(Line& line, std::uintptr_t label, Vector3 middle, Vector3 across, Vector3 tall) {
-            const float size = Vector3::Magnitude(tall);
-            line.Draw({middle - across, middle - across * 1.2f + tall, middle - across * 0.5f + tall * 0.45f, middle + tall * 1.3f, middle + across * 0.5f + tall * 0.45f,
-                       middle + across * 1.2f + tall, middle + across, middle - across}, size * 0.14f, Color(kGold[0], kGold[1], kGold[2], 1.0f), true);
-            Labels::Draw(label, "Owner", middle + tall * 2.0f, size * 0.9f, {kGold[0], kGold[1], kGold[2]});
+        void DrawOwner(std::uintptr_t label, Vector3 middle, float size) {
+            Labels::DrawCrown(middle, size, {kGold[0], kGold[1], kGold[2]});
+            Labels::Draw(label, "Owner", middle + kUp * (size * 0.8f), size * 0.5f, {kGold[0], kGold[1], kGold[2]});
         }
 
         void DrawTheirs(Vector3 head) {
-            const Vector3 eye = player->Head()->GetPosition();
-            const float size = std::max(Vector3::Distance(eye, head) * 0.02f, 0.11f);
-            DrawCrown(crown, kCrownLabel, head + kUp * (0.45f + size * 0.5f), Vector3::Cross(kUp, Flat(head - eye)) * size, kUp * size);
+            const float size = std::max(Vector3::Distance(player->Head()->GetPosition(), head) * 0.045f, 0.24f);
+            DrawOwner(kCrownLabel, head + kUp * (0.42f + size * 0.5f), size);
         }
 
         void DrawMine() {
-            constexpr float kSize = 0.05f;
+            constexpr float kAhead = 0.75f;
+            constexpr float kAbove = 0.42f;
+            constexpr float kSize = 0.1f;
             ::Transform* head = player->Head();
-            const Vector3 right = Flat(head->GetRight());
-            const Vector3 toCrown = Vector3::Cross(right, kUp) * 0.35f + kUp * 0.45f;
-            DrawCrown(myCrown, kMyCrownLabel, head->GetPosition() + toCrown, right * kSize, Vector3::Cross(Vector3::Normalize(toCrown), right) * kSize);
+            const Vector3 ahead = Vector3::Cross(Flat(head->GetRight()), kUp);
+            DrawOwner(kMyCrownLabel, head->GetPosition() + ahead * kAhead + kUp * kAbove, kSize);
         }
 
         void DrawMarkers() {
@@ -159,9 +164,7 @@ namespace Silly::MenuUsers {
         const auto owner = std::find_if(users.begin(), users.end(), [](const User& user) { return user.role == Online::kOwner; });
         ::Transform* head = owner != users.end() ? HeadOf(*owner) : nullptr;
         if (head) DrawTheirs(head->GetPosition());
-        else crown.Hide();
         if (Online::Role() == Online::kOwner && Options::showMyCrown.On()) DrawMine();
-        else myCrown.Hide();
     }
 
     int Role(NetPlayer* other) {

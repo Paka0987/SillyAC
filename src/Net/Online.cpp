@@ -4,6 +4,8 @@
 
 #include <json.hpp>
 
+#include <android/log.h>
+
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -137,9 +139,10 @@ namespace Silly::Online {
             } else if (claimed) {
                 Runtime::Notify("Owner", "The server did not accept the key in owner.txt");
             }
+            __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: connected, role %d, %d online", mine, online);
             if (greeted) return;
             greeted = true;
-            Runtime::Notify("Online", std::to_string(online) + (online == 1 ? " menu user online" : " menu users online"));
+            Runtime::Notify("Online", std::to_string(online) + (online == 1 ? " menu user online" : " menu users online") + (mine == kOwner ? ", you are the owner" : ""));
         }
 
         void ShowRoom(const json& message) {
@@ -181,7 +184,10 @@ namespace Silly::Online {
             else if (kind == "result") Finish(message);
             else if (kind == "build") ShowNewest(static_cast<int>(Number(message, "n")));
             else if (kind == "banned") throw Refused("Banned: " + Text(message, "reason"));
-            else if (kind == "online") {
+            else if (kind == "role") {
+                std::scoped_lock guard(lock);
+                role = static_cast<int>(Number(message, "role"));
+            } else if (kind == "online") {
                 std::scoped_lock guard(lock);
                 count = static_cast<int>(Number(message, "n"));
             }

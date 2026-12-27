@@ -8,6 +8,7 @@
 #include "NameList.hpp"
 #include "Online.hpp"
 #include "Plugins.hpp"
+#include "Room.hpp"
 #include "Sound.hpp"
 #include "Travel.hpp"
 
@@ -182,7 +183,7 @@ namespace Silly::Pages {
             if (Online::Connected()) rows.push_back(ActionRow("Users Online: " + std::to_string(online), "Everyone who is playing with this menu right now", {}));
             else rows.push_back(ActionRow("Status: " + Online::Status(), "The menu keeps trying by itself", {}));
             if (Online::Role() == Online::kOwner) {
-                rows.push_back(ActionRow("You Are The Owner", "Other menu users see a crown over your head. Look up to see it yourself", {}));
+                rows.push_back(ActionRow("You Are The Owner", "Other menu users see a crown over your head. You see it above you too", {}));
                 rows.push_back(SettingRow(Options::showMyCrown));
             }
             Append(rows, PlayerRows(true));
@@ -267,6 +268,20 @@ namespace Silly::Pages {
             return rows;
         }
 
+        std::vector<Row> RoomRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kRoom; });
+            for (Row& row : rows) {
+                if (row.mod->name == "Join Menu Code") row.label = std::string("Join ") + Room::kMenuCode;
+                if (row.mod->name == "Go To Last Room" && !Room::Last().empty()) row.label = "Go Back To " + Room::Last();
+            }
+            const auto join = [](const std::string& text) { Runtime::Post([text] { Room::Join(text); }); };
+            rows.insert(rows.begin() + std::min<std::ptrdiff_t>(1, static_cast<std::ptrdiff_t>(rows.size())), AskRow("Join A Code", "Type the code of any room", {"Room code", "", join}));
+            const std::string code = Room::Code();
+            const std::size_t players = Runtime::Players().size() + 1;
+            rows.push_back(ActionRow(code.empty() ? "You are not in a room" : "You are in " + code + " with " + std::to_string(players) + (players == 1 ? " player" : " players"), "The code of the room you are in", {}));
+            return rows;
+        }
+
         std::vector<Row> PluginRows() {
             std::vector<Row> rows;
             const auto plugins = Plugins::All();
@@ -293,7 +308,7 @@ namespace Silly::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom}) {
                 if (name == page) return true;
             }
             return false;
@@ -366,6 +381,7 @@ namespace Silly::Pages {
             if (category == Category::kOnline) return OnlineRows();
             if (category == Category::kGoop) return GoopRows();
             if (category == Category::kPlugins) return PluginRows();
+            if (category == Category::kRoom) return RoomRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows();
             if (category == kConfig) return ConfigRows();

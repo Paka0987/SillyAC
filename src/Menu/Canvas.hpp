@@ -75,6 +75,7 @@ namespace Silly::Canvas {
         void Gear(float x, float y, float size, const Colour& colour, const Colour& hole);
         void Tick(float x, float y, float size, const Colour& colour);
         void Cross(float x, float y, float size, const Colour& colour);
+        void Crown(float x, float y, float size, const Colour& colour);
         void Erase(float x, float y, float size, const Colour& colour, const Colour& mark);
 
     private:

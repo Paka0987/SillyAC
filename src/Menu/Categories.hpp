@@ -12,6 +12,7 @@ namespace Silly::Category {
     inline constexpr const char* kWaypoints = "Waypoints";
     inline constexpr const char* kPlayers = "Players";
 
+    inline constexpr const char* kRoom = "Room";
     inline constexpr const char* kOnline = "Online";
 
     inline constexpr const char* kSelf = "Yourself";
@@ -85,6 +86,7 @@ namespace Silly::Category {
             {kFun, kTop},
             {kEmotes, kFun},
             {kSoundBoard, kFun},
+            {kRoom, kTop},
             {kBurgerBot, kTop},
             {kOnline, kTop},
             {kPlugins, kTop},
@@ -98,6 +100,7 @@ namespace Silly::Category {
             "Climb Anywhere", "Platforms", "Frozone", "Spider Walk", "Wall Assist", "No Slip",
             "Teleport Gun", "Ender Pearl", "Home Trip", "Go Back", "Rewind", "Unstuck", "Void Rescue",
             "Show Waypoints", "Menu User Markers",
+            "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room",
             "RPC Blocker", "Size Changer", "Voice Changer", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
@@ -117,7 +120,7 @@ namespace Silly::Category {
             "Projectile Gun", "Spawn Projectiles",
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
             "Air Strike", "Hollow Purple", "Item Domain", "Item Black Hole",
-            "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
+            "Item Wings", "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
             "Emote Wheel", "Stop Emote",
             "Burger Bot", "Voice Control", "Test Voice",
             "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
@@ -141,6 +144,7 @@ namespace Silly::Category {
             {"Air Strike", "Power"},
             {"Domain", "Power"},
             {"Black Hole", "Power"},
+            {"Wings", ""},
             {"Emotes", ""},
             {"Burger Bot", ""},
             {"Experimental", ""},
@@ -163,6 +167,7 @@ namespace Silly::Category {
             {kMonsters, "Monster"},
             {kWeapons, "Spawning"},
             {kPowers, "Power"},
+            {kFun, "Wings"},
             {kEmotes, "Emotes"},
             {kExperimental, "Experimental"},
     };

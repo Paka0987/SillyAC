@@ -249,6 +249,12 @@ namespace Silly {
         Setting& voiceKind = Choice("Yourself", "voice_kind", "My Voice", 0, {"Squeaky", "Muffled"});
         Setting& allowPushes = Toggle("Yourself", "allow_pushes", "Heart Guns Can Push Me", false);
 
+        Setting& wingItem = Choice("Wings", "wing_item", "Wing Item", 0, {"Glow Sticks", "Bones", "Planks", "Metal Rods", "Umbrellas", "Picked Item"});
+        Setting& wingColour = Choice("Wings", "wing_color", "Wing Color", 1, {"Normal", "Rainbow", "Blue", "Pink", "Gold", "Red", "Item Settings"});
+        Setting& wingFeathers = Integer("Wings", "wing_feathers", "Feathers Per Wing", 8, 4, 14);
+        Setting& wingSpan = Decimal("Wings", "wing_span", "Wing Span", 1.3f, 0.5f, 2.5f, 0.1f);
+        Setting& wingSize = Integer("Wings", "wing_size", "Feather Size %", 0, -100, 100, 10);
+        Setting& wingFlap = Decimal("Wings", "wing_flap", "Flap Speed", 1, 0, 3, 0.25f);
         Setting& domainItem = Choice("Domain", "domain_item", "Domain Item", 0, {"Metal Ball", "Picked Item", "Random Items"});
         Setting& domainColour = Choice("Domain", "domain_colour", "Domain Color", 0, {"Purple", "Red", "Blue", "Rainbow", "Item Settings"});
         Setting& domainCount = Integer("Domain", "domain_count", "Domain Item Count", 60, 20, 100, 10);

@@ -21,6 +21,7 @@ namespace Silly::Scene {
         constexpr int kRgba32 = 4;
         constexpr int kClamp = 1;
         constexpr int kTrilinear = 2;
+        constexpr float kAlwaysInFront = 8.0f;
 
         BNM::Class Unity(const char* name) { return BNM::Class("UnityEngine", name); }
 
@@ -433,11 +434,12 @@ namespace Silly::Scene {
 
     Surface::Surface(Holder& parent, bool throughWalls) : body(std::make_unique<Body>()) {
         try {
-            ::Shader* shader = nullptr;
-            if (throughWalls) shader = ::Shader::Find("GUI/Text Shader");
-            if (!shader || !shader->Alive()) shader = FirstShader({"Sprites/Default", "UI/Default"});
+            static const BNM::MethodBase setNumber = Unity("Material").GetMethod("SetFloat", {"name", "value"});
+            const bool seeThrough = throughWalls && setNumber.IsValid();
+            ::Shader* shader = seeThrough ? FirstShader({"UI/Default", "GUI/Text Shader", "Sprites/Default"}) : FirstShader({"Sprites/Default", "UI/Default"});
             ::Material* material = CreateMaterial(shader);
             body->material.Set(material);
+            if (seeThrough) Call(setNumber, material, BNM::CreateMonoString("unity_GUIZTestMode"), kAlwaysInFront);
             SetTexture(material, Atlas());
             static int order = 0;
             order = (order + 1) % 64;

@@ -136,6 +136,7 @@ add_library(SillyAC SHARED
         src/Main.cpp
         src/Core/Config.cpp
         src/Core/Core.cpp
+        src/Game/Drive.cpp
         src/Game/Frozen.cpp
         src/Game/Game.cpp
         src/Game/Gun.cpp
@@ -180,6 +181,7 @@ add_library(SillyAC SHARED
         src/Mods/Protection.cpp
         src/Mods/QuickWheel.cpp
         src/Mods/Rig.cpp
+        src/Mods/Room.cpp
         src/Mods/RobotVoice.cpp
         src/Mods/Size.cpp
         src/Mods/Sound.cpp
@@ -191,6 +193,7 @@ add_library(SillyAC SHARED
         src/Mods/Vision.cpp
         src/Mods/VoiceChanger.cpp
         src/Mods/Weapons.cpp
+        src/Mods/Wings.cpp
         src/Net/Link.cpp
         src/Net/Online.cpp
         src/Net/Socket.cpp

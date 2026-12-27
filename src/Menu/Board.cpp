@@ -345,7 +345,9 @@ namespace Silly::HandMenu {
             const bool update = Online::Outdated();
             const Rect chip{154.0f, 10.0f, 52.0f, 16.0f};
             paint.Box(chip, 8.0f, update ? look.accent : look.panel);
-            paint.Text(chip.Inset(3.0f), Version(), 7.6f, update ? look.onAccent : look.dim);
+            const bool owner = Online::Role() == Online::kOwner;
+            if (owner) paint.Crown(chip.x + 9.0f, chip.MidY(), 9.5f, {1.0f, 0.8f, 0.15f, 1.0f});
+            paint.Text(owner ? Rect{chip.x + 16.0f, chip.y, chip.w - 19.0f, chip.h} : chip.Inset(3.0f), Version(), 7.6f, update ? look.onAccent : look.dim);
 
             float x = kWidth - kEdge - 22.0f * 5.0f - 2.6f * 4.0f;
             const auto next = [&x] {

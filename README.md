@@ -33,8 +33,9 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Goop Builds, Prefabs, Recall Item, Bring My Items, Item Finder |
 | Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
-| Fun | Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
+| Fun | Item Wings, Emotes, Sound Board, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
+| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Plugins | Mods made by other people, each plugin with its own page |
 | Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
@@ -126,6 +127,14 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Giveaway Bags** (Items > Bags) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
 - Monsters stay at 10 at a time, because more of them can crash the game.
+
+## Item Wings
+
+**Item Wings** in Fun puts two big wings made of items on your back. They flap slowly while you stand and harder when you move or fly. They are real items, so players without the menu see them too.
+
+![Item Wings](docs/item-wings.png)
+
+In Settings > Mod Settings > Wings Settings you can pick the item, the color, the number of feathers, the span and the flap speed. Items that can hurt somebody are refused. The picture is drawn on a PC from the mod's own code, not taken in the game.
 
 ## Plugins
 

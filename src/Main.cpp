@@ -27,11 +27,13 @@
 #include "NameList.hpp"
 #include "Plugins.hpp"
 #include "QuickWheel.hpp"
+#include "Room.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
 #include "SpawnGuard.hpp"
 #include "Travel.hpp"
 #include "Weapons.hpp"
+#include "Wings.hpp"
 #include "Sound.hpp"
 #include "Speech.hpp"
 #include "XrControllerState.hpp"
@@ -158,6 +160,8 @@ namespace {
         Monsters::Tick();
         SpawnGuard::Tick();
         Domain::Tick();
+        Wings::Tick();
+        Room::Tick();
         Builder::Tick();
         BlackHole::Tick();
         AirStrike::Tick();
