@@ -37,6 +37,7 @@ namespace Silly::Scene {
         float scale = 1.0f;
 
         Matrix World() const { return Matrix::From(position, rotation, {scale, scale, scale}); }
+        Pose Local(const Pose& world) const;
     };
 
     struct Grip {
@@ -49,6 +50,9 @@ namespace Silly::Scene {
 
     Pose HandPose(bool left);
     Pose BodyPose();
+    Pose RigPose();
+    Pose RigHead();
+    Pose RigHand(bool left);
     void Vibrate(bool left, float strength, float seconds);
     void Disconnect();
 
@@ -61,6 +65,7 @@ namespace Silly::Scene {
 
         bool Alive() const;
         void Attach(bool left);
+        void AttachView();
         void Detach();
         void SetLocal(Vector3 position, Quaternion rotation);
         void SetScale(float scale);
@@ -75,7 +80,7 @@ namespace Silly::Scene {
 
     class Surface {
     public:
-        explicit Surface(Holder& parent, bool throughWalls = false);
+        explicit Surface(Holder& parent, bool throughWalls = false, int layer = -1);
         ~Surface();
         Surface(const Surface&) = delete;
         Surface& operator=(const Surface&) = delete;

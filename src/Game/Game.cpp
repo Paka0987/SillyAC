@@ -192,6 +192,40 @@ namespace Silly::Game {
         Rigid()->SetVelocity(Vector3(0, 0, 0));
     }
 
+    void Player::Turn(float degrees) {
+        static BNM::Method<void> method = PlayerType().GetMethod("Turn", 4);
+        static const bool smooth = HasField("GorillaLocomotion", "_prevInterpolatePosition") && HasField("GorillaLocomotion", "_currInterpolateTarget");
+        if (!method.IsValid()) return;
+        if (!smooth) {
+            method[this](0.0f, degrees, 0.0f, true);
+            return;
+        }
+        auto from = PlayerField<Vector3>("_prevInterpolatePosition")[static_cast<void*>(this)];
+        auto to = PlayerField<Vector3>("_currInterpolateTarget")[static_cast<void*>(this)];
+        const Vector3 behind = from.Get() - to.Get();
+        method[this](0.0f, degrees, 0.0f, true);
+        from.Set(to.Get() + behind);
+    }
+
+    bool Player::Climbing() {
+        static BNM::Method<bool> method = PlayerType().GetMethod("get_isGrabbingHandles", 0);
+        return method.IsValid() && method[this]();
+    }
+
+    bool Player::ViewLocked() {
+        static BNM::Method<bool> method = PlayerType().GetMethod("get_isDeathViewLocked", 0);
+        return method.IsValid() && method[this]();
+    }
+
+    std::optional<BodyBox> Player::Measure() {
+        static BNM::Method<BodyBox> method = ::Collider::GetClass().GetMethod("get_bounds", 0);
+        ::Collider* body = method.IsValid() ? Body() : nullptr;
+        if (!body || !body->Alive()) return std::nullopt;
+        const BodyBox box = method[body]();
+        if (!(box.extents.y > 0.001f)) return std::nullopt;
+        return box;
+    }
+
     BNM::Class NetPlayer::Type() {
         static BNM::Class type = Game::Find("NetPlayer");
         return type;

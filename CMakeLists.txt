@@ -159,11 +159,19 @@ add_library(SillyAC SHARED
         src/Mods/BotWalk.cpp
         src/Mods/Builder.cpp
         src/Mods/BurgerBot.cpp
+        src/Mods/CarMode.cpp
+        src/Mods/CarNoises.cpp
+        src/Mods/CarRoad.cpp
+        src/Mods/CarShape.cpp
+        src/Mods/CarSim.cpp
+        src/Mods/CarWheel.cpp
         src/Mods/Domain.cpp
         src/Mods/Dumper.cpp
         src/Mods/EmoteWheel.cpp
         src/Mods/Emotes.cpp
         src/Mods/EmoteSounds.cpp
+        src/Mods/EngineSound.cpp
+        src/Mods/EngineVoice.cpp
         src/Mods/Experimental.cpp
         src/Mods/Giveaway.cpp
         src/Mods/Goop.cpp

@@ -22,6 +22,7 @@ namespace Silly::Scene {
         constexpr int kClamp = 1;
         constexpr int kTrilinear = 2;
         constexpr float kAlwaysInFront = 8.0f;
+        constexpr int kLayers = 10;
 
         BNM::Class Unity(const char* name) { return BNM::Class("UnityEngine", name); }
 
@@ -262,6 +263,21 @@ namespace Silly::Scene {
             return hand && hand->Alive() ? hand : nullptr;
         }
 
+        ::Transform* RigPart(bool known, const char* field) {
+            ::Transform* part = known ? Game::player->Part(field) : nullptr;
+            return part && part->Alive() ? part : Game::player->GetTransform();
+        }
+
+        ::Transform* ViewRoot() {
+            static const bool known = Game::HasField("GorillaLocomotion", "viewRoot");
+            return RigPart(known, "viewRoot");
+        }
+
+        ::Transform* BodyRoot() {
+            static const bool known = Game::HasField("GorillaLocomotion", "bodyRoot");
+            return RigPart(known, "bodyRoot");
+        }
+
         ::Transform* HandTransform(bool left) {
             static const EngineCall<bool()> shown("GameObject", "get_activeInHierarchy");
             ::Transform* hand = left ? Game::player->LeftHand() : Game::player->RightHand();
@@ -297,6 +313,13 @@ namespace Silly::Scene {
     }
 
     Pose BodyPose() { return Read(Game::player->Body()->GetTransform()); }
+    Pose RigPose() { return Read(ViewRoot()); }
+    Pose RigHead() { return RigPose().Local(Read(Game::player->Head())); }
+
+    Pose RigHand(bool left) {
+        ::Transform* tracked = TrackedHand(left);
+        return Read(tracked ? BodyRoot() : ViewRoot()).Local(Read(tracked ? tracked : HandTransform(left)));
+    }
 
     void Vibrate(bool left, float strength, float seconds) {
         if (strength > 0.0f) XRInput::SendHapticImpulse(left ? Controller::CLeft : Controller::CRight, strength, seconds);
@@ -354,6 +377,13 @@ namespace Silly::Scene {
         body->hand = HandTransform(left);
         body->left = left;
         body->transform.Get()->SetParent(body->hand, false);
+        body->scale = -1.0f;
+        body->placed = false;
+    }
+
+    void Holder::AttachView() {
+        body->transform.Get()->SetParent(ViewRoot(), false);
+        body->hand = nullptr;
         body->scale = -1.0f;
         body->placed = false;
     }
@@ -432,7 +462,7 @@ namespace Silly::Scene {
         Vector3 scale{1, 1, 1};
     };
 
-    Surface::Surface(Holder& parent, bool throughWalls) : body(std::make_unique<Body>()) {
+    Surface::Surface(Holder& parent, bool throughWalls, int layer) : body(std::make_unique<Body>()) {
         try {
             static const BNM::MethodBase setNumber = Unity("Material").GetMethod("SetFloat", {"name", "value"});
             const bool seeThrough = throughWalls && setNumber.IsValid();
@@ -442,8 +472,9 @@ namespace Silly::Scene {
             if (seeThrough) Call(setNumber, material, BNM::CreateMonoString("unity_GUIZTestMode"), kAlwaysInFront);
             SetTexture(material, Atlas());
             static int order = 0;
-            order = (order + 1) % 64;
-            SetQueue(material, seeThrough ? kTransparentQueue - 1 : kTransparentQueue + 1 + order);
+            if (layer < 0) order = (order + 1) % 64;
+            const int place = layer < 0 ? kLayers + order : std::min(layer, kLayers - 1);
+            SetQueue(material, seeThrough ? kTransparentQueue - 1 : kTransparentQueue + 1 + place);
             body->mesh.Set(CreateMesh());
             ::GameObject* object = CreateObject("SillySurface");
             body->object.Set(object);

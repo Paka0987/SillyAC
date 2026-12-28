@@ -311,7 +311,8 @@ namespace Silly::BurgerBot {
                 case Wish::GoBack: return GoBack();
                 case Wish::Clean: return Clean(request.target == "all");
                 case Wish::Monster:
-                    if (!Options::botMonsters.On() || !Monsters::CanSpawn()) return "Monsters are not on the menu today.";
+                    if (!Monsters::CanSpawn()) return "The game deletes every monster I make.";
+                    if (!Options::botMonsters.On()) return "Monsters are not on the menu today.";
                     if (!request.player.empty() && request.player != job.speaker) return "I do not send monsters to other players.";
                     Monsters::Spawn(request.target, Before(head));
                     return "One " + BotBrain::SpokenMonster(request.target) + ", good luck.";

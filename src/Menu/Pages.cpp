@@ -1,6 +1,8 @@
 #include "Pages.hpp"
 #include "BurgerBot.hpp"
+#include "CarMode.hpp"
 #include "Categories.hpp"
+#include "EngineSound.hpp"
 #include "Goop.hpp"
 #include "GoopStore.hpp"
 #include "Kits.hpp"
@@ -18,6 +20,7 @@
 #include <cctype>
 #include <cstdio>
 #include <iterator>
+#include <map>
 #include <unordered_map>
 
 namespace Silly::Pages {
@@ -38,7 +41,7 @@ namespace Silly::Pages {
         Row ModRow(Mod& mod) {
             Row row;
             row.label = mod.available.load() ? mod.name : mod.name + " (N/A)";
-            row.tooltip = mod.available.load() ? mod.description : "Not in this game version";
+            row.tooltip = mod.available.load() ? mod.description : mod.missing;
             row.active = mod.enabled.load();
             row.fixed = mod.type == ModType::Fixed;
             row.mod = &mod;
@@ -253,16 +256,35 @@ namespace Silly::Pages {
             return rows;
         }
 
-        std::vector<Row> SoundRows() {
-            std::vector<Row> rows;
+        bool IsSoundFolder(const std::string& category) { return category.rfind(kSoundBoard + "/", 0) == 0; }
+
+        std::vector<Row> SoundRows(const std::string& inside) {
+            std::map<std::string, int> folders;
+            std::vector<Row> sounds;
             for (const std::string& name : SoundBoard::Names()) {
-                Row row = ActionRow(name, "Plays this sound", [name] { SoundBoard::Toggle(name); });
+                if (name.compare(0, inside.size(), inside) != 0) continue;
+                const std::size_t slash = name.find('/', inside.size());
+                if (slash != std::string::npos) {
+                    ++folders[name.substr(inside.size(), slash - inside.size())];
+                    continue;
+                }
+                Row row = ActionRow(name.substr(inside.size()), "Plays this sound", [name] { SoundBoard::Toggle(name); });
                 row.fixed = false;
                 row.active = SoundBoard::Playing(name);
+                sounds.push_back(std::move(row));
+            }
+            std::vector<Row> rows;
+            for (const auto& [folder, count] : folders) {
+                Row row;
+                row.label = folder + " (" + std::to_string(count) + ") >";
+                row.tooltip = "Opens this folder";
+                row.target = kSoundBoard + "/" + inside + folder;
                 rows.push_back(std::move(row));
             }
+            Append(rows, std::move(sounds));
             if (rows.empty()) rows.push_back(ActionRow("No sounds yet", "Copy sound files to the Sounds folder, then reload", [] { SoundBoard::ShowFolder(); }));
             rows.push_back(ActionRow("Stop Sound", "Stops the sound that is playing", [] { SoundBoard::Stop(); }));
+            if (!inside.empty()) return rows;
             rows.push_back(ActionRow("Reload Sounds", "Looks for new files in the Sounds folder", [] { SoundBoard::Reload(); }));
             rows.push_back(SettingRow(Options::boardMic));
             rows.push_back(SettingRow(Options::boardHear));
@@ -337,8 +359,19 @@ namespace Silly::Pages {
             };
         }
 
+        std::vector<Row> CarRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kCar; });
+            rows.push_back(ActionRow("Reset Wheel", "Puts the steering wheel in front of where you look", [] { Runtime::Post(CarMode::ResetWheel); }));
+            const auto& kinds = EngineSound::Kinds();
+            std::vector<Row> engines = PickRows(Options::carEngine, "Your own files from files/SillyAC/CarSounds in the game's folder");
+            for (std::size_t i = 0; i < engines.size() && i < kinds.size(); ++i) engines[i].tooltip = kinds[i].about;
+            Append(rows, std::move(engines));
+            rows.push_back(ActionRow("Reload Car Sounds", "Looks for start, idle, drive, stop and horn files in SillyAC/CarSounds", [] { Runtime::Post(CarMode::ReloadSounds); }));
+            return rows;
+        }
+
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar}) {
                 if (name == page) return true;
             }
             return false;
@@ -391,9 +424,11 @@ namespace Silly::Pages {
         std::vector<std::string> Children(const std::string& parent) {
             const auto& mods = Registry::Mods();
             const bool favourites = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->favourite.load(); });
+            const bool monsters = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->name == "Spawn Monster" && mod->available.load(); });
             std::vector<std::string> names;
             for (const Page& page : Tree()) {
-                if (page.parent == parent && (favourites || page.name != kFavourites)) names.push_back(page.name);
+                if (page.parent != parent || (page.name == kFavourites && !favourites) || (page.name == Category::kMonsterList && !monsters)) continue;
+                names.push_back(page.name);
             }
             return names;
         }
@@ -413,9 +448,11 @@ namespace Silly::Pages {
             if (category == Category::kPlugins) return PluginRows();
             if (category == Category::kRoom) return RoomRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
-            if (category == Category::kSoundBoard) return SoundRows();
+            if (category == Category::kSoundBoard) return SoundRows("");
+            if (IsSoundFolder(category)) return SoundRows(category.substr(kSoundBoard.size() + 1) + "/");
             if (category == Category::kMusic) return MusicRows();
             if (category == Category::kRock) return RockRows();
+            if (category == Category::kCar) return CarRows();
             if (category == kConfig) return ConfigRows();
             if (category == kCredits) return CreditRows();
             std::vector<Row> rows;
@@ -452,6 +489,7 @@ namespace Silly::Pages {
 
     std::string Label(const std::string& category) {
         if (category == Category::kBurgerBot) return Config::BotName();
+        if (IsSoundFolder(category)) return category.substr(category.rfind('/') + 1);
         return category == Category::kBurgerBot + kSuffix ? Config::BotName() + kSuffix : category;
     }
 
@@ -465,12 +503,13 @@ namespace Silly::Pages {
         for (Row& row : PickRows(Options::theme, "Uses this theme", wanted)) rows.push_back(std::move(row));
         for (Row& row : PickRows(Options::item, "Picks this for Spawn Item", wanted)) rows.push_back(std::move(row));
         for (Row& row : PickRows(Options::prefab, "Picks this for the prefab mods", wanted)) rows.push_back(std::move(row));
+        for (Row& row : PickRows(Options::carEngine, "Car Mode uses this engine", wanted)) rows.push_back(std::move(row));
         return rows;
     }
 
     std::string Parent(const std::string& category) {
         for (const Page& page : Tree()) if (page.name == category) return page.parent;
-        return kMain;
+        return IsSoundFolder(category) ? category.substr(0, category.rfind('/')) : kMain;
     }
 
     std::string Top(std::string category) {

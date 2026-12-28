@@ -44,7 +44,7 @@ namespace Silly::EmoteSounds {
     void Refresh() {
         files.clear();
         for (const std::string& name : SoundBoard::Files(Folder())) files.push_back((Folder() / name).string());
-        for (const std::string& name : SoundBoard::Names()) files.push_back(name);
+        for (const std::string& name : SoundBoard::Names()) if (name.find('/') == std::string::npos) files.push_back(name);
     }
 
     std::string Find(const std::string& emote) {

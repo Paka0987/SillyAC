@@ -292,6 +292,39 @@ namespace Silly {
         Setting& missileSpeed = Integer("Missiles", "missile_speed", "Missile Speed", 25, 10, 50, 5);
         Setting& missileRange = Integer("Missiles", "missile_range", "Lock Range (m)", 60, 20, 100, 10);
 
+        Setting& carEngine = Choice("", "car_engine", "Engine", 2, {"4 Cylinder", "V6", "V8", "V10", "V12", "Rally Turbo", "Diesel Truck", "Motorbike", "Chopper", "Electric", "My Files"});
+        Setting& carSpeed = Integer("Car", "car_speed", "Top Speed (mph)", 50, 10, 150, 5);
+        Setting& carSeconds = Integer("Car", "car_seconds", "Seconds To Top Speed", 5, 1, 15);
+        Setting& carSteering = Decimal("Car", "car_steering", "Steering", 1, 0.5f, 2, 0.1f);
+        Setting& carGrip = Decimal("Car", "car_grip", "Tire Grip", 1, 0.3f, 2, 0.1f);
+        Setting& carGears = Integer("Car", "car_gears", "Gears (0 = Engine's Own)", 0, 0, 10);
+        Setting& carLock = Integer("Car", "car_lock", "Wheel Turn (Degrees)", 150, 90, 450, 30);
+        Setting& carWheelSize = Decimal("Car", "car_wheel_size", "Wheel Size", 1, 0.6f, 1.6f, 0.1f);
+        Setting& carWheelFar = Integer("Car", "car_wheel_far", "Wheel Distance (cm)", 40, 20, 70, 5);
+        Setting& carWheelLow = Integer("Car", "car_wheel_low", "Wheel Below Eyes (cm)", 32, 0, 70, 2);
+        Setting& carSeat = Decimal("Car", "car_seat", "Seat Height (m)", 0.25f, 0, 1.5f, 0.05f);
+        Setting& carTurnView = Toggle("Car", "car_turn_view", "Turn View With Car", true);
+        Setting& carGauge = Toggle("Car", "car_gauge", "Show Gauge", true);
+        Setting& carUnit = Choice("Car", "car_unit", "Gauge Shows", 0, {"mph", "km/h"});
+        Setting& carBuzz = Decimal("Car", "car_buzz", "Wheel Vibration", 0.5f, 0, 1, 0.1f);
+
+        Setting& engineVolume = Decimal("Engine Sound", "engine_volume", "Engine Volume", 1, 0, 2, 0.1f);
+        Setting& engineShare = Choice("Engine Sound", "engine_share", "Others Hear It", 2, {"Off", "Quiet", "Normal", "Loud"});
+        Setting& engineStart = Choice("Engine Sound", "engine_start", "Start Noise", 0, {"Full Start", "Quick Start", "Off"});
+        Setting& engineMuffler = Choice("Engine Sound", "engine_muffler", "Muffler", 2, {"Straight Pipe", "Sport", "Stock", "Quiet"});
+        Setting& engineExhaust = Decimal("Engine Sound", "engine_exhaust", "Exhaust", 1, 0, 2, 0.1f);
+        Setting& engineIntake = Decimal("Engine Sound", "engine_intake", "Air Intake", 1, 0, 2, 0.1f);
+        Setting& engineRattle = Decimal("Engine Sound", "engine_rattle", "Engine Rattle", 1, 0, 2, 0.1f);
+        Setting& engineTurbo = Choice("Engine Sound", "engine_turbo", "Turbo", 0, {"Engine's Own", "Off", "Whistle", "Whistle + Flutter"});
+        Setting& enginePops = Decimal("Engine Sound", "engine_pops", "Pops & Bangs", 1, 0, 3, 0.25f);
+        Setting& engineRough = Decimal("Engine Sound", "engine_rough", "Rough Idle", 1, 0, 3, 0.25f);
+        Setting& enginePitch = Decimal("Engine Sound", "engine_pitch", "Engine Pitch", 1, 0.5f, 2, 0.05f);
+        Setting& engineIdle = Integer("Engine Sound", "engine_idle", "Idle RPM (0 = Own)", 0, 0, 3000, 50);
+        Setting& engineRedline = Integer("Engine Sound", "engine_redline", "Redline RPM (0 = Own)", 0, 0, 16000, 250);
+        Setting& engineTires = Decimal("Engine Sound", "engine_tires", "Tire Sounds", 1, 0, 2, 0.1f);
+        Setting& engineHorn = Choice("Engine Sound", "engine_horn", "Horn", 0, {"Car", "Truck", "Ahooga", "Musical"});
+        Setting& engineFileRpm = Integer("Engine Sound", "engine_file_rpm", "My Drive File Is At (RPM)", 3000, 500, 12000, 250);
+
         Setting& rockReplace = Toggle("Rock Printer", "rock_replace", "Replace Whole Asteroid", true);
         Setting& rockFill = Integer("Rock Printer", "rock_fill", "Size On Asteroids %", 100, 30, 100, 10);
         Setting& rockSize = Integer("Rock Printer", "rock_size", "Size In Caves (blocks)", 14, 8, 45, 1);
@@ -422,7 +455,7 @@ namespace Silly {
         void Press(Mod& mod) {
             Post([&mod] {
                 if (!mod.available.load()) {
-                    Notify("Not in this game version", mod.name);
+                    Notify(mod.name, mod.missing);
                     return;
                 }
                 if (mod.type == ModType::Togglable) {

@@ -1,5 +1,6 @@
 #include "Sound.hpp"
 #include "Core.hpp"
+#include "EngineVoice.hpp"
 #include "Pack.hpp"
 #include "Speech.hpp"
 
@@ -40,6 +41,7 @@ namespace Silly {
         constexpr double kLoopMatch = 0.025;
         constexpr std::size_t kLongestGap = 4800;
         constexpr const char* kTag = "SillyAC";
+        constexpr int kDeepestFolder = 4;
 
         class Track {
         public:
@@ -145,6 +147,9 @@ namespace Silly {
         std::ptrdiff_t rateOffset = 0;
         std::ptrdiff_t gateOpenOffset = 0;
         std::ptrdiff_t gateQuietOffset = 0;
+        std::ptrdiff_t gateLoudOffset = 0;
+        std::ptrdiff_t gateSoftOffset = 0;
+        std::ptrdiff_t gateHoldOffset = 0;
 
         float Read(const Samples& samples, double position) {
             const auto index = static_cast<std::size_t>(position);
@@ -173,7 +178,8 @@ namespace Silly {
             const int channels = AAudioStream_getChannelCount(stream);
             const double rate = AAudioStream_getSampleRate(stream);
             const float boardGain = Options::boardHear.On() ? Options::boardVolume.Float() : 0.0f;
-            std::scoped_lock guard(lock);
+            const double now = Runtime::Now();
+            std::unique_lock guard(lock);
             for (std::int32_t frame = 0; frame < frames; ++frame) {
                 float value = 0.0f;
                 for (Voice& voice : voices) {
@@ -185,8 +191,10 @@ namespace Silly {
             }
             std::erase_if(voices, [](const Voice& voice) { return voice.position >= static_cast<double>(voice.samples->Size()); });
             const bool playing = !voices.empty() || (board.samples && (board.dance > 0.0 || !board.samples->Done() || board.heard < static_cast<double>(board.samples->Size())));
-            const double now = Runtime::Now();
-            if (playing) lastSound = now;
+            guard.unlock();
+            const bool engine = EngineVoice::Play(static_cast<float*>(data), frames, channels, static_cast<int>(rate), now);
+            guard.lock();
+            if (playing || engine) lastSound = now;
             if (now - lastSound < kIdle) return AAUDIO_CALLBACK_RESULT_CONTINUE;
             running = false;
             return AAUDIO_CALLBACK_RESULT_STOP;
@@ -381,6 +389,7 @@ namespace Silly {
         }
 
         bool Sending() {
+            if (EngineVoice::Sending()) return true;
             if (!Options::boardMic.On()) return false;
             std::scoped_lock guard(lock);
             return board.samples && !Finished();
@@ -397,11 +406,12 @@ namespace Silly {
         template <typename T>
         void Mix(Path path, const char* name, const void* source, T* data, int count, int channels, int rate) {
             if (Speech::HearsMe() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(source, data, count, channels, rate);
-            if (!Options::boardMic.On() || !data || count <= 0 || channels <= 0) return;
+            if (!data || count <= 0 || channels <= 0) return;
             if (rate < 8000 || rate > 192000) rate = kBoardRate;
             const float gain = Options::boardVolume.Float();
             std::scoped_lock guard(lock);
-            if (!board.samples) return;
+            EngineVoice::Send(path, data, count / channels, channels, rate);
+            if (!Options::boardMic.On() || !board.samples) return;
             Fed(path, name);
             for (int frame = 0; frame < count / channels; ++frame) {
                 const float value = Next(board.samples, board.sent[path], static_cast<double>(kBoardRate) / rate, board.dance) * gain;
@@ -504,9 +514,26 @@ namespace Silly {
             return target && DobbyHook(target, reinterpret_cast<dobby_dummy_func_t>(replacement), reinterpret_cast<dobby_dummy_func_t*>(&original)) == 0;
         }
 
+        template <typename T>
+        T ReadAt(const void* object, std::ptrdiff_t offset) {
+            T value{};
+            if (offset > 0) std::memcpy(&value, static_cast<const char*>(object) + offset, sizeof value);
+            return value;
+        }
+
+        void ShareGate(const void* self) {
+            const auto open = ReadAt<float>(self, gateLoudOffset);
+            const auto close = ReadAt<float>(self, gateSoftOffset);
+            const int windows = ReadAt<int>(self, gateHoldOffset);
+            if (open > 0.0f && open < 0.01f && close > 0.0f && close <= open && windows > 0 && windows < 1000) {
+                EngineVoice::Gate(open, close, static_cast<float>(windows) * 0.01f);
+            }
+        }
+
         void NewGate(void* self, void* samples, int first, int second, void* method) {
             oldGate(self, samples, first, second, method);
             if (!self || !Sending()) return;
+            ShareGate(self);
             if (gateOpenOffset > 0) *(static_cast<char*>(self) + gateOpenOffset) = 1;
             if (gateQuietOffset > 0) std::memset(static_cast<char*>(self) + gateQuietOffset, 0, sizeof(int));
         }
@@ -559,6 +586,9 @@ namespace Silly {
             if (gate.IsValid()) {
                 gateOpenOffset = Offset(gate, "_open");
                 gateQuietOffset = Offset(gate, "_quietWindows");
+                gateLoudOffset = Offset(gate, "_openMeanSquare");
+                gateSoftOffset = Offset(gate, "_closeMeanSquare");
+                gateHoldOffset = Offset(gate, "_hangoverWindows");
                 const auto process = gate.GetMethod("Process", 3);
                 if (process.IsValid()) BNM::BasicHook(process, NewGate, oldGate);
             }
@@ -594,10 +624,25 @@ namespace Silly {
             for (std::filesystem::directory_iterator file(folder, error), end; !error && file != end; file.increment(error)) {
                 std::string extension = file->path().extension().string();
                 for (char& c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                if (extension == ".wav" || extension == ".mp3" || extension == ".ogg" || extension == ".m4a") found.push_back(file->path().filename().string());
+                std::error_code unknown;
+                const bool sound = extension == ".wav" || extension == ".mp3" || extension == ".ogg" || extension == ".m4a";
+                if (sound && !file->is_directory(unknown)) found.push_back(file->path().filename().string());
             }
             std::sort(found.begin(), found.end());
             return found;
+        }
+
+        namespace {
+            void Gather(const std::filesystem::path& folder, const std::string& inside, int deeper, std::vector<std::string>& found) {
+                for (const std::string& file : Files(folder)) found.push_back(inside + file);
+                if (deeper == 0) return;
+                std::error_code error;
+                for (std::filesystem::directory_iterator entry(folder, error), end; !error && entry != end; entry.increment(error)) {
+                    const std::string name = entry->path().filename().string();
+                    std::error_code unknown;
+                    if (name.front() != '.' && entry->is_directory(unknown)) Gather(entry->path(), inside + name + "/", deeper - 1, found);
+                }
+            }
         }
 
         std::vector<std::string> Names() {
@@ -633,6 +678,16 @@ namespace Silly {
         }
 
         void Wake() { std::thread(EnsureOutput).detach(); }
+        bool Awake() { return running.load(); }
+
+        std::vector<float> Read(const std::filesystem::path& file, double seconds) {
+            const auto track = std::make_shared<Track>();
+            const Samples held = track;
+            Decode(file, track);
+            std::vector<float> samples(std::min(held->Size(), static_cast<std::size_t>(seconds * kBoardRate)));
+            for (std::size_t i = 0; i < samples.size(); ++i) samples[i] = held->At(i) / 32768.0f;
+            return samples;
+        }
 
         double Lead() {
             std::scoped_lock guard(lock);
@@ -730,12 +785,15 @@ namespace Silly {
         }
 
         void Reload() {
-            std::vector<std::string> found = Files(Folder());
+            std::vector<std::string> found;
+            Gather(Folder(), "", kDeepestFolder, found);
+            const auto inFolders = std::count_if(found.begin(), found.end(), [](const std::string& name) { return name.find('/') != std::string::npos; });
+            __android_log_print(ANDROID_LOG_INFO, kTag, "sound board: %d sounds, %d of them in folders", static_cast<int>(found.size()), static_cast<int>(inFolders));
             std::scoped_lock guard(lock);
             names = std::move(found);
             listed = true;
         }
 
-        void ShowFolder() { Runtime::Notify("Sound Board", "Put mp3, wav or ogg files in SillyAC/Sounds"); }
+        void ShowFolder() { Runtime::Notify("Sound Board", "Put mp3, wav or ogg files, or folders of them, in SillyAC/Sounds"); }
     }
 }

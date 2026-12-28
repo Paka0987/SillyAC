@@ -46,6 +46,11 @@ namespace Silly::Game {
         void Read(bool blockTriggers);
     };
 
+    struct BodyBox {
+        Vector3 centre;
+        Vector3 extents;
+    };
+
     struct Player : ::Component {
         ::Transform* Part(const char* field);
         ::Transform* LeftHand() { return Part("leftHandFollower"); }
@@ -61,6 +66,10 @@ namespace Silly::Game {
         float Scale();
         void SetScale(float value);
         void Teleport(Vector3 position);
+        void Turn(float degrees);
+        bool Climbing();
+        bool ViewLocked();
+        std::optional<BodyBox> Measure();
     };
 
     struct NetPlayer : ::Component {

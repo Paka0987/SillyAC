@@ -26,12 +26,12 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | --- | --- |
 | Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
-| Movement | Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
+| Movement | Car Mode, Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
 | Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Long Arms, Quick Wheel, Punch Mod, money |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Goop Builds, Prefabs, Recall Item, Bring My Items, Item Finder |
-| Monsters | Monster List and monster spawning, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters |
+| Monsters | Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
 | Fun | Item Wings, Emotes, Sound Board, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
@@ -126,7 +126,7 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
 - **Giveaway Bags** (Items > Bags) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
-- Monsters stay at 10 at a time, because more of them can crash the game.
+- **Spawn Monster** and **Monster Gun** show (N/A) for now. The game deletes every monster that its own spawners did not make, and the menu does not get around that.
 
 ## Item Wings
 
@@ -135,6 +135,24 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 ![Item Wings](docs/item-wings.png)
 
 In Settings > Mod Settings > Wings Settings you can pick the item, the color, the number of feathers, the span and the flap speed. Items that can hurt somebody are refused. The picture is drawn on a PC from the mod's own code, not taken in the game.
+
+## Car Mode
+
+**Movement > Car** lets you drive. Only you see the steering wheel. Other players see your monkey glide over the ground.
+
+![The steering wheel](docs/car-wheel.png)
+
+1. Turn on **Car Mode**. The starter turns the engine over, and you can drive when it runs.
+2. Put your hands on the wheel, hold the grips and turn it. One hand works too. When you let go, the wheel turns back to straight.
+3. The **right trigger** is gas. The **left trigger** brakes, and reverses when you stand still.
+4. Push the middle of the wheel with a free hand for the horn.
+
+- Pick one of ten engines on the same page. The gears, the pull and the sound change with it.
+- **Car Settings** has the top speed, how fast you get there, steering, tire grip, gears, and the size and place of the wheel. **Reset Wheel** puts the wheel in front of where you look.
+- **Engine Sound Settings** in Car Settings has the start noise, muffler, turbo, pops and bangs, pitch, RPM, tire sounds, horn and more.
+- While the menu is open, the car only rolls and the right trigger revs the engine, so you hear every change right away.
+- Players near you hear the engine through your mic, so the game's voice chat must be on. The engine gets quiet for them while you talk and comes back when you stop. Set **Others Hear It** to **Off** if only you want to hear it.
+- For your own sounds, copy files named `start`, `idle`, `drive`, `stop` or `horn` (`.mp3`, `.wav`, `.ogg` or `.m4a`) to `files/SillyAC/CarSounds` in the game's folder, pick **My Files** and press **Reload Car Sounds**. A missing file is replaced by the engine you picked before. Set **My Drive File Is At (RPM)** to the engine speed in your `drive` file.
 
 ## Music
 
@@ -294,9 +312,10 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `config.json` | Your settings, enabled mods and favorites |
 | `preset1.json` to `preset3.json` | Saved presets |
-| `Sounds/` | Sound files for the Sound Board |
+| `Sounds/` | Sound files for the Sound Board. A folder in here opens as a folder in the menu |
 | `EmoteSounds/` | Sound files for the emotes, named after them. The launcher can fill it |
 | `Songs/` | Your own songs for Music, `.mid` |
+| `CarSounds/` | Your own engine sounds for Car Mode |
 | `Models/` | 3D models for the Rock Printer, `.obj` or `.stl` |
 | `Plugins/` | Plugins made by other people |
 | `plugins.json` | Which plugins you trust |

@@ -7,6 +7,7 @@
 #include "BotWalk.hpp"
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
+#include "CarMode.hpp"
 #include "Domain.hpp"
 #include "Room.hpp"
 #include "Wings.hpp"
@@ -299,14 +300,20 @@ namespace Silly::Mods {
             if (now >= nextMobScan) {
                 nextMobScan = now + 0.5;
                 cachedMobs.clear();
-                for (UnityObject* object : Objects(MobType())) {
-                    auto entry = std::make_unique<Ref<::Component>>();
-                    entry->Set(reinterpret_cast<::Component*>(object));
-                    cachedMobs.push_back(std::move(entry));
+                for (const BNM::Class& type : {MobType(), Monsters::NewerType()}) {
+                    if (!type.IsValid()) continue;
+                    for (UnityObject* object : Objects(type)) {
+                        auto entry = std::make_unique<Ref<::Component>>();
+                        entry->Set(reinterpret_cast<::Component*>(object));
+                        cachedMobs.push_back(std::move(entry));
+                    }
                 }
             }
             std::vector<::Component*> result;
-            for (const auto& entry : cachedMobs) if (auto* mob = entry->Get()) result.push_back(mob);
+            for (const auto& entry : cachedMobs) {
+                ::Component* mob = entry->Get();
+                if (mob && Monsters::Ready(mob)) result.push_back(mob);
+            }
             return result;
         }
 
@@ -485,7 +492,29 @@ namespace Silly::Mods {
             if (now < nextRainbow) return;
             nextRainbow = now + 0.2;
             const float hue = static_cast<float>(std::fmod(now * 0.25, 1.0));
-            for (::Component* mob : Mobs()) method[mob](0.3f, hue, 1.0f, 1.0f);
+            for (::Component* mob : Mobs()) if (!Monsters::Newer(mob)) method[mob](0.3f, hue, 1.0f, 1.0f);
+        }
+
+        struct DamageSource {
+            std::uint8_t team;
+            std::uint32_t object;
+            std::int32_t behaviour;
+            std::int32_t player;
+            std::uint8_t flags;
+        };
+
+        struct DamageTarget {
+            std::uint8_t part;
+            float multiplier;
+        };
+
+        constexpr int kDeadly = 999999;
+
+        void HitNewer(::Component* monster, Vector3 point) {
+            static BNM::Method<int> hit = Monsters::NewerType().GetMethod("Hit", {"damage", "type", "position", "force", "sourceInfo", "targetInfo"});
+            static BNM::Method<DamageSource> source = Find("DamageSourceInfo").GetMethod("get_LocalPlayer", 0);
+            static BNM::Method<DamageTarget> target = Find("DamageTargetInfo").GetMethod("get_Default", 0);
+            if (hit.IsValid() && source.IsValid() && target.IsValid()) hit[monster](kDeadly, std::uint8_t{0}, point, Vector3(), source(), target());
         }
 
         void KillMonsters() {
@@ -550,8 +579,9 @@ namespace Silly::Mods {
         static BNM::Method<void> older = MobType().GetMethod("RPC_Hit", {"damage", "point"});
         static BNM::Method<int> own = NetPlayer::Type().GetMethod("get_localPlayerID", 0);
         const Vector3 point = mob->GetTransform()->GetPosition();
-        if (method.IsValid()) method[mob](999999, point, false, own.IsValid() ? own() : -1);
-        else if (older.IsValid()) older[mob](999999, point);
+        if (Monsters::Newer(mob)) HitNewer(mob, point);
+        else if (method.IsValid()) method[mob](kDeadly, point, false, own.IsValid() ? own() : -1);
+        else if (older.IsValid()) older[mob](kDeadly, point);
     }
 
     void Register() {
@@ -631,6 +661,7 @@ namespace Silly::Mods {
         Projectiles::Register();
         Domain::Register();
         Wings::Register();
+        CarMode::Register();
         Music::Register();
         Room::Register();
         BlackHole::Register();
@@ -653,15 +684,19 @@ namespace Silly::Mods {
         AddToggle(Category::kEsp, "Monster Tracers", "Lines from your hand to every monster", [] { Tracers(mobTracers, true); }, {}, [] { mobTracers.Clear(); });
         AddToggle(Category::kEsp, "Monster Boxes", "Boxes around every monster", [] { Boxes(mobBoxes, true); }, {}, [] { mobBoxes.Clear(); });
 
-        const auto needs = [](std::initializer_list<const char*> names, std::function<bool()> test) {
+        const auto needs = [](std::initializer_list<const char*> names, std::function<bool()> test, const char* missing = nullptr) {
             for (const auto& mod : Registry::Mods()) {
-                for (const char* name : names) if (mod->name == name) mod->supported = test;
+                for (const char* name : names) {
+                    if (mod->name != name) continue;
+                    mod->supported = test;
+                    if (missing) mod->missing = missing;
+                }
             }
         };
         needs({"No Slip"}, [] { return HasField("GorillaLocomotion", "defaultSlideFactor"); });
         needs({"Time Changer"}, [] { return ::Time::TimeScaleSetter().Usable(); });
         needs({"Item Gun", "Spawn Item"}, [] { return HasMethod("PrefabGenerator", "SpawnItem", 5) || HasMethod("PrefabGenerator", "SpawnItem", 4); });
-        needs({"Monster Gun", "Spawn Monster"}, Monsters::CanSpawn);
+        needs({"Monster Gun", "Spawn Monster"}, Monsters::CanSpawn, Monsters::kWhyNot);
         needs({"Effect Gun", "Hand Effects"}, [] { return HasMethod("ParticleManager", "Play", 5); });
         needs({"Sound Button"}, [] { return HasMethod("SFXManager", "PlaySFXNetworked", 4); });
         needs({"Give Self Money"}, [] { return HasMethod("GameManager", "AddPlayerMoney", 1); });

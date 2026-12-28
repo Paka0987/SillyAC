@@ -8,6 +8,7 @@
 #include "Scene.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <deque>
 #include <string>
@@ -169,11 +170,18 @@ namespace Silly::Survival {
 
     std::string MobName(::Component* mob) {
         std::string name = mob->GetGameObject()->GetName();
+        const std::string special = "Controller_";
+        if (const auto at = name.find(special); at != std::string::npos) name.erase(0, at + special.size());
         for (const std::string ending : {"(Clone)", "Controller"}) {
             const auto at = name.find(ending);
             if (at != std::string::npos) name.erase(at);
         }
-        return name.empty() ? "Monster" : name;
+        std::string words;
+        for (const char letter : name) {
+            if (std::isupper(static_cast<unsigned char>(letter)) && !words.empty() && std::islower(static_cast<unsigned char>(words.back()))) words += ' ';
+            words += letter;
+        }
+        return words.empty() ? "Monster" : words;
     }
 
     std::string Closest() {

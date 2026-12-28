@@ -7,6 +7,7 @@ namespace Silly::Category {
     inline constexpr const char* kFlying = "Flying";
     inline constexpr const char* kSpeed = "Speed";
     inline constexpr const char* kClimbing = "Climbing";
+    inline constexpr const char* kCar = "Car";
 
     inline constexpr const char* kTeleport = "Teleport";
     inline constexpr const char* kWaypoints = "Waypoints";
@@ -62,6 +63,7 @@ namespace Silly::Category {
             {kFlying, kMovement},
             {kSpeed, kMovement},
             {kClimbing, kMovement},
+            {kCar, kMovement},
             {kTeleport, kTop},
             {kWaypoints, kTeleport},
             {kPlayers, kTeleport},
@@ -102,6 +104,7 @@ namespace Silly::Category {
             "Joystick Fly", "Head Fly", "Velo Fly", "Iron Man", "Up & Down", "Fly Towards Gun",
             "Speed Boost", "Grip Speed Boost", "No Item Weight", "Dash", "Pull Mod", "Slow Time", "Time Changer",
             "Climb Anywhere", "Platforms", "Frozone", "Spider Walk", "Wall Assist", "No Slip",
+            "Car Mode",
             "Teleport Gun", "Ender Pearl", "Home Trip", "Go Back", "Rewind", "Unstuck", "Void Rescue",
             "Show Waypoints", "Menu User Markers",
             "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room",
@@ -137,6 +140,8 @@ namespace Silly::Category {
     inline constexpr Place kModSettingGroups[] = {
             {"Movement", ""},
             {"Platform", "Movement"},
+            {"Car", ""},
+            {"Engine Sound", "Car"},
             {"Teleport", ""},
             {"Yourself", ""},
             {"Visual", ""},
@@ -161,6 +166,7 @@ namespace Silly::Category {
 
     inline constexpr Place kSettingsOf[] = {
             {kMovement, "Movement"},
+            {kCar, "Car"},
             {kTeleport, "Teleport"},
             {kSelf, "Yourself"},
             {kRig, "Yourself"},

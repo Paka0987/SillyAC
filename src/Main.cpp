@@ -19,6 +19,7 @@
 #include "BlackHole.hpp"
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
+#include "CarMode.hpp"
 #include "Domain.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
@@ -155,6 +156,7 @@ namespace {
         Travel::Tick();
         Emotes::Tick(handButtons.menu, newFrame);
         if (newFrame) QuickWheel::Tick();
+        CarMode::Tick(newFrame);
         Runtime::Tick();
         Plugins::EndFrame();
         HollowPurple::Tick();

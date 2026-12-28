@@ -1,5 +1,6 @@
 #include "Emotes.hpp"
 #include "BotWalk.hpp"
+#include "CarMode.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "EmoteSounds.hpp"
@@ -200,7 +201,7 @@ namespace Silly::Emotes {
             static BNM::Method<void> setters[] = {type.GetMethod("set_ignoreLeftHandMovement", 1), type.GetMethod("set_ignoreRightHandMovement", 1)};
             for (int side = 0; side < 2; ++side) {
                 BotWalk::Reach reach;
-                const bool ignore = dancing || BotWalk::Arm(side, reach);
+                const bool ignore = dancing || CarMode::Driving() || BotWalk::Arm(side, reach);
                 if (!ignore && !ignoring[side]) continue;
                 if (setters[side].IsValid()) setters[side][player](ignore);
                 ignoring[side] = ignore;
