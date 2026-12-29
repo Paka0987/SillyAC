@@ -2,6 +2,7 @@
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Game.hpp"
+#include "Hook.hpp"
 
 #include <array>
 #include <deque>
@@ -165,14 +166,6 @@ namespace Silly::Weapons {
             return noRecoil ? Vector3(0.0f, 0.0f, 0.0f) : oldHandRecoil(self, side, method);
         }
 
-        template <typename Replacement, typename Original>
-        void Hook(const char* type, const char* name, int parameters, Replacement replacement, Original& original) {
-            const BNM::Class owner = Find(type);
-            if (!owner.IsValid()) return;
-            const auto method = owner.GetMethod(name, parameters);
-            if (method.IsValid()) BNM::BasicHook(method, replacement, original);
-        }
-
         template <int Slot, typename Value, Value Forced, bool (*When)()>
         struct Getter {
             static inline Value (*original)(void*, void*) = nullptr;
@@ -299,6 +292,22 @@ namespace Silly::Weapons {
     }
 
     ::Component* HeldItem(bool left) { return Held(left); }
+    ::Component* Part(::Component* item, const char* type) { return As(item, type); }
+
+    int LoadedBullets(::Component* revolver) {
+        static BNM::Method<BNM::Types::byte> get = Find("Revolver").GetMethod("get_ammoLoaded", 0);
+        return Ammo<0>::original ? Ammo<0>::original(revolver, get.GetInfo()) : get[revolver]();
+    }
+
+    int FullCylinder(::Component* revolver) {
+        static BNM::Method<BNM::Types::byte> get = Find("Revolver").GetMethod("get_maxLoadedAmmo", 0);
+        return get.IsValid() ? get[revolver]() : 63;
+    }
+
+    bool HasFlare(::Component* gun) {
+        static BNM::Method<bool> get = Find("FlareGun").GetMethod("get_hasAmmo", 0);
+        return LoadedFlag<0>::original ? LoadedFlag<0>::original(gun, get.GetInfo()) : get[gun]();
+    }
 
     bool CanSeeHeldItems() {
         return HasMethod("NetPlayer", "GetHandInteractor", 1) && HasMethod("HandInteractor", "get_itemAnchor", 0)

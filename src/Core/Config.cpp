@@ -14,7 +14,8 @@ namespace Silly::Config {
         constexpr const char* kMenuName = "Silly.AC";
         constexpr const char* kOldFolder = "HamburburAC";
         constexpr const char* kOldName = "Hamburbur.AC";
-        constexpr const char* kBotName = "Burger Bot";
+        constexpr const char* kBotName = "Silly Bot";
+        constexpr const char* kOldBotName = "Burger Bot";
         std::string menuName = kMenuName;
         std::string botName = kBotName;
         std::map<std::string, std::string> notes;
@@ -30,7 +31,7 @@ namespace Silly::Config {
         }
 
         std::string OldSpelling(std::string name) {
-            for (const auto& [now, old] : {std::pair{"Color", "Colour"}, std::pair{"Randomize", "Randomise"}}) {
+            for (const auto& [now, old] : {std::pair{"Color", "Colour"}, std::pair{"Randomize", "Randomise"}, std::pair{kBotName, kOldBotName}}) {
                 const auto at = name.find(now);
                 if (at != std::string::npos) name.replace(at, std::char_traits<char>::length(now), old);
             }
@@ -99,7 +100,7 @@ namespace Silly::Config {
     void Save(int preset) {
         nlohmann::json root;
         root["menu_name"] = MenuName();
-        root["bot_name"] = BotName();
+        root["bot_called"] = BotName();
         {
             std::scoped_lock guard(nameLock);
             root["notes"] = notes;
@@ -144,7 +145,12 @@ namespace Silly::Config {
             const std::string name = root["menu_name"].get<std::string>();
             SetMenuName(name == kOldName ? kMenuName : name);
         }
-        if (root.contains("bot_name") && root["bot_name"].is_string()) SetBotName(root["bot_name"].get<std::string>());
+        if (root.contains("bot_called") && root["bot_called"].is_string()) {
+            SetBotName(root["bot_called"].get<std::string>());
+        } else if (root.contains("bot_name") && root["bot_name"].is_string()) {
+            const std::string name = root["bot_name"].get<std::string>();
+            SetBotName(name == kOldBotName ? kBotName : name);
+        }
         if (root.contains("notes") && root["notes"].is_object()) {
             for (const auto& [key, text] : root["notes"].items()) {
                 if (text.is_string()) SetNote(key, text.get<std::string>());

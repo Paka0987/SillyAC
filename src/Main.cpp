@@ -23,19 +23,28 @@
 #include "Domain.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
+#include "EndlessGuns.hpp"
+#include "Holding.hpp"
 #include "HollowPurple.hpp"
+#include "ItemLock.hpp"
 #include "ItemMods.hpp"
+#include "Jutsus.hpp"
+#include "MonsterGrab.hpp"
 #include "Monsters.hpp"
 #include "Music.hpp"
 #include "NameList.hpp"
 #include "Plugins.hpp"
+#include "Prop.hpp"
 #include "QuickWheel.hpp"
+#include "RedBlue.hpp"
 #include "RockPrinter.hpp"
 #include "Room.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
 #include "SpawnGuard.hpp"
+#include "Swarm.hpp"
 #include "Travel.hpp"
+#include "WaterPump.hpp"
 #include "Weapons.hpp"
 #include "Wings.hpp"
 #include "Sound.hpp"
@@ -160,7 +169,9 @@ namespace {
         Runtime::Tick();
         Plugins::EndFrame();
         HollowPurple::Tick();
+        RedBlue::Tick();
         ItemMods::Tick();
+        ItemLock::Tick();
         Giveaway::Tick();
         Monsters::Tick();
         SpawnGuard::Tick();
@@ -171,6 +182,11 @@ namespace {
         Builder::Tick();
         RockPrinter::Tick();
         BlackHole::Tick();
+        Jutsus::Tick();
+        Swarm::Tick();
+        WaterPump::Tick();
+        Prop::Tick();
+        EndlessGuns::Tick();
         AirStrike::Tick();
         Missiles::Tick();
         BurgerBot::Tick();
@@ -179,6 +195,7 @@ namespace {
         Experimental::Tick();
         MenuUsers::Tick();
         Labels::Tick();
+        Game::TickEffects();
         const double menuStart = Runtime::Now();
         if (newFrame) {
             TickHandMenu();
@@ -198,6 +215,8 @@ namespace {
         BNM::InvokeHook(update, NewUpdate, oldUpdate);
         Weapons::InstallHooks();
         Protection::InstallHooks();
+        MonsterGrab::InstallHooks();
+        Holding::InstallHooks();
         Sound::InstallHooks();
         Speech::InstallHooks();
         Emotes::InstallHooks();

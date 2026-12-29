@@ -26,19 +26,19 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | --- | --- |
 | Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
-| Movement | Car Mode, Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
+| Movement | Car Mode, Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
 | Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Long Arms, Quick Wheel, Punch Mod, money |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
-| Items | Spawn Items, Item Kit, Bags, Edit Items, Loot, Builder, Goop Builds, Prefabs, Recall Item, Bring My Items, Item Finder |
-| Monsters | Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
-| Weapons | Held Weapons (ammo, fire rate, recoil), Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain, Item Black Hole), Projectile Gun |
+| Items | Spawn Items, Item Kit, Bags, Item Abilities (Water Shapes, Water Stream, Rain, Flood, Red And Blue, Item Black Hole), Edit Items, Loot, Builder, Goop Builds, Prefabs, Item Lock, Grab Anywhere, Recall Item, Bring My Items, Item Finder |
+| Monsters | No Monster Grab, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
+| Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Projectile Gun |
 | Fun | Item Wings, Emotes, Sound Board, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
-| Burger Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
+| Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Plugins | Mods made by other people, each plugin with its own page |
-| Experimental | Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
+| Experimental | Giant Water Ball, Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
 
 ## Controls
 
@@ -83,6 +83,7 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Rewind**: hold the left stick in to fly back the way you came, up to your last teleport.
 - **Climb Anywhere**: hold a grip on any wall and pull yourself along.
 - **Glider**: stretch both arms out while falling. Look down to dive.
+- **Hover**: you float above the ground and the left stick moves you. Set the height and speed in the Movement settings.
 - **Breadcrumb Trail** draws your path so you can find the way out of a cave.
 - **No Item Weight** (Movement > Speed) stops the items you hold or wear from slowing you down.
 
@@ -117,6 +118,8 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Auto Send Loot** keeps sending what you walk past. It also takes items you put down yourself.
 - **Loot Gun** sends the one item you aim at.
 - Items that someone is holding, or that are closer to another player than to you, are left alone. Only the gun takes any loose item.
+- **Item Lock** stops other players from grabbing what you spawned or picked up. You can still grab it. Giveaway bags and items the bot makes for others stay free. Other mod menus can get around the lock.
+- **Grab Anywhere** (in Items) lets you hold an item at the spot where you touch it, not only at its handle. Other players see you hold it that way too.
 - **Recall Item** brings back the last item you dropped or lost. Press it again for the one before.
 - **Item Kit** saves up to 12 items with their size and color, so you can spawn your whole loadout at once.
 - **Wrist Info**: look at your free hand for the time, FPS, players, the closest monster and the closest waypoint. **Radar** shows a small map there, with O for players, X for monsters and * for loose items.
@@ -126,7 +129,49 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - Batches, guns and launchers can make up to 250 items. Set it in Settings > Mod Settings. Big amounts come out over a few seconds instead of all at once. The oldest items are deleted past 250, or past **Most Objects At Once** for guns and Item Rain.
 - **Giveaway Bags** (Items > Bags) drops big bags in front of you, each filled with up to 30 rare items. **Bag Settings** picks how many bags, how many items in each, and whether they hold rare items, random items or the item you picked.
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
+- **Bags In Bags** (Items > Bags) lets you drop a closed bag into an open one. It keeps everything inside and comes out full again. A bag that already holds a bag does not fit into another one. If another player pours it out, the small bag only keeps one thing.
+- The game does not save a bag inside a bag. When you leave, die or stash the big bag, the small bags in it are gone and their things lie directly in the big one, up to 30 in total. Try it with things you don't mind losing first.
+- **No Monster Grab** stops monsters from grabbing, carrying, eating or clinging to you, and stops the kill that comes after it. It works for the Lurkin Tiger, Dactyl, Centipede, Farmer, Giant, Slimey, Puppet, Mimic, Ringmaster, Tube Monster and Gun Blob, and for players who play as a monster. Turn it on while you are held and it frees you. Their normal hits still hurt.
 - **Spawn Monster** and **Monster Gun** show (N/A) for now. The game deletes every monster that its own spawners did not make, and the menu does not get around that.
+
+## Item Abilities
+
+**Items > Item Abilities** makes normal items do something new. Everything there is made of real items and real water shots, so players without the menu see it too.
+
+- **Water Shapes** turns the shots of your water gun into water that keeps its shape. Pick **Wall**, **Dome**, **Fountain** or **Ring**, and how long it stays, in the settings. The wall and the fountain start where your shot lands. The dome and the ring stay around you when you walk. **Get Super Soaker** drops a gun for it. The water does not stop or hurt anyone.
+- **Water Stream** sprays water out of your hands. Hold a trigger, or both. It washes loose items along, hits monsters and puts out fires. Aim down and it lifts you up. **Push Back** in the settings says how much, 0 turns that off.
+- **Rain** lets it rain around you. It puts out fires, and now and then a lightning bolt strikes a monster near you. The dark storm sky is only for you, the drops are for everyone.
+- **Flood** makes water rise around you and moves along with you. Loose items float on it, monsters under water get hurt, and you can swim in it. Pick the height, the size and the most floating items in the settings. Only you see the surface of the water. Others see the waves, the blue spray and the floating items.
+- **Red And Blue** puts a purple ball over your hands. Hold both triggers and pull your hands apart to split it. Hold the left trigger and Blue pulls loose items in. Press the right trigger and Red blasts them away. Push your hands together and it is purple again. Hold both triggers for a moment and let go to shoot the purple ball.
+- **Item Black Hole** throws a black hole made of real items. It pulls in loose items, crushes them into one point and blasts them out.
+- They only move loose items. Items in someone's hands stay there, and neither the water nor the items they throw hurt players.
+
+## Jutsus
+
+**Weapons > Jutsus** has ten of them. They are made of real items and the game's own effects, so players without the menu see them too. They hurt monsters and never players.
+
+| Jutsu | How to use it |
+| --- | --- |
+| Rasengan | Hold the right trigger for a spinning ball in your hand, then push it into a monster or a wall |
+| Rasenshuriken | Hold the right trigger until the blade over your hand is big, then let go to throw it where you look |
+| Chidori | Hold the right trigger to charge lightning in your hand, let go to dash through monsters |
+| Fireball Jutsu | Hold the right trigger to blow up a fireball in front of your mouth, let go to shoot it. It leaves a trail of fire that burns nobody |
+| Water Dragon | Press it. A dragon rises, flies where you look and crashes down as a huge splash |
+| Shadow Clones | Turn it on. One to four clones copy your moves, hit monsters and poof away when they are touched |
+| Substitution | Press it. A wood log is left where you were and you stand somewhere else. **Substitute Near Monsters** does it for you when a monster gets close |
+| Almighty Push | Press it to throw away every loose item and hit every monster around you |
+| Susanoo | Turn it on. A giant with a sword stands over you, copies your arms and strikes monsters that come close |
+| Planetary Devastation | Press it under the open sky. A black ball flies up, tears rocks out of the ground and builds a floating planet. It pulls in loose items and hurts the monsters under it. It falls apart after about 13 seconds, or when you press it again |
+
+- **Jutsus Settings** at the end of the page has the blast size, how hard items fly, the dash speed, the number of clones, the substitution distance, the color of Susanoo and how many rocks the planet gets.
+- Only one mod that uses the right trigger can be on at a time. Turning on another one turns the first one off.
+- Fire does not start in safe zones or close to players. Big clouds turn into a small puff near someone's face.
+
+## Endless guns and arena guns
+
+**Endless Revolver** and **Endless Flare Gun** in Weapons drop a gun that never runs out. In your hands it refills right away. In someone else's hands it gets new ammo within a second or two, as long as you are in the room and within 100 m. Other players standing next to them can pick up a bullet too. Put it in a bag and it is a normal gun again.
+
+**Arena Guns** in Weapons keeps the arena pistol and the arena shotgun when you are not in the arena, where the game normally deletes them. **Get Arena Guns** puts one in each of your hands. They disappear when a player without this menu grabs them. The game does not save them, and they do not go into bags.
 
 ## Item Wings
 
@@ -138,9 +183,11 @@ In Settings > Mod Settings > Wings Settings you can pick the item, the color, th
 
 ## Car Mode
 
-**Movement > Car** lets you drive. Only you see the steering wheel. Other players see your monkey glide over the ground.
+**Movement > Car** lets you drive. Only you see the steering wheel and the inside of the car. Other players see your monkey glide over the ground.
 
 ![The steering wheel](docs/car-wheel.png)
+
+![Six of the ten interiors](docs/car-interiors.png)
 
 1. Turn on **Car Mode**. The starter turns the engine over, and you can drive when it runs.
 2. Put your hands on the wheel, hold the grips and turn it. One hand works too. When you let go, the wheel turns back to straight.
@@ -148,6 +195,7 @@ In Settings > Mod Settings > Wings Settings you can pick the item, the color, th
 4. Push the middle of the wheel with a free hand for the horn.
 
 - Pick one of ten engines on the same page. The gears, the pull and the sound change with it.
+- Every engine has its own car around you: a tuner, a sports car, a muscle car, a supercar, a race car, a rally car, a truck, two motorbikes and an electric car. The gear stick and the pedals move while you drive, and the big screen in the electric car shows your speed. **Show Interior** in Car Settings turns it off.
 - **Car Settings** has the top speed, how fast you get there, steering, tire grip, gears, and the size and place of the wheel. **Reset Wheel** puts the wheel in front of where you look.
 - **Engine Sound Settings** in Car Settings has the start noise, muffler, turbo, pops and bangs, pitch, RPM, tire sounds, horn and more.
 - While the menu is open, the car only rolls and the right trigger revs the engine, so you hear every change right away.
@@ -201,6 +249,7 @@ The **Plugins** tab runs mods that other people made for this menu. A plugin is 
 
 The **Experimental** tab has things that should work but have not been tried in the game yet.
 
+- **Giant Water Ball** grows a ball of water over your right hand while you hold the trigger, up to 2 meters wide. That is about 8 times as wide as the biggest shot of a water gun. Let go to throw it where you look. It bursts into a big splash that throws items around, hits monsters and puts out fires. It stays smaller next to other players.
 - **Bot Movement** makes you walk and jump like a robot. The left stick walks in 8 directions at one speed and stops dead, **A** crouches and jumps, and low boxes are hopped over. Your arms walk on the floor by themselves. Hold a grip to use that hand yourself. Both hands are free while the menu is open. **Walk Speed** and **Jump Strength** are in Movement Settings. The mod pauses while the menu is open and goes on when you close it.
 - **Il2Cpp Dump** saves every class, field, offset, method and address of the running game to `dump.cs` in the menu's folder. The game keeps running and a message tells you when it is done. If a class closes the game, press it again and that class is skipped.
 - **Increase Sell Value** multiplies the money you get when items are sold, 10 times unless you change **Sell Value** in **Experimental Settings**. The price shown on the machine stays the same. It writes the game names it found to `sell-names.txt` in the menu's folder.
@@ -210,21 +259,21 @@ The **Experimental** tab has things that should work but have not been tried in 
 
 ## Spawning a lot
 
-The game's server watches how fast every player spawns and gives a strike above 50 items in a second. The whole menu stays at 20 a second or less, so big batches come out one after another. If a room still removes what Burger Bot makes, he waits, goes slower and tries those items once more. If that does not help he stops and tells you.
+The game's server watches how fast every player spawns and gives a strike above 50 items in a second. The whole menu stays at 20 a second or less, so big batches come out one after another. If a room still removes what Silly Bot makes, he waits, goes slower and tries those items once more. If that does not help he stops and tells you.
 
 To get more items into a room, put them in bags: **Giveaway Bags** hold up to 30 items each.
 
-## Burger Bot
+## Silly Bot
 
-Turn on **Burger Bot** and people near you can ask it for things by voice:
+Turn on **Silly Bot** and people near you can ask it for things by voice. He is a robot who insists he is a very real monkey.
 
-- "Burger Bot, spawn a banana" or "spawn three big red pistols"
-- "Burger Bot, spawn something random"
-- "Burger Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it. Big orders take a while, about 30 seconds for 250.
-- "Burger Bot, do a giveaway", "spawn three giveaway bags" or "giveaway bags for everyone"
-- "Burger Bot, spawn a money bag", "five bags of money" or "give Bob a money bag"
-- "Burger Bot, TP to me" or "TP to" and a player name. This moves only you.
-- "Burger Bot, spawn a banana and two red pistols, then TP to Bob" does several things at once
+- "Silly Bot, spawn a banana" or "spawn three big red pistols"
+- "Silly Bot, spawn something random"
+- "Silly Bot, spawn two hundred and fifty bananas". You can ask for up to 250. **Most Items For Others** limits what other players get, 5 unless you change it. Big orders take a while, about 30 seconds for 250.
+- "Silly Bot, do a giveaway", "spawn three giveaway bags" or "giveaway bags for everyone"
+- "Silly Bot, spawn a money bag", "five bags of money" or "give Bob a money bag"
+- "Silly Bot, TP to me" or "TP to" and a player name. This moves only you.
+- "Silly Bot, spawn a banana and two red pistols, then TP to Bob" does several things at once
 - "Give Bob a pizza" or "give everyone an apple". Explosives and monsters are never sent to other players.
 - "Give me something to eat", "a random sword" or "do you have a jetpack"
 - "Where is Bob", "who is here", "what time is it", "what is two plus three", "flip a coin", "tell me a joke"
@@ -243,16 +292,17 @@ Player names that are not normal words are matched by how they sound, so some na
 
 ## Voice Control
 
-Turn on **Voice Control** in **Burger Bot** and switch your mods by talking. It listens only to you and does not need Burger Bot. With Burger Bot on it works too, and other players can't use it.
+Turn on **Voice Control** in **Silly Bot** and switch your mods by talking. It listens only to you and does not need Silly Bot. With Silly Bot on it works too, and other players can't use it.
 
-- "Burger Bot, turn on Noclip" or "turn Noclip off"
-- "Burger Bot, turn on Speed Boost and Night Vision"
-- "Burger Bot, press Unstuck" for buttons
-- "Burger Bot, turn off all mods" turns off everything except Voice Control
+- "Silly Bot, turn on Noclip" or "turn Noclip off"
+- "Silly Bot, turn on Speed Boost and Night Vision"
+- "Silly Bot, press Unstuck" for buttons
+- "Silly Bot, turn off all mods" turns off everything except Voice Control
+- A few jutsus have names the recognizer does not know. Say "rasen gun" for Rasengan, "rasen sure kin" for Rasenshuriken, "chi dori" for Chidori and "sue sano" for Susanoo.
 
 You can talk normally or quietly, and it is fine to pause for a moment after his name. If other people talk close to your mic, he may miss a word, so say it again.
 
-If you changed the bot's name, use that name. After the first command you can leave the name out for a few seconds. **Answers To** on the Burger Bot page shows how to say the name.
+If you changed the bot's name, use that name. After the first command you can leave the name out for a few seconds. **Answers To** on the Silly Bot page shows how to say the name.
 
 ## Installing with the launcher
 

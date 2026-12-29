@@ -1,14 +1,13 @@
 #include "CarShape.hpp"
+#include "Clay.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <numeric>
 
 namespace Silly::CarShape {
-    using Canvas::Colour;
+    using namespace Shape;
 
     namespace {
-        constexpr float kPi = 3.14159265f;
         constexpr float kTube = 0.082f;
         constexpr float kDial = 0.335f;
         constexpr float kSweep = 270.0f;
@@ -22,146 +21,6 @@ namespace Silly::CarShape {
         const Colour kWhite{0.95f, 0.95f, 0.98f, 1.0f};
         const Colour kSoft{0.6f, 0.61f, 0.66f, 1.0f};
         const Colour kWarn{0.95f, 0.16f, 0.14f, 1.0f};
-
-        struct Vec {
-            float x = 0.0f;
-            float y = 0.0f;
-            float z = 0.0f;
-
-            Vec operator+(const Vec& o) const { return {x + o.x, y + o.y, z + o.z}; }
-            Vec operator-(const Vec& o) const { return {x - o.x, y - o.y, z - o.z}; }
-            Vec operator*(float s) const { return {x * s, y * s, z * s}; }
-        };
-
-        float Dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-        Vec Cross(const Vec& a, const Vec& b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
-
-        Vec Unit(const Vec& v) {
-            const float length = std::sqrt(Dot(v, v));
-            return length > 1.0e-6f ? v * (1.0f / length) : Vec{0.0f, 0.0f, -1.0f};
-        }
-
-        struct Finish {
-            Colour base;
-            float gloss = 0.2f;
-            float sharp = 20.0f;
-        };
-
-        Colour Lit(const Finish& finish, const Vec& normal) {
-            static const Vec key = Unit({-0.4f, 0.85f, -0.6f});
-            static const Vec fill = Unit({0.7f, -0.15f, -0.6f});
-            static const Vec half = Unit(key + Unit({0.0f, 0.4f, -0.9f}));
-            const float light = 0.34f + 0.85f * std::max(Dot(normal, key), 0.0f) + 0.22f * std::max(Dot(normal, fill), 0.0f);
-            const float shine = finish.gloss * std::pow(std::max(Dot(normal, half), 0.0f), finish.sharp);
-            Colour colour = finish.base;
-            for (int i = 0; i < 3; ++i) colour[i] = std::clamp(colour[i] * light + shine, 0.0f, 1.0f);
-            return colour;
-        }
-
-        class Clay {
-        public:
-            int Put(const Vec& at, const Vec& normal, const Finish& finish) {
-                points.push_back(at);
-                shades.push_back(Lit(finish, normal));
-                return static_cast<int>(points.size()) - 1;
-            }
-
-            void Quad(int a, int b, int c, int d) {
-                faces.push_back({a, b, c});
-                faces.push_back({a, c, d});
-            }
-
-            void Flat(const Vec& a, const Vec& b, const Vec& c, const Vec& d, const Finish& finish) {
-                Vec normal = Unit(Cross(b - a, c - a));
-                if (normal.z > 0.0f) normal = normal * -1.0f;
-                Quad(Put(a, normal, finish), Put(b, normal, finish), Put(c, normal, finish), Put(d, normal, finish));
-            }
-
-            void Wall(const Vec& a, const Vec& b, const Vec& c, const Vec& d, const Vec& out, const Finish& finish) {
-                const Vec normal = Unit(out);
-                Quad(Put(a, normal, finish), Put(b, normal, finish), Put(c, normal, finish), Put(d, normal, finish));
-            }
-
-            void Torus(const Vec& centre, float radius, float tube, float from, float to, int around, int sides, const Finish& finish) {
-                const int first = static_cast<int>(points.size());
-                for (int i = 0; i <= around; ++i) {
-                    const float turn = from + (to - from) * static_cast<float>(i) / static_cast<float>(around);
-                    const Vec out{std::cos(turn), std::sin(turn), 0.0f};
-                    for (int k = 0; k < sides; ++k) {
-                        const float angle = 2.0f * kPi * static_cast<float>(k) / static_cast<float>(sides);
-                        const Vec normal = out * std::cos(angle) + Vec{0.0f, 0.0f, 1.0f} * std::sin(angle);
-                        Put(centre + out * radius + normal * tube, normal, finish);
-                    }
-                }
-                for (int i = 0; i < around; ++i) {
-                    for (int k = 0; k < sides; ++k) {
-                        const int next = (k + 1) % sides;
-                        Quad(first + i * sides + k, first + (i + 1) * sides + k, first + (i + 1) * sides + next, first + i * sides + next);
-                    }
-                }
-            }
-
-            void Spin(const Vec& centre, const std::vector<std::array<float, 2>>& profile, int around, const Finish& finish) {
-                const int first = static_cast<int>(points.size());
-                const int rows = static_cast<int>(profile.size());
-                for (int row = 0; row < rows; ++row) {
-                    const auto& before = profile[static_cast<std::size_t>(std::max(row - 1, 0))];
-                    const auto& after = profile[static_cast<std::size_t>(std::min(row + 1, rows - 1))];
-                    const float along = after[0] - before[0];
-                    const float deep = after[1] - before[1];
-                    for (int i = 0; i < around; ++i) {
-                        const float turn = 2.0f * kPi * static_cast<float>(i) / static_cast<float>(around);
-                        const Vec out{std::cos(turn), std::sin(turn), 0.0f};
-                        const Vec at = centre + out * profile[static_cast<std::size_t>(row)][0] + Vec{0.0f, 0.0f, profile[static_cast<std::size_t>(row)][1]};
-                        Put(at, Unit(out * deep + Vec{0.0f, 0.0f, -along}), finish);
-                    }
-                }
-                for (int row = 0; row + 1 < rows; ++row) {
-                    for (int i = 0; i < around; ++i) {
-                        const int next = (i + 1) % around;
-                        Quad(first + row * around + i, first + (row + 1) * around + i, first + (row + 1) * around + next, first + row * around + next);
-                    }
-                }
-            }
-
-            void Rod(const Vec& from, const Vec& to, float thick, float thin, int sides, const Finish& finish) {
-                const Vec way = Unit(to - from);
-                const Vec side = Unit(Cross(way, std::fabs(way.y) > 0.9f ? Vec{1.0f, 0.0f, 0.0f} : Vec{0.0f, 1.0f, 0.0f}));
-                const Vec up = Cross(side, way);
-                const int first = static_cast<int>(points.size());
-                for (const bool end : {false, true}) {
-                    for (int k = 0; k < sides; ++k) {
-                        const float angle = 2.0f * kPi * static_cast<float>(k) / static_cast<float>(sides);
-                        const Vec normal = side * std::cos(angle) + up * std::sin(angle);
-                        Put((end ? to : from) + normal * (end ? thin : thick), normal, finish);
-                    }
-                }
-                for (int k = 0; k < sides; ++k) Quad(first + k, first + sides + k, first + sides + (k + 1) % sides, first + (k + 1) % sides);
-            }
-
-            void Pour(Canvas::Mesh& mesh) const {
-                const Pack::Font& font = Pack::LoadFont();
-                const int base = static_cast<int>(mesh.positions.size() / 3);
-                for (std::size_t i = 0; i < points.size(); ++i) {
-                    mesh.positions.insert(mesh.positions.end(), {points[i].x, points[i].y, points[i].z});
-                    mesh.uvs.insert(mesh.uvs.end(), {font.white[0], font.white[1]});
-                    mesh.colours.insert(mesh.colours.end(), shades[i].begin(), shades[i].end());
-                }
-                std::vector<int> order(faces.size());
-                std::iota(order.begin(), order.end(), 0);
-                const auto depth = [&](int face) {
-                    const auto& corners = faces[static_cast<std::size_t>(face)];
-                    return points[static_cast<std::size_t>(corners[0])].z + points[static_cast<std::size_t>(corners[1])].z + points[static_cast<std::size_t>(corners[2])].z;
-                };
-                std::stable_sort(order.begin(), order.end(), [&](int left, int right) { return depth(left) > depth(right); });
-                for (const int face : order) for (const int corner : faces[static_cast<std::size_t>(face)]) mesh.triangles.push_back(base + corner);
-            }
-
-        private:
-            std::vector<Vec> points;
-            std::vector<Colour> shades;
-            std::vector<std::array<int, 3>> faces;
-        };
 
         constexpr float kSpokeFrom = 0.22f;
         constexpr float kSpokeTo = 0.95f;

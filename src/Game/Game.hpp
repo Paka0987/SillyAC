@@ -143,7 +143,10 @@ namespace Silly::Game {
     bool HasField(const char* type, const char* name);
     Il2CppObject* SpawnItem(const std::string& path, Vector3 position, Quaternion rotation);
     void PlayEffect(int id, Vector3 position, Quaternion rotation);
+    void PlayEffect(int id, Vector3 position, Quaternion rotation, Color tint);
+    bool EffectsFree();
     void PlaySound(int id, Vector3 position);
+    void TickEffects();
     extern bool givingMoney;
     void AddMoney(std::int64_t amount);
     std::vector<UnityObject*> Objects(BNM::Class type);

@@ -1,4 +1,5 @@
 #include "CarMode.hpp"
+#include "CarInterior.hpp"
 #include "CarRoad.hpp"
 #include "CarShape.hpp"
 #include "CarSim.hpp"
@@ -57,12 +58,12 @@ namespace Silly::CarMode {
 
         struct Display {
             Scene::Holder holder{false};
-            Scene::Surface base{holder, false, 0};
-            Scene::Surface readout{holder, false, 1};
-            Scene::Surface needle{holder, false, 2};
-            Scene::Surface spokes{holder, false, 3};
-            Scene::Surface ring{holder, false, 4};
-            Scene::Surface trim{holder, false, 5};
+            Scene::Surface base{holder, false, 6};
+            Scene::Surface readout{holder, false, 7};
+            Scene::Surface needle{holder, false, 8};
+            Scene::Surface spokes{holder, false, 9};
+            Scene::Surface ring{holder, false, 10};
+            Scene::Surface trim{holder, false, 11};
             Look look;
             CarShape::Dial dial;
             double painted = -10.0;
@@ -94,6 +95,8 @@ namespace Silly::CarMode {
         double lastFrame = 0.0;
         double nextWake = 0.0;
         double startedAt = 0.0;
+        double measuredAt = 0.0;
+        float eyeHeight = 1.0f;
         double stoppedAt = 0.0;
         bool sounding = false;
         bool greeted = false;
@@ -231,7 +234,12 @@ namespace Silly::CarMode {
             }
         }
 
-        void Show(double now) {
+        CarShape::Dial Reading() {
+            const bool miles = Options::carUnit.Int() == 0;
+            return {static_cast<int>(std::lround(std::fabs(car.Speed()) * (miles ? kMiles : kKilometres))), car.Gear(), miles};
+        }
+
+        void ShowWheel(double now) {
             if (!display || !display->Alive()) {
                 display.reset();
                 display = std::make_unique<Display>();
@@ -253,8 +261,7 @@ namespace Silly::CarMode {
                 display->needle.SetActive(look.gauge);
                 display->readout.SetActive(look.gauge);
             }
-            const bool miles = Options::carUnit.Int() == 0;
-            const CarShape::Dial dial{static_cast<int>(std::lround(std::fabs(car.Speed()) * (miles ? kMiles : kKilometres))), car.Gear(), miles};
+            const CarShape::Dial dial = Reading();
             if (display->look.gauge && (display->dialled < 0.0 || (dial != display->dial && now - display->dialled > 0.07))) {
                 display->dial = dial;
                 display->dialled = now;
@@ -280,6 +287,31 @@ namespace Silly::CarMode {
             body.seat = Options::carSeat.Float() * size;
             body.size = size;
             return body;
+        }
+
+        void ShowInterior(double now) {
+            if (!Options::carInterior.On()) {
+                CarInterior::Hide();
+                return;
+            }
+            if (now - measuredAt > 0.5) {
+                measuredAt = now;
+                const Pose rig = Scene::RigPose();
+                const CarRoad::Body body = Measure(rig);
+                eyeHeight = (rig.World().Point(seat.head).y - body.position.y + body.bottom + body.seat) / body.size;
+            }
+            CarInterior::State state;
+            state.kind = setup.kind;
+            state.seat = {seat.head, Scene::Euler(0.0f, seat.yaw, 0.0f), 1.0f};
+            state.eyes = Scene::RigHead().position;
+            state.height = eyeHeight;
+            state.far = Options::carWheelFar.Float() * 0.01f;
+            state.low = Options::carWheelLow.Float() * 0.01f;
+            state.gas = pedals.gas;
+            state.brake = pedals.brake;
+            state.shifting = car.Shifting();
+            state.dial = Reading();
+            CarInterior::Show(state, now, frame);
         }
 
         bool Probe(const CarRoad::Spot& from, const CarRoad::Spot& way, float far, CarRoad::Hit& hit) {
@@ -342,7 +374,8 @@ namespace Silly::CarMode {
             }
             if (!newFrame) return;
             Buzz(now);
-            Show(now);
+            ShowInterior(now);
+            ShowWheel(now);
         }
 
         void Play(bool newFrame) {
@@ -371,6 +404,7 @@ namespace Silly::CarMode {
 
         void Start() {
             startedAt = lastFrame = Runtime::Now();
+            measuredAt = 0.0;
             nextWake = 0.0;
             seat = {};
             pedals = {};
@@ -386,6 +420,7 @@ namespace Silly::CarMode {
             steering.LetGo();
             car.Stop();
             display.reset();
+            CarInterior::Hide();
             const Vector3 velocity = Velocity();
             SetVelocity({0.0f, velocity.y, 0.0f});
         }
@@ -410,6 +445,7 @@ namespace Silly::CarMode {
             Runtime::Notify(kTitle, error.what());
             if (Driving()) Runtime::SetEnabled(*mod, false, false);
             display.reset();
+            CarInterior::Hide();
             EngineVoice::Stop();
             sounding = false;
         }

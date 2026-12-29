@@ -40,7 +40,7 @@ namespace Silly::Speech {
         constexpr int kMostSpeakers = 3;
         constexpr const char* kTag = "SillyAC";
         constexpr const char* kFolder = "silly-voice";
-        constexpr const char* kDone = "ready-1";
+        constexpr const char* kDone = "ready-2";
 
         struct Vosk {
             void* library = nullptr;
@@ -102,7 +102,7 @@ namespace Silly::Speech {
                 if (status == text) return;
                 status = text;
             }
-            __android_log_print(ANDROID_LOG_INFO, kTag, "burger bot: %s", text.c_str());
+            __android_log_print(ANDROID_LOG_INFO, kTag, "silly bot: %s", text.c_str());
         }
 
         template <typename T>
@@ -299,7 +299,7 @@ namespace Silly::Speech {
                     if (called != name) {
                         name = called;
                         const bool heard = brain.SetName(name);
-                        if (!heard) Runtime::Notify("Can't listen for " + name, "Call it Burger Bot when you talk to it");
+                        if (!heard) Runtime::Notify("Can't listen for " + name, "Call it Silly Bot when you talk to it");
                         std::scoped_lock guard(lock);
                         wakeWords = brain.WakeWords();
                     }
@@ -389,7 +389,7 @@ namespace Silly::Speech {
         const BNM::Class filter("Unity.WebRTC", "AudioCustomFilter");
         const auto read = filter.IsValid() ? filter.GetMethod("OnAudioFilterRead", 2) : BNM::MethodBase();
         if (read.IsValid()) BNM::BasicHook(read, NewFilter, oldFilter);
-        __android_log_print(ANDROID_LOG_INFO, kTag, "burger bot hooks: voices=%d speaker=%d", oldSink != nullptr, oldFilter != nullptr);
+        __android_log_print(ANDROID_LOG_INFO, kTag, "silly bot hooks: voices=%d speaker=%d", oldSink != nullptr, oldFilter != nullptr);
     }
 
     bool CanHear() { return oldSink != nullptr; }

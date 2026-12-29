@@ -86,7 +86,7 @@ namespace Silly::BotBrain {
         Request Clause(std::vector<std::string> said, const std::string& verb, Level level, const Memory& memory) const;
 
         const Words& words;
-        std::vector<std::vector<std::string>> called = {{"burger"}, {"bot", "boat"}};
+        std::vector<std::vector<std::string>> called = {{"silly"}, {"bot", "boat"}};
         bool numbered = false;
         std::map<std::string, std::vector<std::vector<std::string>>> players;
         std::vector<Control> mods;

@@ -3,6 +3,7 @@
 #include "Core.hpp"
 #include "Data.hpp"
 #include "AirStrike.hpp"
+#include "BagInBag.hpp"
 #include "BlackHole.hpp"
 #include "BotWalk.hpp"
 #include "Builder.hpp"
@@ -13,18 +14,24 @@
 #include "Wings.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
+#include "EndlessGuns.hpp"
 #include "Experimental.hpp"
+#include "Flood.hpp"
 #include "Giveaway.hpp"
 #include "Goop.hpp"
 #include "Gun.hpp"
+#include "Holding.hpp"
 #include "HollowPurple.hpp"
+#include "ItemLock.hpp"
 #include "ItemMods.hpp"
 #include "ItemWeight.hpp"
+#include "Jutsus.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
 #include "Loot.hpp"
 #include "MenuUsers.hpp"
 #include "Missiles.hpp"
+#include "MonsterGrab.hpp"
 #include "Monsters.hpp"
 #include "Motion.hpp"
 #include "Movement.hpp"
@@ -33,6 +40,8 @@
 #include "Projectiles.hpp"
 #include "Protection.hpp"
 #include "QuickWheel.hpp"
+#include "Rain.hpp"
+#include "RedBlue.hpp"
 #include "Rig.hpp"
 #include "RockPrinter.hpp"
 #include "Size.hpp"
@@ -41,6 +50,9 @@
 #include "Travel.hpp"
 #include "VoiceChanger.hpp"
 #include "Vision.hpp"
+#include "WaterBall.hpp"
+#include "WaterShapes.hpp"
+#include "WaterStream.hpp"
 #include "Weapons.hpp"
 
 #include <algorithm>
@@ -647,6 +659,7 @@ namespace Silly::Mods {
         Movement::Register();
         Travel::Register();
         Survival::Register();
+        MonsterGrab::Register();
         Vision::Register();
         Tags::Register();
         QuickWheel::Register();
@@ -657,7 +670,16 @@ namespace Silly::Mods {
         Weapons::Register();
         Protection::Register();
         ItemMods::Register();
+        ItemLock::Register();
+        Holding::Register();
         Giveaway::Register();
+        BagInBag::Register();
+        EndlessGuns::Register();
+        WaterShapes::Register();
+        WaterStream::Register();
+        Rain::Register();
+        Flood::Register();
+        RedBlue::Register();
         Projectiles::Register();
         Domain::Register();
         Wings::Register();
@@ -667,12 +689,14 @@ namespace Silly::Mods {
         BlackHole::Register();
         AirStrike::Register();
         Missiles::Register();
+        Jutsus::Register();
         Builder::Register();
         RockPrinter::Register();
         Goop::Register();
         Emotes::Register();
         BurgerBot::Register();
         Experimental::Register();
+        WaterBall::Register();
         BotWalk::Register();
         Dumper::Register();
         MenuUsers::Register();
@@ -712,6 +736,7 @@ namespace Silly::Mods {
         const std::vector<NetPlayer*> others = Others();
         MenuUsers::Update(others);
         BurgerBot::Update(others);
+        ItemLock::Update(others.size());
         std::vector<PlayerEntry> entries;
         const Vector3 origin = player->Head()->GetPosition();
         for (NetPlayer* other : others) {

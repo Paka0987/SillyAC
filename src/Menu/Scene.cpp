@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
 #include <stdexcept>
+#include <utility>
 
 namespace Silly::Scene {
     namespace {
@@ -17,12 +19,14 @@ namespace Silly::Scene {
         using Game::Ref;
 
         constexpr int kIgnoreRaycast = 2;
+        constexpr int kSolidQueue = 1990;
         constexpr int kTransparentQueue = 3000;
         constexpr int kRgba32 = 4;
         constexpr int kClamp = 1;
         constexpr int kTrilinear = 2;
         constexpr float kAlwaysInFront = 8.0f;
-        constexpr int kLayers = 10;
+        constexpr int kLayers = 12;
+        constexpr const char* kSolidShader = "Hidden/Internal-Colored";
 
         BNM::Class Unity(const char* name) { return BNM::Class("UnityEngine", name); }
 
@@ -80,6 +84,11 @@ namespace Silly::Scene {
         void SetTexture(::Material* material, void* texture) {
             static const BNM::MethodBase method = Unity("Material").GetMethod("set_mainTexture", 1);
             if (!Call(method, material, texture)) Missing("material texture setter");
+        }
+
+        const BNM::MethodBase& NumberSetter() {
+            static const BNM::MethodBase method = Unity("Material").GetMethod("SetFloat", {"name", "value"});
+            return method;
         }
 
         void SetQueue(::Material* material, int queue) {
@@ -460,33 +469,60 @@ namespace Silly::Scene {
         Vector3 position{0, 0, 0};
         Quaternion rotation{0, 0, 0, 1};
         Vector3 scale{1, 1, 1};
+
+        void Assemble(Holder& parent, ::Shader* shader, int queue, bool textured, std::initializer_list<std::pair<const char*, float>> numbers);
     };
 
-    Surface::Surface(Holder& parent, bool throughWalls, int layer) : body(std::make_unique<Body>()) {
+    void Surface::Body::Assemble(Holder& parent, ::Shader* shader, int queue, bool textured, std::initializer_list<std::pair<const char*, float>> numbers) {
         try {
-            static const BNM::MethodBase setNumber = Unity("Material").GetMethod("SetFloat", {"name", "value"});
-            const bool seeThrough = throughWalls && setNumber.IsValid();
-            ::Shader* shader = seeThrough ? FirstShader({"UI/Default", "GUI/Text Shader", "Sprites/Default"}) : FirstShader({"Sprites/Default", "UI/Default"});
-            ::Material* material = CreateMaterial(shader);
-            body->material.Set(material);
-            if (seeThrough) Call(setNumber, material, BNM::CreateMonoString("unity_GUIZTestMode"), kAlwaysInFront);
-            SetTexture(material, Atlas());
-            static int order = 0;
-            if (layer < 0) order = (order + 1) % 64;
-            const int place = layer < 0 ? kLayers + order : std::min(layer, kLayers - 1);
-            SetQueue(material, seeThrough ? kTransparentQueue - 1 : kTransparentQueue + 1 + place);
-            body->mesh.Set(CreateMesh());
-            ::GameObject* object = CreateObject("SillySurface");
-            body->object.Set(object);
-            body->transform.Set(object->GetTransform());
-            object->SetLayer(kIgnoreRaycast);
-            object->GetTransform()->SetParent(parent.body->transform.Get(), false);
-            AddRenderer(object, body->mesh.Get(), material);
+            ::Material* made = CreateMaterial(shader);
+            material.Set(made);
+            for (const auto& [name, value] : numbers) Call(NumberSetter(), made, BNM::CreateMonoString(name), value);
+            if (textured) SetTexture(made, Atlas());
+            SetQueue(made, queue);
+            mesh.Set(CreateMesh());
+            ::GameObject* holder = CreateObject("SillySurface");
+            object.Set(holder);
+            transform.Set(holder->GetTransform());
+            holder->SetLayer(kIgnoreRaycast);
+            holder->GetTransform()->SetParent(parent.body->transform.Get(), false);
+            AddRenderer(holder, mesh.Get(), made);
         } catch (...) {
-            body->object.Destroy();
-            Remove(body->mesh);
-            Remove(body->material);
+            object.Destroy();
+            Remove(mesh);
+            Remove(material);
             throw;
+        }
+    }
+
+    bool SolidShapes() {
+        static const bool found = [] {
+            ::Shader* shader = ::Shader::Find(kSolidShader);
+            return shader && shader->Alive() && NumberSetter().IsValid();
+        }();
+        return found;
+    }
+
+    Surface::Surface(Holder& parent, bool throughWalls, int layer) : body(std::make_unique<Body>()) {
+        static int order = 0;
+        if (layer < 0) order = (order + 1) % 64;
+        const int place = layer < 0 ? kLayers + order : std::min(layer, kLayers - 1);
+        if (throughWalls && NumberSetter().IsValid()) {
+            body->Assemble(parent, FirstShader({"UI/Default", "GUI/Text Shader", "Sprites/Default"}), kTransparentQueue - 1, true, {{"unity_GUIZTestMode", kAlwaysInFront}});
+        } else {
+            body->Assemble(parent, FirstShader({"Sprites/Default", "UI/Default"}), kTransparentQueue + 1 + place, true, {});
+        }
+    }
+
+    Surface::Surface(Holder& parent, Depth depth, int layer) : body(std::make_unique<Body>()) {
+        const int place = std::clamp(layer, 0, kLayers - 1);
+        if (!SolidShapes()) {
+            body->Assemble(parent, FirstShader({"Sprites/Default", "UI/Default"}), kTransparentQueue + 1 + place, true, {});
+        } else if (depth == Depth::Decal) {
+            body->Assemble(parent, FirstShader({"Sprites/Default", "UI/Default"}), kSolidQueue + place, true, {});
+        } else {
+            const float seen = depth == Depth::Solid ? 1.0f : 0.0f;
+            body->Assemble(parent, FirstShader({kSolidShader}), kSolidQueue + place, false, {{"_SrcBlend", seen}, {"_DstBlend", 1.0f - seen}, {"_ZWrite", 1.0f}, {"_ZTest", 4.0f}, {"_Cull", 0.0f}});
         }
     }
 

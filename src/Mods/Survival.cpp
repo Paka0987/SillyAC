@@ -4,8 +4,10 @@
 #include "Game.hpp"
 #include "Mods.hpp"
 #include "Motion.hpp"
+#include "Pace.hpp"
 #include "Prefabs.hpp"
 #include "Scene.hpp"
+#include "Strike.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -20,9 +22,6 @@ namespace Silly::Survival {
 
     namespace {
         constexpr double kStillTime = 20.0;
-        constexpr double kHitGap = 0.3;
-        constexpr double kHitRest = 5.0;
-        constexpr int kHitsInRow = 4;
 
         struct Seen {
             Vector3 position;
@@ -97,27 +96,10 @@ namespace Silly::Survival {
             danger = false;
         }
 
-        struct Struck {
-            int hits = 0;
-            double next = 0.0;
-        };
-        std::unordered_map<void*, Struck> struck;
-        double nextSweep = 0.0;
+        Pace sweep;
 
         void MonsterShield() {
-            const double now = Runtime::Now();
-            if (now < nextSweep) return;
-            nextSweep = now + 0.1;
-            const Vector3 here = player->Head()->GetPosition();
-            std::unordered_set<void*> present;
-            for (::Component* mob : Mods::Creatures()) {
-                present.insert(mob);
-                Struck& record = struck[mob];
-                if (now < record.next || Vector3::Distance(here, mob->GetTransform()->GetPosition()) > Options::shieldRange.Float()) continue;
-                Mods::HitMonster(mob);
-                record.next = now + (++record.hits % kHitsInRow == 0 ? kHitRest : kHitGap);
-            }
-            std::erase_if(struck, [&](const auto& entry) { return !present.count(entry.first); });
+            if (sweep.Due(0.1)) Strike::Around(player->Head()->GetPosition(), Options::shieldRange.Float());
         }
 
         std::deque<Ref<::Component>> agents;
@@ -202,8 +184,7 @@ namespace Silly::Survival {
         using namespace Registry;
         AddToggle(Category::kMonsters, "Monster Alarm", "Your hands buzz on the side a monster is on, faster as it gets closer", MonsterAlarm, {}, ForgetMonsters)
                 .supported = [] { return Find("MobController").IsValid(); };
-        AddToggle(Category::kMonsters, "Monster Shield", "Kills monsters that come too close to you", MonsterShield, {}, [] { struck.clear(); })
-                .supported = Mods::CanHitMonsters;
+        AddToggle(Category::kMonsters, "Monster Shield", "Kills monsters that come too close to you", MonsterShield).supported = Strike::Supported;
         AddToggle(Category::kMonsters, "Freeze Monsters", "Stops monsters from walking, works on the ones your own game runs", FreezeMonsters, {}, ReleaseMonsters)
                 .supported = [] { return Find("MobController").IsValid() && BNM::Class("UnityEngine.AI", "NavMeshAgent").IsValid(); };
     }

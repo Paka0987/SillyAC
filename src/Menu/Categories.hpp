@@ -28,6 +28,7 @@ namespace Silly::Category {
     inline constexpr const char* kKit = "Item Kit";
     inline constexpr const char* kBags = "Bags";
     inline constexpr const char* kEditItems = "Edit Items";
+    inline constexpr const char* kAbilities = "Item Abilities";
     inline constexpr const char* kLoot = "Loot";
     inline constexpr const char* kBuilder = "Builder";
     inline constexpr const char* kGoop = "Goop Builds";
@@ -40,6 +41,7 @@ namespace Silly::Category {
     inline constexpr const char* kWeapons = "Weapons";
     inline constexpr const char* kHeldWeapons = "Held Weapons";
     inline constexpr const char* kPowers = "Powers";
+    inline constexpr const char* kJutsus = "Jutsus";
 
     inline constexpr const char* kFun = "Fun";
     inline constexpr const char* kEmotes = "Emotes";
@@ -47,7 +49,7 @@ namespace Silly::Category {
     inline constexpr const char* kMusic = "Music";
     inline constexpr const char* kRock = "Rock Printer";
 
-    inline constexpr const char* kBurgerBot = "Burger Bot";
+    inline constexpr const char* kBurgerBot = "Silly Bot";
 
     inline constexpr const char* kPlugins = "Plugins";
 
@@ -77,6 +79,7 @@ namespace Silly::Category {
             {kKit, kItems},
             {kBags, kItems},
             {kEditItems, kItems},
+            {kAbilities, kItems},
             {kLoot, kItems},
             {kBuilder, kItems},
             {kGoop, kItems},
@@ -87,6 +90,7 @@ namespace Silly::Category {
             {kWeapons, kTop},
             {kHeldWeapons, kWeapons},
             {kPowers, kWeapons},
+            {kJutsus, kWeapons},
             {kFun, kTop},
             {kEmotes, kFun},
             {kSoundBoard, kFun},
@@ -100,7 +104,7 @@ namespace Silly::Category {
     };
 
     inline constexpr const char* kOrder[] = {
-            "Stick Walk", "Jump Button", "Glider", "Soft Landing", "Web Shooters", "Noclip", "Gravity Modifier",
+            "Stick Walk", "Jump Button", "Glider", "Hover", "Soft Landing", "Web Shooters", "Noclip", "Gravity Modifier",
             "Joystick Fly", "Head Fly", "Velo Fly", "Iron Man", "Up & Down", "Fly Towards Gun",
             "Speed Boost", "Grip Speed Boost", "No Item Weight", "Dash", "Pull Mod", "Slow Time", "Time Changer",
             "Climb Anywhere", "Platforms", "Frozone", "Spider Walk", "Wall Assist", "No Slip",
@@ -112,10 +116,11 @@ namespace Silly::Category {
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
             "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Monster Names", "Monster Boxes", "Monster Tracers", "Breadcrumb Trail",
-            "Recall Item", "Bring My Items", "Item Finder",
+            "Item Lock", "Grab Anywhere", "Recall Item", "Bring My Items", "Item Finder",
             "Spawn Item", "Item Gun", "Item Launcher", "Picked Item Batch", "Item Rain",
             "Random Item", "Random Item Gun", "Random Item Launcher", "Random Item Batch",
-            "Giveaway Bags", "Money Bags",
+            "Giveaway Bags", "Money Bags", "Bags In Bags",
+            "Water Shapes", "Get Super Soaker", "Water Stream", "Rain", "Flood", "Red And Blue", "Item Black Hole",
             "Resize Held Item", "Color Held Item", "Randomize Held Item", "Reset Held Item", "Duplicate Held Item",
             "Stick Item Editor", "Rainbow Held Item",
             "Resize Spawned Items", "Color Spawned Items", "Randomize Spawned Items", "Randomize My Items",
@@ -123,16 +128,17 @@ namespace Silly::Category {
             "Builder Mode", "Undo Block", "Clear Build", "Save Build", "Load Build",
             "Spawn Goop Build",
             "Spawn Prefab", "Prefab Gun", "Prefab Delete Gun", "Delete Last Prefab", "Delete All Prefabs", "Unblock Crashed Spawns",
-            "Spawn Monster", "Monster Gun", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
-            "Projectile Gun", "Spawn Projectiles",
+            "Spawn Monster", "Monster Gun", "No Monster Grab", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
+            "Projectile Gun", "Spawn Projectiles", "Endless Revolver", "Endless Flare Gun", "Arena Guns", "Get Arena Guns",
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
-            "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain", "Item Black Hole",
+            "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain",
+            "Rasengan", "Rasenshuriken", "Chidori", "Fireball Jutsu", "Water Dragon", "Shadow Clones", "Substitution", "Almighty Push", "Susanoo", "Planetary Devastation",
             "Item Wings", "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
             "Emote Wheel", "Stop Emote", "Emote Sounds",
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
-            "Burger Bot", "Voice Control", "Test Voice",
-            "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
+            "Silly Bot", "Voice Control", "Test Voice",
+            "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
     };
 
     inline constexpr const char* kMenuSettingGroups[] = {"Menu", "Color", "Animation", "Sound", "Notification", "Laser Panel"};
@@ -149,19 +155,27 @@ namespace Silly::Category {
             {"Spawning", "Item"},
             {"Bag", "Item"},
             {"Builder", "Item"},
+            {"Abilities", ""},
+            {"Water Shapes", "Abilities"},
+            {"Water Stream", "Abilities"},
+            {"Rain", "Abilities"},
+            {"Flood", "Abilities"},
+            {"Red And Blue", "Abilities"},
+            {"Black Hole", "Abilities"},
             {"Monster", ""},
             {"Gun", ""},
             {"Power", ""},
             {"Air Strike", "Power"},
             {"Missiles", "Power"},
             {"Domain", "Power"},
-            {"Black Hole", "Power"},
+            {"Jutsus", ""},
             {"Wings", ""},
             {"Emotes", ""},
             {"Music", ""},
             {"Rock Printer", ""},
-            {"Burger Bot", ""},
+            {"Silly Bot", ""},
             {"Experimental", ""},
+            {"Water Ball", "Experimental"},
     };
 
     inline constexpr Place kSettingsOf[] = {
@@ -176,12 +190,14 @@ namespace Silly::Category {
             {kSpawnItems, "Item"},
             {kBags, "Bag"},
             {kEditItems, "Item"},
+            {kAbilities, "Abilities"},
             {kLoot, "Item"},
             {kBuilder, "Builder"},
             {kPrefabs, "Spawning"},
             {kMonsters, "Monster"},
             {kWeapons, "Spawning"},
             {kPowers, "Power"},
+            {kJutsus, "Jutsus"},
             {kFun, "Wings"},
             {kEmotes, "Emotes"},
             {kMusic, "Music"},

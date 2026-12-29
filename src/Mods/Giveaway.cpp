@@ -3,7 +3,9 @@
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Data.hpp"
+#include "ItemLock.hpp"
 #include "ItemMods.hpp"
+#include "SavedItem.hpp"
 #include "SpawnGuard.hpp"
 
 #include <BNM/Exceptions.hpp>
@@ -26,10 +28,6 @@ namespace Silly::Giveaway {
     using namespace Game;
 
     namespace {
-        using Text = BNM::Structures::Mono::String;
-        template <typename T>
-        using Array = BNM::Structures::Mono::Array<T>;
-
         constexpr const char* kTitle = "Giveaway Bags";
         constexpr const char* kMoneyTitle = "Money Bags";
         constexpr const char* kProblem = "Bags";
@@ -57,25 +55,6 @@ namespace Silly::Giveaway {
         constexpr const char* kMoney[] = {"item_goldbar", "item_goldcoin", "item_ruby", "item_ore_gold_l", "item_trophy"};
         constexpr const char* kMoneyGun = "item_moneygun";
 
-        struct SavedItem {
-            Text* id = nullptr;
-            Text* data = nullptr;
-            std::int32_t stashPosition = 0;
-            Array<SavedItem>* children = nullptr;
-            Il2CppObject* stuckChildren = nullptr;
-            Array<float>* grabPosition = nullptr;
-            Array<float>* grabRotation = nullptr;
-            std::int32_t state = 0;
-            std::int32_t ammo = 0;
-            bool blueprint = false;
-            std::int32_t size = 0;
-            std::uint8_t hue = 0;
-            std::int32_t saturation = 0;
-            std::uint8_t jelly = 0;
-            Text* customState = nullptr;
-        };
-        static_assert(sizeof(SavedItem) == 0x60 && offsetof(SavedItem, children) == 0x18 && offsetof(SavedItem, ammo) == 0x3c && offsetof(SavedItem, saturation) == 0x4c);
-
         struct Waiting {
             Ref<::Component> bag;
             std::vector<ItemMods::Style> contents;
@@ -83,16 +62,12 @@ namespace Silly::Giveaway {
             int worth = 0;
             bool filled = false;
             bool spare = false;
+            bool theirs = false;
             int frame = 0;
             double expires = 0.0;
         };
 
         std::list<Waiting> waiting;
-
-        BNM::Class SavedType() {
-            static BNM::Class type("AnimalCompany.API", "ApiUserLoadoutItem");
-            return type;
-        }
 
         BNM::Class StuckType() {
             static BNM::Class type("AnimalCompany.API", "ApiUserLoadoutStuckChild");
@@ -119,13 +94,11 @@ namespace Silly::Giveaway {
 
         bool CanFill() {
             static const bool able = [] {
-                const BNM::Class saved = SavedType();
-                const int size = saved.IsValid() ? static_cast<int>(saved.GetClass()->instance_size) - static_cast<int>(sizeof(Il2CppObject)) : 0;
-                const bool layout = size == static_cast<int>(sizeof(SavedItem));
+                const bool layout = SavedItem::Matches();
                 const bool state = HasMethod("GrabbableItemState", "FromAPI", 5);
                 const bool item = HasMethod("GrabbableItem", "Deserialize", 5);
                 const bool holder = HolderType().IsValid();
-                __android_log_print(ANDROID_LOG_INFO, "SillyAC", "giveaway bags: saved item %d bytes, stuck %d, state %d, item %d, holder %d", size, StuckType().IsValid(), state, item, holder);
+                __android_log_print(ANDROID_LOG_INFO, "SillyAC", "giveaway bags: saved item %d, stuck %d, state %d, item %d, holder %d", layout, StuckType().IsValid(), state, item, holder);
                 return layout && StuckType().IsValid() && state && item && holder;
             }();
             return able;
@@ -177,10 +150,10 @@ namespace Silly::Giveaway {
             item.saturation = style.strength;
             item.size = static_cast<std::int32_t>(std::lround(std::clamp(style.size, -1.0f, 1.0f) * kFullSize));
             item.data = BNM::CreateMonoString("");
-            item.children = SavedType().NewArray<SavedItem>(children);
+            item.children = SavedItem::Type().NewArray<SavedItem>(children);
             item.stuckChildren = reinterpret_cast<Il2CppObject*>(StuckType().NewArray<void*>(0));
-            item.grabPosition = Array<float>::Create(0);
-            item.grabRotation = Array<float>::Create(0);
+            item.grabPosition = SavedItem::Array<float>::Create(0);
+            item.grabRotation = SavedItem::Array<float>::Create(0);
             item.customState = BNM::CreateMonoString("");
             return item;
         }
@@ -258,17 +231,18 @@ namespace Silly::Giveaway {
             return worked && !problem.IsValid();
         }
 
-        void Raise(::Component* object, int worth, bool spare) {
+        void Raise(::Component* object, int worth, bool spare, bool theirs) {
             if (!SpawnGuard::Begin(kPricing) || Price(object, worth)) return;
             if (spare) return Warn("This game version does not let me raise prices, so only the items inside count");
             ::Component* bar = ItemMods::Spawn(kGoldBar, object->GetTransform()->GetPosition() + Vector3(0.0f, 0.5f, 0.0f), Quaternion());
             if (!bar) return;
             ItemMods::Hold(bar, true);
+            if (theirs) ItemLock::Share(bar);
             Queue(bar, worth, true).spare = true;
             Warn("The machine won't buy that bag, so sell the gold bar next to it");
         }
 
-        bool Scatter(Vector3 position, const std::vector<ItemMods::Style>& contents) {
+        bool Scatter(Vector3 position, const std::vector<ItemMods::Style>& contents, bool theirs) {
             bool any = false;
             for (std::size_t i = 0; i < std::min(contents.size(), kLooseItems); ++i) {
                 const ItemMods::Style& style = contents[i];
@@ -278,6 +252,7 @@ namespace Silly::Giveaway {
                                           : ItemMods::SpawnStyled(style.id, spot, Quaternion(), style.hue, style.strength, style.size);
                 if (!item) continue;
                 ItemMods::Hold(item, true);
+                if (theirs) ItemLock::Share(item);
                 any = true;
             }
             return any;
@@ -303,14 +278,14 @@ namespace Silly::Giveaway {
 
     ::Component* Spawn(Vector3 position, bool gift, Kind kind) {
         const bool money = kind == Kind::Money;
-        return SpawnFilled(position, Contents(gift, kind), money ? kMoneyHue : -1, money ? kWorth[Options::moneyWorth.Int()] : 0);
+        return SpawnFilled(position, Contents(gift, kind), money ? kMoneyHue : -1, money ? kWorth[Options::moneyWorth.Int()] : 0, gift || !money);
     }
 
-    ::Component* SpawnFilled(Vector3 position, std::vector<ItemMods::Style> contents, int hue, int worth) {
+    ::Component* SpawnFilled(Vector3 position, std::vector<ItemMods::Style> contents, int hue, int worth, bool theirs) {
         const bool fill = CanFill() && !SpawnGuard::Blocked(kFilling);
         if (!fill) {
             Warn("Bags can't be filled in this game version, dropping loose items");
-            if (!Scatter(position, contents)) return nullptr;
+            if (!Scatter(position, contents, theirs)) return nullptr;
         }
         ::Component* bag = reinterpret_cast<::Component*>(SpawnItem(kBackpack, position, Quaternion()));
         if (!bag || !bag->Alive()) {
@@ -318,10 +293,12 @@ namespace Silly::Giveaway {
             return nullptr;
         }
         ItemMods::Hold(bag, true);
+        if (theirs) ItemLock::Share(bag);
         if (!fill && worth <= 0) return bag;
         Waiting& entry = Queue(bag, worth, !fill);
         entry.contents = std::move(contents);
         entry.hue = hue;
+        entry.theirs = theirs;
         return bag;
     }
 
@@ -336,7 +313,7 @@ namespace Silly::Giveaway {
                 entry.frame = ::Time::GetFrameCount();
                 if (entry.worth > 0) return;
             } else {
-                Raise(bag, entry.worth, entry.spare);
+                Raise(bag, entry.worth, entry.spare, entry.theirs);
             }
         }
         entry.bag.Set(nullptr);

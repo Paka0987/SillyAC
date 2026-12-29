@@ -232,7 +232,7 @@ namespace Silly::Pages {
                 if (row.mod->available.load()) row.tooltip = "Say \"" + name + ", spawn a banana\" or \"" + name + ", TP to me\"";
             }
             rows.push_back(AskRow("Change Bot Name", "Type any name, the bot answers to it and says it", {"Bot name", name, Config::SetBotName}));
-            if (name != Category::kBurgerBot) rows.push_back(ActionRow("Reset Bot Name", "Back to Burger Bot", [] { Config::SetBotName(""); }));
+            if (name != Category::kBurgerBot) rows.push_back(ActionRow("Reset Bot Name", "Back to Silly Bot", [] { Config::SetBotName(""); }));
             rows.push_back(ActionRow("Status: " + BurgerBot::Status(), "What the bot is doing", {}));
             const std::string wake = BurgerBot::WakeWords();
             if (!wake.empty()) rows.push_back(ActionRow("Answers To: " + wake, "The words the bot listens for, say its name like this if it misses you", {}));

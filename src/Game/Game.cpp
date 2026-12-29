@@ -3,6 +3,7 @@
 #include "Prefabs.hpp"
 #include "SpawnGuard.hpp"
 #include "SpawnPace.hpp"
+#include "Turns.hpp"
 #include "Data.hpp"
 
 #include <android/log.h>
@@ -409,19 +410,39 @@ namespace Silly::Game {
         return spawned;
     }
 
-    void PlayEffect(int id, Vector3 position, Quaternion rotation) {
+    namespace {
         struct NullableColour {
             bool present = false;
             Color value{0, 0, 0, 0};
         };
-        static BNM::Method<int> method = Find("ParticleManager").GetMethod("Play", 5);
-        method(static_cast<BNM::Types::byte>(id), position, rotation, NullableColour{}, 1.0f);
+
+        Turns effectTurns;
+        Turns soundTurns;
+
+        void QueueEffect(int id, Vector3 position, Quaternion rotation, NullableColour colour) {
+            effectTurns.Add([=] {
+                static BNM::Method<int> method = Find("ParticleManager").GetMethod("Play", 5);
+                method(static_cast<BNM::Types::byte>(id), position, rotation, colour, 1.0f);
+            });
+        }
     }
 
+    void PlayEffect(int id, Vector3 position, Quaternion rotation) { QueueEffect(id, position, rotation, {}); }
+    void PlayEffect(int id, Vector3 position, Quaternion rotation, Color tint) { QueueEffect(id, position, rotation, {true, tint}); }
+    bool EffectsFree() { return effectTurns.Free(); }
+
     void PlaySound(int id, Vector3 position) {
-        static BNM::Method<void> method = Find("SFXManager").GetMethod("PlaySFXNetworked", {"sfxID", "position", "volume", "sectorID"});
-        method(static_cast<short>(id), position, 1.0f, 0);
+        soundTurns.Add([=] {
+            static BNM::Method<void> method = Find("SFXManager").GetMethod("PlaySFXNetworked", {"sfxID", "position", "volume", "sectorID"});
+            method(static_cast<short>(id), position, 1.0f, 0);
+        });
     }
+
+    void TickEffects() {
+        effectTurns.Tick();
+        soundTurns.Tick();
+    }
+
 
     bool givingMoney = false;
 

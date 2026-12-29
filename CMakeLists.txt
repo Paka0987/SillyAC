@@ -138,10 +138,13 @@ add_library(SillyAC SHARED
         src/Core/Core.cpp
         src/Game/Drive.cpp
         src/Game/Frozen.cpp
+        src/Game/GrabLock.cpp
         src/Game/Game.cpp
         src/Game/Gun.cpp
         src/Game/NameList.cpp
+        src/Game/Orb.cpp
         src/Game/Pose.cpp
+        src/Game/Prop.cpp
         src/Game/SpawnGuard.cpp
         src/Game/XRInput.cpp
         src/Menu/Board.cpp
@@ -153,41 +156,61 @@ add_library(SillyAC SHARED
         src/Menu/Pages.cpp
         src/Menu/Scene.cpp
         src/Mods/AirStrike.cpp
+        src/Mods/AlmightyPush.cpp
+        src/Mods/BagInBag.cpp
         src/Mods/BlackHole.cpp
+        src/Mods/Blast.cpp
         src/Mods/BotBrain.cpp
         src/Mods/BotTalk.cpp
         src/Mods/BotWalk.cpp
         src/Mods/Builder.cpp
         src/Mods/BurgerBot.cpp
+        src/Mods/CarCabin.cpp
+        src/Mods/CarInterior.cpp
         src/Mods/CarMode.cpp
         src/Mods/CarNoises.cpp
         src/Mods/CarRoad.cpp
         src/Mods/CarShape.cpp
+        src/Mods/CarStyles.cpp
         src/Mods/CarSim.cpp
         src/Mods/CarWheel.cpp
+        src/Mods/Chidori.cpp
+        src/Mods/Clay.cpp
+        src/Mods/Clones.cpp
+        src/Mods/Cloud.cpp
         src/Mods/Domain.cpp
         src/Mods/Dumper.cpp
         src/Mods/EmoteWheel.cpp
+        src/Mods/EndlessGuns.cpp
         src/Mods/Emotes.cpp
         src/Mods/EmoteSounds.cpp
         src/Mods/EngineSound.cpp
         src/Mods/EngineVoice.cpp
         src/Mods/Experimental.cpp
+        src/Mods/Fire.cpp
+        src/Mods/Fireball.cpp
+        src/Mods/Flood.cpp
         src/Mods/Giveaway.cpp
         src/Mods/Goop.cpp
         src/Mods/GoopStore.cpp
+        src/Mods/Holding.cpp
         src/Mods/HollowPurple.cpp
+        src/Mods/ItemLock.cpp
         src/Mods/ItemMods.cpp
         src/Mods/ItemWeight.cpp
+        src/Mods/Jutsus.cpp
         src/Mods/Kits.cpp
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
         src/Mods/Missiles.cpp
         src/Mods/Mods.cpp
+        src/Mods/MonsterGrab.cpp
         src/Mods/Monsters.cpp
         src/Mods/Movement.cpp
         src/Mods/Instruments.cpp
         src/Mods/Music.cpp
+        src/Mods/Others.cpp
+        src/Mods/Planet.cpp
         src/Mods/RockPlan.cpp
         src/Mods/RockPrinter.cpp
         src/Mods/RockShapes.cpp
@@ -199,6 +222,10 @@ add_library(SillyAC SHARED
         src/Mods/Projectiles.cpp
         src/Mods/Protection.cpp
         src/Mods/QuickWheel.cpp
+        src/Mods/Rain.cpp
+        src/Mods/Rasengan.cpp
+        src/Mods/Rasenshuriken.cpp
+        src/Mods/RedBlue.cpp
         src/Mods/Rig.cpp
         src/Mods/Rockets.cpp
         src/Mods/Room.cpp
@@ -207,11 +234,22 @@ add_library(SillyAC SHARED
         src/Mods/Sound.cpp
         src/Mods/Ear.cpp
         src/Mods/Speech.cpp
+        src/Mods/Splash.cpp
+        src/Mods/Storm.cpp
+        src/Mods/Strike.cpp
+        src/Mods/Substitution.cpp
         src/Mods/Survival.cpp
+        src/Mods/Susanoo.cpp
+        src/Mods/Swarm.cpp
         src/Mods/Tags.cpp
         src/Mods/Travel.cpp
         src/Mods/Vision.cpp
         src/Mods/VoiceChanger.cpp
+        src/Mods/WaterBall.cpp
+        src/Mods/WaterDragon.cpp
+        src/Mods/WaterPump.cpp
+        src/Mods/WaterShapes.cpp
+        src/Mods/WaterStream.cpp
         src/Mods/Weapons.cpp
         src/Mods/Wings.cpp
         src/Net/Link.cpp

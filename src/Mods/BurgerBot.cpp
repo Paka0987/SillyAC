@@ -5,6 +5,7 @@
 #include "Data.hpp"
 #include "Game.hpp"
 #include "Giveaway.hpp"
+#include "ItemLock.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
 #include "Prefabs.hpp"
@@ -33,7 +34,7 @@ namespace Silly::BurgerBot {
     using BotBrain::Wish;
 
     namespace {
-        constexpr const char* kVoice = "Burger Bot";
+        constexpr const char* kVoice = "Silly Bot";
         constexpr double kSpawnGap = 0.12;
         constexpr double kSlowGap = 0.4;
         constexpr double kBagGap = 0.2;
@@ -60,6 +61,7 @@ namespace Silly::BurgerBot {
             float size = 0.0f;
             int batch = 0;
             bool gift = false;
+            bool theirs = false;
             bool again = false;
         };
 
@@ -290,7 +292,7 @@ namespace Silly::BurgerBot {
                     if (random) id = Choose(choices, gift);
                     if (id.empty()) return problem = "Sorry, I am out of those.", "";
                     const Vector3 offset = places.size() > 1 ? Vector3() : ItemMods::Pile(static_cast<int>(orders.size())) * (bag ? 2.0f : 1.0f);
-                    orders.push_back({id, centre + offset + Vector3(0.0f, 0.1f, 0.0f), request.hue, request.size, batch, gift});
+                    orders.push_back({id, centre + offset + Vector3(0.0f, 0.1f, 0.0f), request.hue, request.size, batch, gift, gift || !job.mine});
                 }
             }
             if (request.count > count && places.size() == 1) problem = "I can only make " + BotBrain::Number(count) + " at once.";
@@ -312,7 +314,7 @@ namespace Silly::BurgerBot {
                 case Wish::Clean: return Clean(request.target == "all");
                 case Wish::Monster:
                     if (!Monsters::CanSpawn()) return "The game deletes every monster I make.";
-                    if (!Options::botMonsters.On()) return "Monsters are not on the menu today.";
+                    if (!Options::botMonsters.On()) return "No monsters today. They bite, and I bruise easily.";
                     if (!request.player.empty() && request.player != job.speaker) return "I do not send monsters to other players.";
                     Monsters::Spawn(request.target, Before(head));
                     return "One " + BotBrain::SpokenMonster(request.target) + ", good luck.";
@@ -341,7 +343,7 @@ namespace Silly::BurgerBot {
             std::string text;
             if (!served.empty()) {
                 const bool friendly = speaker && std::rand() % 3 == 0;
-                text = BotTalk::List(served) + (friendly ? ", for my friend " + speaker->name + "." : BotTalk::Pick({", coming right up.", ", enjoy.", ", hot and fresh.", ", order up."}));
+                text = BotTalk::List(served) + (friendly ? ", for my friend " + speaker->name + "." : BotTalk::Pick({", coming right up.", ", ta da.", ", made by hand. Monkey hand.", ", I only dropped it once."}));
             }
             Speak(text + (text.empty() || rest.empty() ? "" : " ") + rest);
         }
@@ -443,7 +445,7 @@ namespace Silly::BurgerBot {
             }
             Job job{heard.requests, speaker ? speaker->name : "", heard.mine};
             if (line.empty() && orders.empty() && Runtime::Now() >= nextRequest) return Run(job);
-            if (line.size() >= kMostWaiting) return Speak("Please wait, the grill is full.");
+            if (line.size() >= kMostWaiting) return Speak("Please wait, I only have two hands.");
             line.push_back(std::move(job));
         }
 
@@ -468,6 +470,7 @@ namespace Silly::BurgerBot {
                                        : ItemMods::Spawn(order.id, order.place, Quaternion());
             if (!item) return Drop();
             if (!bag) ItemMods::Hold(item, true);
+            if (order.theirs) ItemLock::Share(item);
             auto entry = std::make_unique<Made>();
             entry->item.Set(item);
             entry->order = order;
@@ -576,11 +579,11 @@ namespace Silly::BurgerBot {
     std::string WakeWords() { return Listening() ? Speech::WakeWords() : std::string(); }
 
     void Register() {
-        mod = &Registry::AddToggle(Category::kBurgerBot, Category::kBurgerBot, "Say \"Burger Bot, spawn a banana\" or \"Burger Bot, TP to me\"", [] {}, {}, Close);
+        mod = &Registry::AddToggle(Category::kBurgerBot, Category::kBurgerBot, "Say \"Silly Bot, spawn a banana\" or \"Silly Bot, TP to me\"", [] {}, {}, Close);
         mod->supported = [] { return ItemMods::CanSpawn() && Speech::CanHear(); };
-        control = &Registry::AddToggle(Category::kBurgerBot, "Voice Control", "Say \"Burger Bot, turn on Noclip\" to switch mods. Listens only to you, also without Burger Bot", [] {});
+        control = &Registry::AddToggle(Category::kBurgerBot, "Voice Control", "Say \"Silly Bot, turn on Noclip\" to switch mods. Listens only to you, also without Silly Bot", [] {});
         control->supported = Speech::CanHear;
         Registry::AddButton(Category::kBurgerBot, "Test Voice", "The bot introduces itself through your mic",
-                            [] { Speak("Hello, I am {name}. Say {name}, and then what you want."); });
+                            [] { Speak("Hello, I am {name}, a very real monkey. Say {name}, and then what you want."); });
     }
 }

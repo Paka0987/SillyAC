@@ -6,6 +6,11 @@
 #include <cmath>
 #include <cstdio>
 #include <deque>
+#include <exception>
+
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 namespace Silly {
     namespace {
@@ -68,15 +73,26 @@ namespace Silly {
         std::mutex playerLock;
         std::vector<PlayerEntry> players;
 
+        void Log(const std::string& text) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_WARN, "SillyAC", "%s", text.c_str());
+#endif
+        }
+
         bool Guard(const std::string& name, const std::function<void()>& action) {
             if (!action) return true;
+            std::string reason;
             try {
                 action();
                 return true;
+            } catch (const std::exception& error) {
+                reason = error.what();
             } catch (...) {
-                Runtime::Notify("Mod error", name + " was stopped");
-                return false;
+                reason = "unknown error";
             }
+            Log("mod error: " + name + " was stopped, " + reason);
+            Runtime::Notify("Mod error", name + " was stopped");
+            return false;
         }
     }
 
@@ -180,6 +196,8 @@ namespace Silly {
         Setting& airJumps = Integer("Movement", "air_jumps", "Extra Air Jumps", 1, 0, 5);
         Setting& glideSpeed = Integer("Movement", "glide_speed", "Glide Speed", 8, 3, 25);
         Setting& glideSpan = Decimal("Movement", "glide_span", "Glide Arm Width (m)", 1.0f, 0.6f, 1.6f, 0.1f);
+        Setting& hoverHeight = Decimal("Movement", "hover_height", "Hover Height (m)", 2, 1, 20, 0.5f);
+        Setting& hoverSpeed = Integer("Movement", "hover_speed", "Hover Speed", 5, 1, 20);
 
         Setting& homeTarget = Choice("Teleport", "home_target", "Home Trip Goes To", 1, {"My Saved Home", "Selling Machine", "Stash", "Spawn"});
         Setting& rewindSpeed = Integer("Teleport", "rewind_speed", "Rewind Speed", 12, 4, 30, 2);
@@ -282,6 +300,33 @@ namespace Silly {
         Setting& holeTime = Integer("Black Hole", "hole_time", "Pull Time (Seconds)", 5, 2, 10);
         Setting& holeBlast = Integer("Black Hole", "hole_blast", "Blast Speed", 15, 5, 30, 5);
 
+        Setting& waterShape = Choice("Water Shapes", "water_shape", "Water Shape", 0, {"Wall", "Dome", "Fountain", "Ring"});
+        Setting& waterTime = Integer("Water Shapes", "water_time", "Water Stays (Seconds)", 8, 3, 30);
+        Setting& orbRange = Integer("Red And Blue", "orb_range", "Ball Range (m)", 10, 3, 20);
+        Setting& orbCount = Integer("Red And Blue", "orb_count", "Most Items", 20, 5, 40, 5);
+        Setting& orbBlast = Integer("Red And Blue", "orb_blast", "Red Blast Speed", 18, 5, 30);
+        Setting& streamSpeed = Integer("Water Stream", "stream_speed", "Stream Speed", 14, 8, 30);
+        Setting& streamPush = Integer("Water Stream", "stream_push", "Push Back (0 = Off)", 12, 0, 25);
+        Setting& rainSize = Integer("Rain", "rain_size", "Rain Size (m)", 6, 3, 10);
+        Setting& rainLightning = Toggle("Rain", "rain_lightning", "Lightning Hits Monsters", true);
+        Setting& rainSky = Toggle("Rain", "rain_sky", "Storm Look (Only You)", true);
+        Setting& floodHeight = Decimal("Flood", "flood_height", "Water Height (m)", 2.0f, 0.5f, 5.0f, 0.5f);
+        Setting& floodRadius = Integer("Flood", "flood_radius", "Flood Size (m)", 12, 5, 20);
+        Setting& floodCount = Integer("Flood", "flood_count", "Most Floating Items", 25, 5, 40, 5);
+        Setting& floodSwim = Toggle("Flood", "flood_swim", "Swim In It", true);
+        Setting& floodMist = Toggle("Flood", "flood_mist", "Blue Spray", true);
+        Setting& ballSize = Decimal("Water Ball", "water_ball_size", "Ball Size (m)", 2.0f, 0.5f, 2.0f, 0.1f);
+        Setting& ballSpeed = Integer("Water Ball", "water_ball_speed", "Throw Speed", 14, 6, 25);
+        Setting& ballBlast = Integer("Water Ball", "water_ball_blast", "Item Blast Speed (0 = Off)", 15, 0, 30);
+        Setting& jutsuRange = Integer("Jutsus", "jutsu_range", "Blast Size (m)", 6, 3, 15);
+        Setting& jutsuPower = Integer("Jutsus", "jutsu_power", "Item Blast Speed (0 = Off)", 18, 0, 30);
+        Setting& chidoriSpeed = Integer("Jutsus", "chidori_speed", "Chidori Dash Speed", 16, 8, 30);
+        Setting& cloneCount = Integer("Jutsus", "clone_count", "Shadow Clones", 2, 1, 4);
+        Setting& swapFar = Integer("Jutsus", "swap_far", "Substitution Distance (m)", 8, 3, 15);
+        Setting& swapAuto = Toggle("Jutsus", "swap_auto", "Substitute Near Monsters", false);
+        Setting& planetRocks = Integer("Jutsus", "planet_rocks", "Planet Rocks", 30, 12, 50);
+        Setting& susanooColor = Choice("Jutsus", "susanoo_color", "Susanoo Color", 0, {"Purple", "Blue", "Green", "Red", "Gold"});
+
         Setting& strikeAmmo = Choice("Air Strike", "strike_ammo", "Ammo", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket", "Grenade", "Flare", "Rebar", "Explosive Egg", "Cluster Egg"});
         Setting& strikePattern = Choice("Air Strike", "strike_pattern", "Pattern", 0, {"Line", "Circle"});
         Setting& strikeCount = Integer("Air Strike", "strike_count", "Rockets", 8, 3, 15);
@@ -305,6 +350,7 @@ namespace Silly {
         Setting& carSeat = Decimal("Car", "car_seat", "Seat Height (m)", 0.25f, 0, 1.5f, 0.05f);
         Setting& carTurnView = Toggle("Car", "car_turn_view", "Turn View With Car", true);
         Setting& carGauge = Toggle("Car", "car_gauge", "Show Gauge", true);
+        Setting& carInterior = Toggle("Car", "car_interior", "Show Interior", true);
         Setting& carUnit = Choice("Car", "car_unit", "Gauge Shows", 0, {"mph", "km/h"});
         Setting& carBuzz = Decimal("Car", "car_buzz", "Wheel Vibration", 0.5f, 0, 1, 0.1f);
 
@@ -343,13 +389,13 @@ namespace Silly {
         Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
         Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
 
-        Setting& botVoice = Toggle("Burger Bot", "bot_voice", "Bot Answers Out Loud", true);
-        Setting& botHearMe = Toggle("Burger Bot", "bot_hear_me", "Bot Listens To You Too", true);
-        Setting& botTeleport = Toggle("Burger Bot", "bot_teleport", "Bot Can Teleport You", true);
-        Setting& botMonsters = Toggle("Burger Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
-        Setting& botBeef = Toggle("Burger Bot", "bot_beef", "Bot Hates Blue Star", true);
-        Setting& botMost = Integer("Burger Bot", "bot_most", "Most Items For Others", 5, 1, 250);
-        Setting& botWait = Integer("Burger Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
+        Setting& botVoice = Toggle("Silly Bot", "bot_voice", "Bot Answers Out Loud", true);
+        Setting& botHearMe = Toggle("Silly Bot", "bot_hear_me", "Bot Listens To You Too", true);
+        Setting& botTeleport = Toggle("Silly Bot", "bot_teleport", "Bot Can Teleport You", true);
+        Setting& botMonsters = Toggle("Silly Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
+        Setting& botBeef = Toggle("Silly Bot", "bot_beef", "Bot Hates Blue Star", true);
+        Setting& botMost = Integer("Silly Bot", "bot_most", "Most Items For Others", 5, 1, 250);
+        Setting& botWait = Integer("Silly Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
 
         Setting& layout = Choice("Laser Panel", "panel_layout", "Layout", 0, {"Tabs", "Sidebar"});
         Setting& buttonsPerPage = Integer("Laser Panel", "per_page", "Buttons Per Page", 8, 4, 10);
@@ -408,6 +454,7 @@ namespace Silly {
         }
 
         void Notify(const std::string& title, const std::string& message) {
+            if (title.ends_with(" stopped")) Log(title + ", " + message);
             if (!Options::notifications.On()) return;
             std::scoped_lock guard(toastLock);
             toasts.push_back({title, message, Now()});

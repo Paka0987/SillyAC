@@ -2,6 +2,7 @@
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Game.hpp"
+#include "MonsterGrab.hpp"
 
 #include <android/log.h>
 
@@ -20,38 +21,40 @@ namespace Silly::Protection {
     using namespace Game;
 
     namespace {
+        enum class Kind { kAlways, kWhenOn, kHit, kPush, kGrab, kLetGo };
+
         struct Call {
             const char* name;
             const char* label;
             int parameters;
-            bool onlyWhenOn = false;
-            bool isHit = false;
+            Kind kind = Kind::kAlways;
         };
 
         constexpr Call kCalls[] = {
-                {"RPC_AddForce", "Push", 1},
-                {"RPC_AddForce", "Push", 2},
+                {"RPC_AddForce", "Push", 1, Kind::kPush},
+                {"RPC_AddForce", "Push", 2, Kind::kPush},
                 {"RPC_Teleport", "Teleport", 1},
                 {"RPC_DoPlayerDie", "Kill", 2},
-                {"RPC_PlayerHit", "Hit", 5, false, true},
+                {"RPC_PlayerHit", "Hit", 5, Kind::kHit},
                 {"RPC_PlayerHit", "Hit", 3},
                 {"RPC_PlayerStun", "Stun", 4},
                 {"RPC_PlayerStun", "Stun", 1},
                 {"RPC_AwardKill", "Fake kill", 0},
-                {"RPC_AttachToGiantHand", "Giant hand", 4, true},
-                {"RPC_AttachTo", "Grab", 4, true},
-                {"RPC_AttachToAttachable", "Grab", 4, true},
+                {"RPC_AttachToGiantHand", "Giant hand", 4, Kind::kGrab},
+                {"RPC_AttachTo", "Grab", 4, Kind::kGrab},
+                {"RPC_AttachToAttachable", "Grab", 4, Kind::kGrab},
+                {"RPC_DetachFromAttachable", "Release", 0, Kind::kLetGo},
                 {"RPC_TagAsStinky", "Stinky", 0},
-                {"RPC_TagAsStinky", "Stinky", 1, true},
+                {"RPC_TagAsStinky", "Stinky", 1, Kind::kWhenOn},
                 {"RPC_ShakeScreen", "Screen shake", 5},
                 {"RPC_SetJellyEffect", "Jelly", 2},
                 {"RPC_SetRadioActive", "Radioactive", 3},
                 {"RPC_SetRadioActive", "Radioactive", 1},
-                {"RPC_SetHide", "Hide", 1, true},
+                {"RPC_SetHide", "Hide", 1, Kind::kWhenOn},
                 {"RPC_LaunchGhost", "Ghost launch", 1},
                 {"RPC_SetWetActive", "Wet", 1},
-                {"RPC_SetMuffledVoiceEnabled", "Muffled voice", 1, true},
-                {"RPC_SetSqueakyVoiceEnabled", "Squeaky voice", 1, true},
+                {"RPC_SetMuffledVoiceEnabled", "Muffled voice", 1, Kind::kWhenOn},
+                {"RPC_SetSqueakyVoiceEnabled", "Squeaky voice", 1, Kind::kWhenOn},
                 {"RPC_SetColorHSV", "Color change", 4},
         };
         constexpr std::size_t kCount = std::size(kCalls);
@@ -83,13 +86,30 @@ namespace Silly::Protection {
 
         bool IsOn(void* argument) { return (reinterpret_cast<std::uintptr_t>(argument) & 0xFF) != 0; }
 
-        bool Block(const Call& call, void* self, void* first, void* third) {
-            if (!blocker || !blocker->enabled.load() || !self || !fromNetwork.Get()) return false;
-            if (call.onlyWhenOn && !IsOn(first)) return false;
-            if (call.isHit && Options::allowPushes.On() && Damage(first) <= 0 && !IsOn(third)) return false;
-            if (!static_cast<NetPlayer*>(self)->IsMine()) return false;
+        bool Unwanted(const Call& call, void* first, void* third) {
+            if (!blocker || !blocker->enabled.load() || !fromNetwork.Get() || call.kind == Kind::kLetGo) return false;
+            if ((call.kind == Kind::kWhenOn || call.kind == Kind::kGrab) && !IsOn(first)) return false;
+            return call.kind != Kind::kHit || !Options::allowPushes.On() || Damage(first) > 0 || IsOn(third);
+        }
+
+        bool FromGrab(Kind kind, void* first, void* second) {
+            switch (kind) {
+                case Kind::kGrab: return MonsterGrab::Refuse(IsOn(first), second);
+                case Kind::kLetGo: return MonsterGrab::Refuse(false, nullptr);
+                case Kind::kHit: return MonsterGrab::StopsHit(second);
+                case Kind::kPush: return MonsterGrab::StopsPush();
+                default: return false;
+            }
+        }
+
+        bool Block(const Call& call, void* self, void* first, void* second, void* third) {
+            const bool watched = call.kind != Kind::kAlways && call.kind != Kind::kWhenOn;
+            const bool unwanted = Unwanted(call, first, third);
+            if (!self || (!watched && !unwanted) || !static_cast<NetPlayer*>(self)->IsMine()) return false;
+            const bool grab = FromGrab(call.kind, first, second);
+            if (!grab && !unwanted) return false;
             fromNetwork.Set(false);
-            Note(call.name, call.label);
+            if (!grab) Note(call.name, call.label);
             return true;
         }
 
@@ -203,7 +223,7 @@ namespace Silly::Protection {
         template <std::size_t Index>
         void Replacement(void* self, void* a, void* b, void* c, void* d, void* e, void* f, void* g,
                          double s, double t, double u, double v, double w, double x, double y, double z) {
-            if (Block(kCalls[Index], self, a, c)) return;
+            if (Block(kCalls[Index], self, a, b, c)) return;
             originals[Index](self, a, b, c, d, e, f, g, s, t, u, v, w, x, y, z);
         }
 

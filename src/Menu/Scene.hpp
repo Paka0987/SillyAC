@@ -78,9 +78,14 @@ namespace Silly::Scene {
         std::unique_ptr<Body> body;
     };
 
+    enum class Depth { Solid, Decal, Guard };
+
+    bool SolidShapes();
+
     class Surface {
     public:
         explicit Surface(Holder& parent, bool throughWalls = false, int layer = -1);
+        Surface(Holder& parent, Depth depth, int layer);
         ~Surface();
         Surface(const Surface&) = delete;
         Surface& operator=(const Surface&) = delete;
