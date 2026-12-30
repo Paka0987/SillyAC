@@ -336,6 +336,12 @@ namespace Silly {
         Setting& kiRange = Integer("Dragon Ball", "ki_range", "Blast Size (m)", 6, 3, 15);
         Setting& kiPower = Integer("Dragon Ball", "ki_power", "Item Blast Speed (0 = Off)", 18, 0, 30);
 
+        Setting& hurtDamage = Integer("Weapons", "hurt_damage", "Powers Damage To Players", 60, 1, 999, 5);
+        Setting& hurtKill = Toggle("Weapons", "hurt_kill", "Powers One Shot Players", false);
+        Setting& hurtRadius = Decimal("Weapons", "hurt_radius", "Player Hit Area %", 1.0f, 0.5f, 2.5f, 0.1f);
+        Setting& launchForce = Decimal("Weapons", "launch_force", "Launch Gun Force", 30.0f, 1.0f, 200.0f, 1.0f);
+        Setting& launchRepeat = Decimal("Weapons", "launch_repeat", "Launch Gun Repeat", 0.3f, 0.05f, 2.0f, 0.05f);
+
         Setting& strikeAmmo = Choice("Air Strike", "strike_ammo", "Ammo", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket", "Grenade", "Flare", "Rebar", "Explosive Egg", "Cluster Egg"});
         Setting& strikePattern = Choice("Air Strike", "strike_pattern", "Pattern", 0, {"Line", "Circle"});
         Setting& strikeCount = Integer("Air Strike", "strike_count", "Rockets", 8, 3, 15);
@@ -410,6 +416,7 @@ namespace Silly {
         Setting& botBeef = Toggle("Silly Bot", "bot_beef", "Bot Hates Blue Star", true);
         Setting& botMost = Integer("Silly Bot", "bot_most", "Most Items For Others", 5, 1, 250);
         Setting& botWait = Integer("Silly Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);
+        Setting& botHurt = Toggle("Silly Bot", "bot_hurt", "Bot Can Kill Players For You", false);
 
         Setting& layout = Choice("Laser Panel", "panel_layout", "Layout", 0, {"Tabs", "Sidebar"});
         Setting& buttonsPerPage = Integer("Laser Panel", "per_page", "Buttons Per Page", 8, 4, 10);

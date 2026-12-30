@@ -2,6 +2,7 @@
 #include "Categories.hpp"
 #include "Core.hpp"
 #include "Drive.hpp"
+#include "Hurt.hpp"
 #include "Loot.hpp"
 #include "Motion.hpp"
 #include "Prefabs.hpp"
@@ -237,6 +238,7 @@ namespace Silly::BlackHole {
             }
             if (phase == Phase::Pulling) Collect();
             caught.Move([time](Vector3 position) { return Pull(position, time); });
+            if (Hurt::Active()) Hurt::AtPoint(centre, Options::holeRadius.Float() * Options::hurtRadius.Float());
             if (phase == Phase::Pulling) {
                 Show(kSmall + (kLarge - kSmall) * std::min(time * 2.0f / length, 1.0f) + 0.02f * std::sin(time * 12.0f));
                 if (time >= length) Become(Phase::Crushing);

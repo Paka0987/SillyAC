@@ -29,10 +29,12 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Movement | Car Mode (with a plane, a jet and a helicopter), Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
 | Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Clean Mic, Long Arms, Quick Wheel, Punch Mod, money |
+| Visual | ESP, Night Vision, Head Lamp, Radar, Wrist Info, Unlock All Cosmetics |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Item Abilities (Water Shapes, Water Stream, Rain, Flood, Red And Blue, Item Black Hole), Edit Items, Loot, Builder, Goop Builds, Prefabs, Item Lock, Grab Anywhere, Recall Item, Bring My Items, Item Finder |
 | Monsters | No Monster Grab, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
-| Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Dragon Ball (Super Saiyan, Kamehameha, Ki Blasts, Spirit Bomb, Destructo Disc, Instant Transmission), Projectile Gun |
+| Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Dragon Ball (Super Saiyan, Kamehameha, Ki Blasts, Spirit Bomb, Destructo Disc, Instant Transmission), Powers Hurt Players, Projectile Gun |
+| Experimental | Giant Water Ball, Bot Movement, Sell From Anywhere, Increase Sell Value, Il2Cpp Dump, Dev Mode |
 | Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. The owner of the menu also has the Titanic Concert here |
@@ -211,6 +213,26 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Dragon Ball Settings** has the hair (Super Saiyan, God, Blue, Ultra Instinct or Rose), how strong you get, the color of your ki, the beam length, the teleport distance and the blast size.
 - A jutsu or another mod that uses the right trigger turns the ki powers off, and the other way around.
 - The names and looks are a fan tribute. This menu has nothing to do with the makers of Dragon Ball.
+
+## Powers Hurt Players
+
+**Weapons > Powers Hurt Players** makes every ability also hurt other players. The jutsus, Dragon Ball powers, Air Strike, Tracking Missiles, Item Black Hole, Hollow Purple, Almighty Push, Fireball, Water Stream, Water Dragon, Rain, Flood, Blast and Rasenshuriken all start hitting players when the toggle is on. Monsters still take hits the same way.
+
+- **Powers Damage To Players** in Weapons Settings sets how much damage one hit does. **Powers One Shot Players** finishes the player in one hit instead. **Player Hit Area %** widens the hit zone around each ability.
+- Each player can only be hit three times a second by the same source, so a beam does not deal every frame.
+- The game runs on a shared network. Some hits may be ignored by the server if the player's side does not accept them.
+
+## Unlock All Cosmetics
+
+**Visual > Unlock All Cosmetics** treats every avatar item as owned. The menu's loadout and avatar screens let you pick anything, including items you have never bought.
+
+- The game server tracks ownership too. Items it has not seen on your account may still be refused or hidden from other players. The toggle flips the client only.
+
+## Dev Mode
+
+**Experimental > Dev Mode** turns on the game's own developer flag for you. It bypasses item spawn rate limits, purchase cost checks and item ownership checks in the game's menus while it is on, and restores the flag when you turn it off.
+
+- Your save and the room server still see what they see. Dev mode changes only what your client refuses to show or do.
 
 ## Endless guns and arena guns
 

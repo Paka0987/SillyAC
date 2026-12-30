@@ -3,6 +3,7 @@
 #include "Core.hpp"
 #include "Game.hpp"
 #include "Gun.hpp"
+#include "Hurt.hpp"
 #include "LinePool.hpp"
 #include "Mods.hpp"
 #include "Prefabs.hpp"
@@ -280,7 +281,9 @@ namespace Silly::Missiles {
             const Vector3 place = rocket->GetTransform()->GetPosition();
             RaycastHit wall;
             const bool ahead = FindWall(place, missile.heading, wall, std::max(kLook, speed * 0.2f));
-            if (Dangerous(missile, place) || (ahead && wall.distance < kLook && PlayerNear(wall.point, kBlast))) {
+            if (Hurt::Active()) {
+                Hurt::AtPoint(place, kBlast * Options::hurtRadius.Float());
+            } else if (Dangerous(missile, place) || (ahead && wall.distance < kLook && PlayerNear(wall.point, kBlast))) {
                 Prefabs::Remove(rocket);
                 Hint("A missile was stopped, a player was too close");
                 return false;

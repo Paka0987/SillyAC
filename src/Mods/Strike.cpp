@@ -1,5 +1,6 @@
 #include "Strike.hpp"
 #include "Core.hpp"
+#include "Hurt.hpp"
 #include "Mods.hpp"
 #include "Rockets.hpp"
 
@@ -35,19 +36,27 @@ namespace Silly::Strike {
     }
 
     int Hit(const std::function<bool(Vector3)>& inside) {
-        if (!Supported()) return 0;
         int count = 0;
-        std::unordered_set<void*> present;
-        for (::Component* monster : Mods::Creatures()) {
-            present.insert(monster);
-            if (Rockets::Living(monster) && inside(Rockets::Centre(monster))) count += One(monster);
+        if (Supported()) {
+            std::unordered_set<void*> present;
+            for (::Component* monster : Mods::Creatures()) {
+                present.insert(monster);
+                if (Rockets::Living(monster) && inside(Rockets::Centre(monster))) count += One(monster);
+            }
+            std::erase_if(struck, [&present](const auto& entry) { return !present.contains(entry.first); });
         }
-        std::erase_if(struck, [&present](const auto& entry) { return !present.contains(entry.first); });
+        if (Hurt::Active()) {
+            count += Hurt::Scan([&inside](Game::NetPlayer*, Vector3 body) { return inside(body); });
+        }
         return count;
     }
 
     int Around(Vector3 centre, float range) {
-        return Hit([centre, range](Vector3 position) { return Vector3::Distance(position, centre) < range; });
+        const float widened = range * Options::hurtRadius.Float();
+        int count = 0;
+        if (Supported()) count += Hit([centre, range](Vector3 position) { return Vector3::Distance(position, centre) < range; });
+        if (Hurt::Active()) count += Hurt::AtPoint(centre, widened);
+        return count;
     }
 
     ::Component* Nearest(Vector3 centre, float range) {

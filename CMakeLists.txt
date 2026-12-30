@@ -149,6 +149,7 @@ add_library(SillyAC SHARED
         src/Game/GrabLock.cpp
         src/Game/Game.cpp
         src/Game/Gun.cpp
+        src/Game/Hurt.cpp
         src/Game/NameList.cpp
         src/Game/Orb.cpp
         src/Game/Pose.cpp
@@ -212,6 +213,10 @@ add_library(SillyAC SHARED
         src/Mods/Jutsus.cpp
         src/Mods/DestructoDisc.cpp
         src/Mods/DragonBall.cpp
+        src/Mods/HurtPlayers.cpp
+        src/Mods/DevMode.cpp
+        src/Mods/CosmeticUnlock.cpp
+        src/Mods/ItemGuns.cpp
         src/Mods/InstantTransmission.cpp
         src/Mods/Kamehameha.cpp
         src/Mods/KiBlasts.cpp

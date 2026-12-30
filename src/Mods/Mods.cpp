@@ -28,6 +28,10 @@
 #include "ItemMods.hpp"
 #include "ItemWeight.hpp"
 #include "DragonBall.hpp"
+#include "HurtPlayers.hpp"
+#include "DevMode.hpp"
+#include "CosmeticUnlock.hpp"
+#include "ItemGuns.hpp"
 #include "Jutsus.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
@@ -695,6 +699,10 @@ namespace Silly::Mods {
         Missiles::Register();
         Jutsus::Register();
         DragonBall::Register();
+        HurtPlayers::Register();
+        DevMode::Register();
+        CosmeticUnlock::Register();
+        ItemGuns::Register();
         Builder::Register();
         RockPrinter::Register();
         Goop::Register();

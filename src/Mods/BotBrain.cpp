@@ -62,7 +62,8 @@ namespace Silly::BotBrain {
         };
 
         const std::set<std::string, std::less<>> kSpawnWords = {"spawn", "spawned", "spawning", "give", "get", "make", "summon", "want", "need", "drop", "bring", "hand"};
-        const std::set<std::string, std::less<>> kChatVerbs = {"spawn", "summon", "give", "make", "tp", "teleport"};
+        const std::set<std::string, std::less<>> kHurtWords = {"kill", "murder", "slay", "hurt", "attack", "punch", "slap", "shoot", "beat", "yeet"};
+        const std::set<std::string, std::less<>> kChatVerbs = {"spawn", "summon", "give", "make", "tp", "teleport", "kill", "hurt", "attack"};
         const std::set<std::string, std::less<>> kGiveWords = {"give", "get", "bring", "hand"};
         const std::set<std::string, std::less<>> kRandomWords = {"random", "something", "anything", "surprise", "stuff", "any", "whatever"};
         const std::set<std::string, std::less<>> kAgainWords = {"another", "again", "more", "same", "usual", "extra"};
@@ -80,7 +81,7 @@ namespace Silly::BotBrain {
             {"Giant Water Ball", {"giant water ball", "water ball"}}, {"Clean Mic", {"clean mic", "clean mike", "clean microphone"}},
             {"Super Saiyan", {"super cyan", "super sigh an", "super saying"}}, {"Kamehameha", {"kamehameha", "energy beam"}}, {"Ki Blasts", {"ki blasts", "ki blast", "key blasts", "key blast"}},
             {"Spirit Bomb", {"spirit bomb"}}, {"Destructo Disc", {"destruct disc", "destructor disc", "destruct disk", "destructor disk"}},
-            {"Instant Transmission", {"instant transmission"}},
+            {"Instant Transmission", {"instant transmission"}}, {"Powers Hurt Players", {"powers hurt players", "hurt players", "powers hurt", "hurt mode"}}, {"Dev Mode", {"dev mode", "developer mode"}}, {"Unlock All Cosmetics", {"unlock cosmetics", "unlock all cosmetics", "cosmetic unlock"}},
         };
         const std::map<std::string, int, std::less<>> kSwitchWords = {{"enable", kTurnOn}, {"enabled", kTurnOn}, {"activate", kTurnOn}, {"disable", kTurnOff}, {"disabled", kTurnOff}, {"deactivate", kTurnOff}, {"toggle", kFlip}};
         const std::map<std::string, int, std::less<>> kPressWords = {{"press", kFlip}, {"click", kFlip}, {"use", kTurnOn}, {"start", kTurnOn}, {"stop", kTurnOff}};
@@ -91,6 +92,7 @@ namespace Silly::BotBrain {
         const std::set<std::string, std::less<>> kNoWords = {"no", "nope", "nah"};
         const std::set<std::string, std::less<>> kAskWords = {"will", "should", "is", "am", "are", "do", "does", "did", "can"};
         const std::set<std::string, std::less<>> kGoWords = {"tp", "teleport", "teleported", "teleporting", "goto", "go", "come", "visit"};
+        const std::set<std::string, std::less<>> kVictimAll = {"everyone", "everybody", "all", "them", "lobby", "server"};
         const std::set<std::string, std::less<>> kSpeakerWords = {"me", "here", "us", "myself"};
         const std::set<std::string, std::less<>> kFiller = {"a", "an", "the", "some", "please", "me", "us", "of", "to", "for", "can", "could", "would", "will", "you", "i", "and", "with",
                                                             "hey", "okay", "now", "one", "just", "um", "uh", "my", "do", "like", "have", "color", "colored", "size", "here", "item", "items", "i'm", "i'll", "let", "really", "very", "kind", "is", "are", "so", "be", "thing", "in", "on", "at", "another", "more", "extra", "am", "that", "thanks", "thank"};
@@ -902,7 +904,14 @@ namespace Silly::BotBrain {
             add(name);
             add(name + "s");
         }
-        for (const auto& group : {kSpawnWords, kGoWords}) for (const std::string& word : group) add(word);
+        for (const auto& group : {kSpawnWords, kGoWords, kHurtWords}) for (const std::string& word : group) add(word);
+        for (const char* phrase : {"kill", "hurt", "attack", "kill everyone", "kill everybody", "hurt everyone", "attack everyone", "kill them all", "kill them",
+                                   "kill the nearest player", "kill the closest player", "kill a random player", "kill someone", "kill anyone", "stop killing", "stop hurting", "kill no one"}) add(phrase);
+        for (const auto& [name, parts] : players) {
+            List spoken;
+            for (const List& choices : parts) spoken.push_back(choices.front());
+            for (const char* before : {" kill ", " hurt ", " attack "}) add(wake + before + Join(spoken));
+        }
         for (const std::string& id : Data::items) {
             for (const char* before : {" spawn a ", " spawn "}) add(wake + before + SpokenItem(id));
             add(SpokenItem(id) + " and a");
@@ -929,7 +938,7 @@ namespace Silly::BotBrain {
     Request Brain::Question(const List& said) const {
         const auto has = [&](std::initializer_list<const char*> wanted) { return Any(said, wanted); };
         const auto all = [&](std::initializer_list<const char*> wanted) { return std::all_of(wanted.begin(), wanted.end(), [&](const char* word) { return Contains(said, word); }); };
-        const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
+        const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords) || AnyOf(said, kHurtWords);
 
         if (has({"nevermind", "cancel"}) || all({"never", "mind"}) || (has({"don't", "never"}) && verb)) return {Wish::Cancel};
         if (AskedImpossible(said)) return {Wish::Impossible};
@@ -1004,7 +1013,7 @@ namespace Silly::BotBrain {
 
     Request Brain::Clause(List said, const std::string& verb, Level level, const Memory& memory) const {
         const bool chat = level == Level::Chat;
-        const auto acts = [&](const std::string& word) { return (kSpawnWords.contains(word) || kGoWords.contains(word)) && (!chat || kChatVerbs.contains(word)); };
+        const auto acts = [&](const std::string& word) { return (kSpawnWords.contains(word) || kGoWords.contains(word) || kHurtWords.contains(word)) && (!chat || kChatVerbs.contains(word)); };
         auto found = std::find_if(said.begin(), said.end(), acts);
         if (AnyOf(said, kCleanWords)) return {Wish::Clean, Any(said, {"everything", "all", "up"}) ? "all" : "last"};
         const Request follow = FollowUp(said, memory.last);
@@ -1016,6 +1025,17 @@ namespace Silly::BotBrain {
             if (action == "come" && !Any(rest, {"back"}) && Player(rest, 0.3f).empty()) return {Wish::ToSpeaker};
             const Request go = Go(rest);
             return chat && Failed(go) ? Request{} : go;
+        }
+        if (kHurtWords.contains(action)) {
+            const bool stop = Any(rest, {"stop", "quit", "no", "nobody"});
+            if (stop) return {Wish::HurtOff};
+            if (std::any_of(rest.begin(), rest.end(), [](const std::string& word) { return kVictimAll.contains(word); })) return {Wish::Hurt, kEveryone};
+            const std::string victim = Player(rest, 0.3f);
+            if (!victim.empty()) return {Wish::Hurt, victim};
+            if (Any(rest, {"nearest", "closest"})) return {Wish::Hurt, "nearest"};
+            if (Any(rest, {"random", "someone", "somebody", "anyone"})) return {Wish::Hurt, "random"};
+            if (Any(rest, {"me", "myself", "yourself"})) return {Wish::Impossible};
+            return {Wish::Confused};
         }
 
         std::string player;
@@ -1094,7 +1114,7 @@ namespace Silly::BotBrain {
 
         if (std::vector<Request> switches = Switches(said, level); !switches.empty()) return switches;
 
-        const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords);
+        const bool verb = AnyOf(said, kSpawnWords) || AnyOf(said, kGoWords) || AnyOf(said, kHurtWords);
         if (now < memory.guessUntil && !verb) {
             if (AnyOf(said, kYesWords) || said == List{"please"} || said == List{"okay"}) return {memory.guess};
             if (AnyOf(said, kNoWords)) return {{Wish::Okay}};

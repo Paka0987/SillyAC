@@ -145,7 +145,8 @@ namespace Silly::Category {
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
-            "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Il2Cpp Dump",
+            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun",
+            "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
     };
 
     inline constexpr const char* kMenuSettingGroups[] = {"Menu", "Color", "Animation", "Sound", "Notification", "Laser Panel"};
@@ -172,6 +173,7 @@ namespace Silly::Category {
             {"Black Hole", "Abilities"},
             {"Monster", ""},
             {"Gun", ""},
+            {"Weapons", ""},
             {"Power", ""},
             {"Air Strike", "Power"},
             {"Missiles", "Power"},
@@ -205,7 +207,7 @@ namespace Silly::Category {
             {kBuilder, "Builder"},
             {kPrefabs, "Spawning"},
             {kMonsters, "Monster"},
-            {kWeapons, "Spawning"},
+            {kWeapons, "Weapons"},
             {kPowers, "Power"},
             {kJutsus, "Jutsus"},
             {kDragonBall, "Dragon Ball"},

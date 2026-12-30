@@ -1,6 +1,7 @@
 #include "AirStrike.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
+#include "Hurt.hpp"
 #include "Game.hpp"
 #include "Gun.hpp"
 #include "ItemMods.hpp"
@@ -118,6 +119,7 @@ namespace Silly::AirStrike {
                     return;
                 }
             }
+            if (Hurt::Active()) Hurt::AtPoint(landing, kDropRange * Options::hurtRadius.Float());
             if (dropped >= Options::strikeCount.Int()) Stop();
         }
     }

@@ -5,6 +5,7 @@
 #include "Data.hpp"
 #include "Game.hpp"
 #include "Giveaway.hpp"
+#include "Hurt.hpp"
 #include "ItemLock.hpp"
 #include "ItemMods.hpp"
 #include "Monsters.hpp"
@@ -302,6 +303,37 @@ namespace Silly::BurgerBot {
             return BotTalk::Count(count, name) + (gift ? " for " + request.player : "");
         }
 
+        NetPlayer* NetOf(Other* other) {
+            return other ? other->player.Get() : nullptr;
+        }
+
+        std::string Kill(const Request& request) {
+            if (!Options::botHurt.On()) return "Killing other players is turned off.";
+            if (!Hurt::Supported()) return "I can not kill players in this version of the game.";
+            if (others.empty()) return "Nobody else is here.";
+            std::vector<Other*> victims;
+            if (request.target == BotBrain::kEveryone) {
+                for (const auto& other : others) victims.push_back(other.get());
+            } else if (request.target == "nearest") {
+                if (Other* near = Nearest()) victims.push_back(near);
+            } else if (request.target == "random") {
+                victims.push_back(others[static_cast<std::size_t>(std::rand()) % others.size()].get());
+            } else {
+                if (Other* named = Find(request.target)) victims.push_back(named);
+            }
+            if (victims.empty()) return "I can not find that player.";
+            int done = 0;
+            for (Other* other : victims) {
+                NetPlayer* who = NetOf(other);
+                if (!who || !who->Alive() || who->IsMine()) continue;
+                Hurt::Kill(who);
+                ++done;
+            }
+            if (done == 0) return "I can not kill that player.";
+            if (victims.size() == 1) return "Killed " + victims.front()->name + ".";
+            return "Killed " + BotTalk::Count(done, "player") + ".";
+        }
+
         std::string Act(const Request& request, const Job& job, ::Transform* head, Other* speaker, std::vector<std::string>& served) {
             switch (request.wish) {
                 case Wish::ToSpeaker:
@@ -312,6 +344,8 @@ namespace Silly::BurgerBot {
                 case Wish::RandomPlayer: return others.empty() ? "Nobody else is here." : GoTo(others[static_cast<std::size_t>(std::rand()) % others.size()].get());
                 case Wish::GoBack: return GoBack();
                 case Wish::Clean: return Clean(request.target == "all");
+                case Wish::Hurt: return Kill(request);
+                case Wish::HurtOff: return "Okay, I will stop.";
                 case Wish::Monster:
                     if (!Monsters::CanSpawn()) return "The game deletes every monster I make.";
                     if (!Options::botMonsters.On()) return "No monsters today. They bite, and I bruise easily.";
@@ -367,7 +401,8 @@ namespace Silly::BurgerBot {
 
         bool Works(const Request& request) {
             switch (request.wish) {
-                case Wish::Item: case Wish::RandomItem: case Wish::Monster: case Wish::ToPlayer: case Wish::ToSpeaker: case Wish::NearestPlayer: case Wish::RandomPlayer: case Wish::GoBack: case Wish::Clean: return true;
+                case Wish::Item: case Wish::RandomItem: case Wish::Monster: case Wish::ToPlayer: case Wish::ToSpeaker: case Wish::NearestPlayer: case Wish::RandomPlayer: case Wish::GoBack: case Wish::Clean:
+                case Wish::Hurt: case Wish::HurtOff: return true;
                 default: return false;
             }
         }

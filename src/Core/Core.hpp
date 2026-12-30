@@ -314,6 +314,11 @@ namespace Silly {
         extern Setting& susanooColor;
         extern Setting& saiyanForm;
         extern Setting& saiyanPower;
+        extern Setting& hurtDamage;
+        extern Setting& hurtKill;
+        extern Setting& hurtRadius;
+        extern Setting& launchForce;
+        extern Setting& launchRepeat;
         extern Setting& kiColor;
         extern Setting& beamLong;
         extern Setting& warpFar;
@@ -385,6 +390,7 @@ namespace Silly {
         extern Setting& botBeef;
         extern Setting& botMost;
         extern Setting& botWait;
+        extern Setting& botHurt;
 
         extern Setting& lastCategory;
     }
