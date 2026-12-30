@@ -449,6 +449,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | `src/Overlay` | OpenXR laser panel |
 | `src/Plugins` | Loads plugins and gives them their functions |
 | `plugin-template` | The template for making plugins |
+| `dump` | Class, field and method list of the game, for modders |
 | `assets` | Font atlas, menu sounds, emotes and the speech recognizer |
 | `tools` | The script that makes the font atlas and the menu sounds |
 | `launcher` | The launcher app and the loader that starts the menu with the game |
