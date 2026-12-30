@@ -17,16 +17,21 @@ if (-not $Ndk) {
         if ($found) { $Ndk = $found.FullName; break }
     }
 }
-if (-not $Ndk -or -not (Test-Path (Join-Path $Ndk 'build\cmake\android.toolchain.cmake'))) {
+if (-not $Ndk -or -not (Test-Path (Join-Path $Ndk 'build/cmake/android.toolchain.cmake'))) {
     throw 'Android NDK 27 was not found. Set ANDROID_NDK_HOME or pass -Ndk with its folder.'
 }
 $CMake = (Get-Command $CMake).Source
 $Ninja = (Get-Command $Ninja).Source
+$onWindows = -not (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue) -or $IsWindows
+$hostTag = if ($onWindows) { 'windows-x86_64' } else { 'linux-x86_64' }
+$toolchain = Join-Path $Ndk 'build/cmake/android.toolchain.cmake'
+$strip = Join-Path $Ndk "toolchains/llvm/prebuilt/$hostTag/bin/llvm-strip"
+if ($onWindows) { $strip = "$strip.exe" }
 
-& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$Ndk\build\cmake\android.toolchain.cmake" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' "-DSILLY_BUILD=$Number"
+& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' "-DSILLY_BUILD=$Number"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $CMake --build $BuildDir --target SillyAC
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-& "$Ndk\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe" --strip-unneeded -o (Join-Path $PSScriptRoot 'libSillyAC.so') (Join-Path $BuildDir 'libSillyAC.so')
+& $strip --strip-unneeded -o (Join-Path $PSScriptRoot 'libSillyAC.so') (Join-Path $BuildDir 'libSillyAC.so')
 exit $LASTEXITCODE

@@ -16,15 +16,16 @@ if (-not $Ndk) {
         if ($found) { $Ndk = $found.FullName; break }
     }
 }
-if (-not $Ndk -or -not (Test-Path (Join-Path $Ndk 'build\cmake\android.toolchain.cmake'))) {
+if (-not $Ndk -or -not (Test-Path (Join-Path $Ndk 'build/cmake/android.toolchain.cmake'))) {
     throw 'The Android NDK was not found. Set ANDROID_NDK_HOME or pass -Ndk with its folder.'
 }
 $CMake = (Get-Command $CMake).Source
 $Ninja = (Get-Command $Ninja).Source
 $build = Join-Path $PSScriptRoot 'build'
 $extra = if ($Examples) { '-DEXAMPLES=ON' } else { '-DEXAMPLES=OFF' }
+$toolchain = Join-Path $Ndk 'build/cmake/android.toolchain.cmake'
 
-& $CMake -S $PSScriptRoot -B $build -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$Ndk\build\cmake\android.toolchain.cmake" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' $extra
+& $CMake -S $PSScriptRoot -B $build -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' $extra
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $CMake --build $build
 exit $LASTEXITCODE

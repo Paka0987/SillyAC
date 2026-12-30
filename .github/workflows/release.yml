@@ -23,19 +23,22 @@ concurrency:
 
 jobs:
   release:
-    runs-on: windows-2025
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      - name: Install ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
       - name: Build
         shell: pwsh
         run: |
           $failed = $null
           try {
-            .\build.ps1 *>&1 | ForEach-Object { "$_" } | Tee-Object build.log
+            ./build.ps1 *>&1 | ForEach-Object { "$_" } | Tee-Object build.log
             if ($LASTEXITCODE -ne 0) { $failed = "build.ps1 stopped with code $LASTEXITCODE" }
           } catch {
             $failed = "$_"
@@ -50,24 +53,24 @@ jobs:
       - name: Check
         shell: pwsh
         run: |
-          $nm = Join-Path $env:ANDROID_NDK_HOME 'toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-nm.exe'
+          $nm = Join-Path $env:ANDROID_NDK_HOME 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm'
           $symbols = & $nm -D --defined-only libSillyAC.so
           if ($LASTEXITCODE -ne 0) { throw 'The build is not a valid library.' }
           if (-not ($symbols -match ' T JNI_OnLoad$')) { throw 'JNI_OnLoad is missing.' }
           if ((Get-Item libSillyAC.so).Length -lt 40MB) { throw 'The build is too small, so assets are missing.' }
-          if (-not (Test-Path launcher\SillyLauncher.apk)) { throw 'launcher\SillyLauncher.apk is missing.' }
+          if (-not (Test-Path launcher/SillyLauncher.apk)) { throw 'launcher/SillyLauncher.apk is missing.' }
 
       - name: Pack the plugin template
         shell: pwsh
         run: |
-          .\plugin-template\build.ps1 -Examples
+          ./plugin-template/build.ps1 -Examples
           if ($LASTEXITCODE -ne 0) { throw 'The plugin template does not build.' }
-          $nm = Join-Path $env:ANDROID_NDK_HOME 'toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-nm.exe'
-          foreach ($plugin in Get-ChildItem plugin-template\out\*.so) {
+          $nm = Join-Path $env:ANDROID_NDK_HOME 'toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm'
+          foreach ($plugin in Get-ChildItem plugin-template/out/*.so) {
             $symbols = & $nm -D --defined-only $plugin.FullName
             if (-not ($symbols -match ' T silly_plugin_start$')) { throw "$($plugin.Name) cannot be loaded." }
           }
-          Compress-Archive plugin-template\out\hand-lasers.so, plugin-template\out\item-fountain.so, plugin-template\out\friend-finder.so ExamplePlugins.zip
+          Compress-Archive plugin-template/out/hand-lasers.so, plugin-template/out/item-fountain.so, plugin-template/out/friend-finder.so ExamplePlugins.zip
           git archive --format=zip -o SillyPluginTemplate.zip HEAD:plugin-template
           if ($LASTEXITCODE -ne 0) { throw 'The template could not be packed.' }
 
