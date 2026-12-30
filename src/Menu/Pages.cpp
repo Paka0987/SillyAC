@@ -10,6 +10,7 @@
 #include "Music.hpp"
 #include "NameList.hpp"
 #include "Online.hpp"
+#include "OnlineSounds.hpp"
 #include "Plugins.hpp"
 #include "RockStudio.hpp"
 #include "Room.hpp"
@@ -109,7 +110,7 @@ namespace Silly::Pages {
         template <typename Test>
         std::vector<Row> ModsWhere(Test test) {
             std::vector<Row> rows;
-            for (Mod* mod : Sorted()) if (test(*mod)) rows.push_back(ModRow(*mod));
+            for (Mod* mod : Sorted()) if (mod->Shown() && test(*mod)) rows.push_back(ModRow(*mod));
             return rows;
         }
 
@@ -197,6 +198,7 @@ namespace Silly::Pages {
             Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kOnline; }));
             rows.push_back(SettingRow(Options::showMenuUser));
             rows.push_back(SettingRow(Options::menuOnline));
+            rows.push_back(SettingRow(Options::watchEvents));
             return rows;
         }
 
@@ -292,6 +294,26 @@ namespace Silly::Pages {
             return rows;
         }
 
+        std::vector<Row> OnlineSoundRows() {
+            OnlineSounds::Open();
+            const OnlineSounds::View view = OnlineSounds::Look();
+            std::vector<Row> rows;
+            rows.push_back(AskRow("Search Sounds", "Type a word to find sounds on myinstants.com", {"Search sounds", view.search, OnlineSounds::Search}));
+            if (!view.search.empty()) rows.push_back(ActionRow("Popular Sounds", "Leaves the search for \"" + view.search + "\"", [] { OnlineSounds::Search(""); }));
+            for (const OnlineSounds::Sound& sound : view.sounds) {
+                Row row = ActionRow(sound.loading ? "Loading " + sound.name : sound.name, sound.file.empty() ? "Downloads this sound and plays it" : "Plays this sound, it is in your Online folder", [path = sound.path] { OnlineSounds::Press(path); });
+                row.fixed = false;
+                row.active = !sound.file.empty() && SoundBoard::Playing(sound.file);
+                rows.push_back(std::move(row));
+            }
+            if (view.loading) rows.push_back(ActionRow("Loading sounds...", "Reading the list from myinstants.com", {}));
+            else if (!view.problem.empty()) rows.push_back(ActionRow("Try Again", view.problem, OnlineSounds::More));
+            else if (view.more) rows.push_back(ActionRow("More Sounds", "Loads the next 36 sounds", OnlineSounds::More));
+            else if (view.sounds.empty()) rows.push_back(ActionRow("No sounds found", "Try another word", {}));
+            rows.push_back(ActionRow("Stop Sound", "Stops the sound that is playing", [] { SoundBoard::Stop(); }));
+            return rows;
+        }
+
         std::vector<Row> MusicRows() {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kMusic; });
             for (const std::string& name : Music::Songs()) {
@@ -362,16 +384,26 @@ namespace Silly::Pages {
         std::vector<Row> CarRows() {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kCar; });
             rows.push_back(ActionRow("Reset Wheel", "Puts the steering wheel in front of where you look", [] { Runtime::Post(CarMode::ResetWheel); }));
-            const auto& kinds = EngineSound::Kinds();
             std::vector<Row> engines = PickRows(Options::carEngine, "Your own files from files/SillyAC/CarSounds in the game's folder");
-            for (std::size_t i = 0; i < engines.size() && i < kinds.size(); ++i) engines[i].tooltip = kinds[i].about;
+            for (std::size_t i = 0; i < EngineSound::kCars; ++i) engines[i].tooltip = EngineSound::Kinds()[i].about;
+            engines.resize(EngineSound::kCars + 1);
             Append(rows, std::move(engines));
             rows.push_back(ActionRow("Reload Car Sounds", "Looks for start, idle, drive, stop and horn files in SillyAC/CarSounds", [] { Runtime::Post(CarMode::ReloadSounds); }));
             return rows;
         }
 
+        std::vector<Row> AircraftRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kCar; });
+            std::vector<Row> crafts = PickRows(Options::carEngine, "");
+            for (std::size_t i = EngineSound::kCars; i < EngineSound::Kinds().size(); ++i) {
+                crafts[i + 1].tooltip = EngineSound::Kinds()[i].about;
+                rows.push_back(std::move(crafts[i + 1]));
+            }
+            return rows;
+        }
+
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar}) {
+            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar, Category::kAircraft}) {
                 if (name == page) return true;
             }
             return false;
@@ -450,9 +482,11 @@ namespace Silly::Pages {
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows("");
             if (IsSoundFolder(category)) return SoundRows(category.substr(kSoundBoard.size() + 1) + "/");
+            if (category == Category::kOnlineSounds) return OnlineSoundRows();
             if (category == Category::kMusic) return MusicRows();
             if (category == Category::kRock) return RockRows();
             if (category == Category::kCar) return CarRows();
+            if (category == Category::kAircraft) return AircraftRows();
             if (category == kConfig) return ConfigRows();
             if (category == kCredits) return CreditRows();
             std::vector<Row> rows;
@@ -503,7 +537,7 @@ namespace Silly::Pages {
         for (Row& row : PickRows(Options::theme, "Uses this theme", wanted)) rows.push_back(std::move(row));
         for (Row& row : PickRows(Options::item, "Picks this for Spawn Item", wanted)) rows.push_back(std::move(row));
         for (Row& row : PickRows(Options::prefab, "Picks this for the prefab mods", wanted)) rows.push_back(std::move(row));
-        for (Row& row : PickRows(Options::carEngine, "Car Mode uses this engine", wanted)) rows.push_back(std::move(row));
+        for (Row& row : PickRows(Options::carEngine, "Car Mode uses this", wanted)) rows.push_back(std::move(row));
         return rows;
     }
 

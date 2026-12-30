@@ -15,6 +15,8 @@ namespace Silly::CarWheel {
         float seconds = 0.0f;
     };
 
+    inline constexpr float kTravel = 0.12f;
+
     struct Rim {
         float radius = 0.17f;
         float lock = 150.0f;
@@ -28,6 +30,7 @@ namespace Silly::CarWheel {
 
         float Angle() const { return angle; }
         float Share() const { return share; }
+        float Pull() const { return pull; }
         bool Held(int side) const { return holds[side].held; }
         bool Held() const { return Held(0) || Held(1); }
         bool Horn() const { return honking[0] || honking[1]; }
@@ -39,10 +42,12 @@ namespace Silly::CarWheel {
             bool grip = true;
             float wait = 0.0f;
             float last = 0.0f;
+            float from = 0.0f;
         };
 
         void Grab(int side, const Hand& hand, const Rim& rim, float seconds);
         void Turn(const std::array<Hand, 2>& hands, const Rim& rim);
+        void Push(const std::array<Hand, 2>& hands);
         void Centre(float speed, float seconds);
         void Honk(int side, const Hand& hand, const Rim& rim);
 
@@ -51,6 +56,7 @@ namespace Silly::CarWheel {
         std::array<bool, 2> honking{};
         float angle = 0.0f;
         float share = 0.0f;
+        float pull = 0.0f;
         bool stopped = false;
     };
 }

@@ -533,7 +533,7 @@ namespace Silly::BurgerBot {
         others.clear();
         if (!Listening()) return;
         std::vector<std::string> controls;
-        for (const auto& entry : Registry::Mods()) if (entry->available.load()) controls.push_back(entry->name);
+        for (const auto& entry : Registry::Mods()) if (entry->available.load() && entry->Shown()) controls.push_back(entry->name);
         Speech::SetMods(controls);
         std::vector<std::string> names;
         for (NetPlayer* entry : BotOn() ? present : std::vector<NetPlayer*>{}) {

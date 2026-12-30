@@ -43,6 +43,7 @@ namespace Silly::CarRoad {
     public:
         Ride Feel(const Body& body);
         Spot Drive(const Body& body, float speed, float slip, const Look& look, float seconds);
+        Spot Fly(const Spot& wanted);
         void Forget();
         bool Grounded() const { return air < kCoyote; }
         float Slope() const { return slope; }

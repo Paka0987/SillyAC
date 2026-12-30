@@ -1,4 +1,5 @@
 #include "Sound.hpp"
+#include "CleanMic.hpp"
 #include "Core.hpp"
 #include "EngineVoice.hpp"
 #include "Pack.hpp"
@@ -24,6 +25,7 @@
 #include <cstring>
 #include <filesystem>
 #include <mutex>
+#include <optional>
 #include <string_view>
 #include <thread>
 #include <type_traits>
@@ -37,6 +39,8 @@ namespace Silly {
         constexpr std::size_t kChunks = 600;
         constexpr std::size_t kHeadStart = 4800;
         constexpr double kIdle = 15.0;
+        constexpr double kDrift = 0.12;
+        constexpr double kGateLead = 0.5;
         constexpr int kQuiet = 131;
         constexpr double kLoopMatch = 0.025;
         constexpr std::size_t kLongestGap = 4800;
@@ -111,6 +115,7 @@ namespace Silly {
             double heard = 0.0;
             double started = 0.0;
             double dance = 0.0;
+            bool timed = false;
             double sent[2] = {};
             bool fed[2] = {};
         };
@@ -160,7 +165,18 @@ namespace Silly {
             return (now + (next - now) * static_cast<float>(position - static_cast<double>(index))) / 32768.0f;
         }
 
+        bool Shared() { return board.timed || Options::boardMic.On(); }
+
+        void KeepTime(double& position) {
+            const double right = (Runtime::Now() - board.started) * kBoardRate;
+            if (board.timed && std::fabs(position - right) > kDrift * kBoardRate) position = right;
+        }
+
         float Next(const Samples& samples, double& position, double step, double dance) {
+            if (position < 0.0) {
+                position += step;
+                return 0.0f;
+            }
             const bool done = samples->Done();
             const auto size = static_cast<double>(samples->Size());
             if (!done && position >= size) return 0.0f;
@@ -177,9 +193,10 @@ namespace Silly {
             auto* out = static_cast<float*>(data);
             const int channels = AAudioStream_getChannelCount(stream);
             const double rate = AAudioStream_getSampleRate(stream);
-            const float boardGain = Options::boardHear.On() ? Options::boardVolume.Float() : 0.0f;
             const double now = Runtime::Now();
             std::unique_lock guard(lock);
+            const float boardGain = board.timed || Options::boardHear.On() ? Options::boardVolume.Float() : 0.0f;
+            KeepTime(board.heard);
             for (std::int32_t frame = 0; frame < frames; ++frame) {
                 float value = 0.0f;
                 for (Voice& voice : voices) {
@@ -390,10 +407,11 @@ namespace Silly {
 
         bool Sending() {
             if (EngineVoice::Sending()) return true;
-            if (!Options::boardMic.On()) return false;
             std::scoped_lock guard(lock);
-            return board.samples && !Finished();
+            return board.samples && Shared() && Runtime::Now() > board.started - kGateLead && !Finished();
         }
+
+        bool Changes() { return CleanMic::On() || Sending(); }
 
         void Fed(Path path, const char* name) {
             if (board.fed[path]) return;
@@ -408,11 +426,13 @@ namespace Silly {
             if (Speech::HearsMe() && (path == WebRtc || !Recent(lastOutgoing))) Speech::Own(source, data, count, channels, rate);
             if (!data || count <= 0 || channels <= 0) return;
             if (rate < 8000 || rate > 192000) rate = kBoardRate;
+            if (CleanMic::On()) CleanMic::Clean(source, data, count / channels, channels, rate);
             const float gain = Options::boardVolume.Float();
             std::scoped_lock guard(lock);
             EngineVoice::Send(path, data, count / channels, channels, rate);
-            if (!Options::boardMic.On() || !board.samples) return;
+            if (!board.samples || !Shared()) return;
             Fed(path, name);
+            KeepTime(board.sent[path]);
             for (int frame = 0; frame < count / channels; ++frame) {
                 const float value = Next(board.samples, board.sent[path], static_cast<double>(kBoardRate) / rate, board.dance) * gain;
                 for (int channel = 0; channel < channels; ++channel, ++data) {
@@ -457,7 +477,7 @@ namespace Silly {
 
         bool NewWrapper(void* self, BNM::Structures::Mono::Array<float>* samples, void* method) {
             const bool ready = oldWrapper(self, samples, method);
-            if (!ready || !self || !samples || Recent(lastFilter) || !Sending()) return ready;
+            if (!ready || !self || !samples || Recent(lastFilter) || !Changes()) return ready;
             lastWrapper = Runtime::Now();
             const int rate = wrapperRate.IsValid() ? wrapperRate[self]() : kBoardRate;
             const int channels = wrapperChannels.IsValid() ? wrapperChannels[self]() : 1;
@@ -474,7 +494,7 @@ namespace Silly {
 
         template <typename T>
         void MixEncoder(void* encoder, const T* data, int frames) {
-            if (Recent(lastFilter) || Recent(lastWrapper) || !Sending()) return;
+            if (Recent(lastFilter) || Recent(lastWrapper) || !Changes()) return;
             std::pair<int, int> format{kBoardRate, 1};
             {
                 std::scoped_lock guard(encoderLock);
@@ -538,8 +558,8 @@ namespace Silly {
             if (gateQuietOffset > 0) std::memset(static_cast<char*>(self) + gateQuietOffset, 0, sizeof(int));
         }
 
-        void WarnIfUnheard(int ticket) {
-            std::this_thread::sleep_for(std::chrono::seconds(2));
+        void WarnIfUnheard(int ticket, double start) {
+            std::this_thread::sleep_for(std::chrono::duration<double>(std::max(start - Runtime::Now(), 0.0) + 2.0));
             {
                 std::scoped_lock guard(lock);
                 if (ticket != request || !board.samples || Finished() || board.fed[WebRtc] || board.fed[Photon]) return;
@@ -724,35 +744,41 @@ namespace Silly {
             Wake();
         }
 
-        void Play(const std::string& name, double dance) {
-            Stop();
-            int ticket = 0;
-            Samples ready;
-            {
-                std::scoped_lock guard(lock);
-                ticket = request;
-                board.name = name;
-                if (preparedName == name) ready = prepared;
-                prepared = nullptr;
-                preparedName.clear();
-            }
-            if (!ready) ready = Load(name);
-            std::thread([name, ticket, dance, samples = std::move(ready)] {
-                while (!samples->Done() && samples->Size() < kHeadStart) std::this_thread::sleep_for(std::chrono::milliseconds(2));
-                const bool usable = samples->Size() > 0;
-                if (usable) EnsureOutput();
+        namespace {
+            void Begin(const std::string& name, double dance, std::optional<double> start) {
+                Stop();
+                int ticket = 0;
+                Samples ready;
                 {
                     std::scoped_lock guard(lock);
-                    if (ticket != request) return;
-                    board = usable ? Board{name, samples, 0.0, Runtime::Now(), dance * kBoardRate} : Board{};
+                    ticket = request;
+                    board.name = name;
+                    if (preparedName == name) ready = prepared;
+                    prepared = nullptr;
+                    preparedName.clear();
                 }
-                if (!usable) {
-                    Runtime::Notify("Sound Board", "Could not play " + std::filesystem::path(name).filename().string());
-                    return;
-                }
-                if (Options::boardMic.On()) WarnIfUnheard(ticket);
-            }).detach();
+                if (!ready) ready = Load(name);
+                std::thread([name, ticket, dance, start, samples = std::move(ready)] {
+                    while (!samples->Done() && samples->Size() < kHeadStart) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                    const bool usable = samples->Size() > 0;
+                    if (usable) EnsureOutput();
+                    const double begins = start ? *start + static_cast<double>(samples->Lead()) / kBoardRate : Runtime::Now();
+                    {
+                        std::scoped_lock guard(lock);
+                        if (ticket != request) return;
+                        board = usable ? Board{name, samples, 0.0, begins, dance * kBoardRate, start.has_value()} : Board{};
+                    }
+                    if (!usable) {
+                        Runtime::Notify("Sound Board", "Could not play " + std::filesystem::path(name).filename().string());
+                        return;
+                    }
+                    if (start || Options::boardMic.On()) WarnIfUnheard(ticket, begins);
+                }).detach();
+            }
         }
+
+        void Play(const std::string& name, double dance) { Begin(name, dance, std::nullopt); }
+        void PlayAt(const std::string& name, double start) { Begin(name, 0.0, start); }
 
         void PlayBuiltIn(const std::string& name) {
             static const std::vector<Pack::Clip> clips = Pack::LoadClips("effects");

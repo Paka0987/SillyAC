@@ -24,6 +24,10 @@ namespace Silly::CarInterior {
         constexpr float kGuard = 0.8f;
         constexpr float kPedalTurn = 13.0f;
         constexpr int kPower = 12;
+        constexpr float kLever = 16.0f;
+        constexpr float kPropellerTurn = 1300.0f;
+        constexpr float kRotorTurn = 900.0f;
+        constexpr float kBlurred = 0.2f;
 
         struct Plan {
             int kind = -1;
@@ -48,10 +52,12 @@ namespace Silly::CarInterior {
             Scene::Surface marks{holder, Depth::Decal, 2};
             Scene::Surface screen{holder, Depth::Decal, 3};
             Scene::Surface guard{holder, Depth::Guard, 4};
+            Scene::Surface blades{holder, Depth::Solid, 1};
+            Scene::Surface haze{holder, false, 4};
             Scene::Surface glass{holder, false, 5};
 
             bool Alive() const {
-                return holder.Alive() && body.Alive() && stick.Alive() && gas.Alive() && brake.Alive() && marks.Alive() && screen.Alive() && guard.Alive() && glass.Alive();
+                return holder.Alive() && body.Alive() && stick.Alive() && gas.Alive() && brake.Alive() && marks.Alive() && screen.Alive() && guard.Alive() && blades.Alive() && haze.Alive() && glass.Alive();
             }
         };
 
@@ -61,6 +67,7 @@ namespace Silly::CarInterior {
         CarCabin::Fit fit;
         CarShape::Dial dial;
         std::array<float, 2> lean{};
+        float turned = 0.0f;
         int power = 0;
         double begun = -10.0;
         double painted = -10.0;
@@ -96,6 +103,8 @@ namespace Silly::CarInterior {
             room->gas.Draw(inside.gas.mesh);
             room->brake.Draw(inside.brake.mesh);
             room->guard.Draw(Scene::SolidShapes() ? inside.guard : Canvas::Mesh{});
+            room->blades.Draw(inside.blades);
+            room->haze.Draw(inside.haze);
             room->screen.SetActive(inside.screen);
             painted = -10.0;
         }
@@ -107,15 +116,27 @@ namespace Silly::CarInterior {
         }
 
         void Shift(const State& state, float seconds) {
-            const std::array<float, 2> target = CarCabin::Lever(built->plan.kind, state.shifting ? 0 : state.dial.gear);
+            const std::array<float, 2> target = state.dial.air ? std::array<float, 2>{0.0f, kLever * (state.power * 2.0f - 1.0f)} : CarCabin::Lever(built->plan.kind, state.shifting ? 0 : state.dial.gear);
             const float share = 1.0f - std::exp(-18.0f * seconds);
             for (std::size_t i = 0; i < lean.size(); ++i) lean[i] += (target[i] - lean[i]) * share;
             const CarCabin::Part& stick = built->inside.stick;
             room->stick.SetLocal({stick.at[0], stick.at[1], stick.at[2]}, Scene::Euler(lean[1], 0.0f, -lean[0]), {1, 1, 1});
         }
 
+        void Spin(const State& state, float seconds) {
+            const CarCabin::Inside& inside = built->inside;
+            if (inside.blades.triangles.empty()) return;
+            turned = std::fmod(turned + (inside.upright ? kRotorTurn : kPropellerTurn) * state.spin * seconds, 360.0f);
+            const Quaternion turn = inside.upright ? Scene::Euler(0.0f, turned, 0.0f) : Scene::Euler(0.0f, 0.0f, -turned);
+            const Vector3 hub(inside.hub[0], inside.hub[1], inside.hub[2]);
+            room->blades.SetActive(inside.upright || state.spin < kBlurred);
+            room->haze.SetActive(state.spin >= kBlurred);
+            room->blades.SetLocal(hub, turn, {1, 1, 1});
+            room->haze.SetLocal(hub, turn, {1, 1, 1});
+        }
+
         void Paint(const State& state, double now) {
-            const int strength = std::clamp(static_cast<int>(std::lround(state.gas * static_cast<float>(kPower))), 0, kPower);
+            const int strength = std::clamp(static_cast<int>(std::lround((state.dial.air ? state.power : state.gas) * static_cast<float>(kPower))), 0, kPower);
             if (!built->inside.screen || now - painted < kRepaint || (painted > 0.0 && state.dial == dial && strength == power)) return;
             painted = now;
             dial = state.dial;
@@ -149,6 +170,7 @@ namespace Silly::CarInterior {
         Press(room->gas, built->inside.gas, state.gas);
         Press(room->brake, built->inside.brake, state.brake);
         Shift(state, seconds);
+        Spin(state, seconds);
         Paint(state, now);
     }
 

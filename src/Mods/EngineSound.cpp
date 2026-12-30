@@ -176,6 +176,13 @@ namespace Silly::EngineSound {
                  .teeth = 102.0f, .catches = 0.65f, .response = 0.95f, .shift = 0.24f, .speeds = 5},
                 {.name = "Electric", .about = "Quiet hum that turns into a whine", .cylinders = 0, .idle = 0.0f, .redline = 14000.0f, .rough = 0.0f, .gears = 0.0f, .crank = 0.0f, .teeth = 0.0f, .catches = 0.5f,
                  .response = 1.5f, .shift = 0.0f, .speeds = 1},
+                {.name = "Propeller Plane", .about = "Small plane, easy to fly and to land", .cylinders = 6, .fire = Even(6), .bank = sides, .idle = 720.0f, .redline = 2700.0f, .runner = 0.45f, .spread = 0.06f, .pipe = 1.3f,
+                 .uneven = 0.16f, .other = 0.8f, .tail = 0.5f, .mouth = 0.036f, .muffler = 1.9f, .knock = 0.16f, .valves = 0.45f, .intake = 0.4f, .airbox = 92.0f, .rough = 1.1f, .gears = 0.04f, .crank = 135.0f,
+                 .teeth = 149.0f, .catches = 1.1f, .response = 0.6f, .shift = 0.0f, .speeds = 1, .craft = Flight::Craft::Plane},
+                {.name = "Fighter Jet", .about = "Fastest, hold the trigger at full power for the afterburner", .cylinders = 0, .idle = 5200.0f, .redline = 15000.0f, .rough = 0.0f, .gears = 0.0f, .crank = 0.0f,
+                 .teeth = 0.0f, .catches = 3.6f, .shift = 0.0f, .speeds = 1, .craft = Flight::Craft::Jet},
+                {.name = "Helicopter", .about = "Goes straight up and hovers when you let go", .cylinders = 0, .idle = 3600.0f, .redline = 6000.0f, .rough = 0.0f, .gears = 0.0f, .crank = 0.0f, .teeth = 0.0f,
+                 .catches = 4.2f, .shift = 0.0f, .speeds = 1, .craft = Flight::Craft::Helicopter},
             };
         }
     }
@@ -236,6 +243,15 @@ namespace Silly::EngineSound {
 
         std::array<Turner, 5> tones;
         Low hum;
+        Turner blades;
+        Low rumble;
+        Low deep;
+        Low roarLow;
+        Low flicker;
+        Band roar;
+        Band hiss;
+        Fade crackle;
+        Low snap;
 
         Starter starter;
         Blower blower;
@@ -377,6 +393,16 @@ namespace Silly::EngineSound {
                 clunks.Shudder();
             }
 
+            if (kind.Turbine()) {
+                alive += (aim.fire - alive) * 0.01f;
+                const float push = kind.craft == Flight::Craft::Jet ? load : 0.3f;
+                roar.Set(260.0f + 520.0f * push + 260.0f * boost, 0.45f);
+                hiss.Set(2300.0f + 1500.0f * push, 0.6f);
+                roar.Settle();
+                hiss.Settle();
+                if (boost > 0.2f && dice.Unit() < 55.0f * boost * kBlockSeconds) crackle.Fire(0.4f + 0.9f * dice.Unit(), 0.003f + 0.006f * dice.Unit());
+            }
+
             const float effort = std::clamp(0.42f * revs + 0.58f * load * (0.45f + 0.55f * revs), 0.0f, 1.0f);
             const float coasting = 0.05f * std::min(rpm / std::max(aim.idle, 1.0f), 1.0f);
             const float wish = Mix(coasting, Mix(0.095f, 0.32f, std::pow(effort, 0.8f)), std::clamp(alive, 0.0f, 1.0f));
@@ -473,6 +499,43 @@ namespace Silly::EngineSound {
             return (value + body * push) * push * (0.35f + 0.65f * revs) * 0.3f * Ease(rpm / 220.0f);
         }
 
+        float Propeller() {
+            const float turn = blades.Run(rpm * aim.tune.pitch / 60.0f * 2.0f);
+            const float edge = 0.5f + 0.5f * Sine(turn);
+            const float squared = edge * edge;
+            const float bite = squared * squared * squared;
+            const float air = roarLow.Run(dice.White(), 0.12f);
+            return ((bite - 0.226f) * 0.75f + air * squared * 1.6f) * revs * revs * (0.35f + 0.65f * load);
+        }
+
+        float Jet() {
+            const float sway = 1.0f + 0.004f * drift;
+            const float whine = (420.0f + 3000.0f * revs) * aim.tune.pitch * sway;
+            const float air = dice.White();
+            const float tone = Sine(tones[0].Run(whine)) * 0.5f + Sine(tones[1].Run(whine * 1.187f)) * 0.34f + Sine(tones[2].Run(whine * 2.03f)) * 0.16f + Sine(tones[3].Run(whine * 0.251f)) * 0.3f;
+            const float spin = Ease(revs * 3.2f);
+            const float low = rumble.Run(air, 0.012f) * 5.5f;
+            const float body = roar.Run(air) * 2.1f + deep.Run(low, 0.05f) * 1.5f;
+            const float push = alive * (0.12f + 0.88f * load * load);
+            const float burst = snap.Run(crackle.Run(), 0.12f) * low * 0.9f * boost;
+            const float shake = 1.0f + 0.5f * boost * flicker.Run(air, 0.004f) * 9.0f;
+            return tone * spin * 0.085f * (1.0f - 0.35f * load) + (body * shake * (1.0f + 0.7f * boost) + burst) * push * 0.42f + hiss.Run(air) * spin * (0.04f + 0.16f * load);
+        }
+
+        float Rotor() {
+            const float share = revs;
+            const float turn = blades.Run(12.2f * share * aim.tune.pitch);
+            const float air = dice.White();
+            const float slap = std::exp(-turn * 13.0f);
+            const float thump = Sine(turn * 5.0f + 0.05f) * std::exp(-turn * 5.5f);
+            const float strong = Ease(share * 1.3f) * (0.3f + 0.9f * load + std::min(speed, 30.0f) * 0.014f);
+            const float chop = roar.Run(air) * 1.7f * slap + thump * 0.62f + rumble.Run(air, 0.02f) * 2.2f * (0.35f + slap);
+            const float whine = (300.0f + 1750.0f * share) * aim.tune.pitch;
+            const float turbine = Sine(tones[0].Run(whine)) * 0.4f + Sine(tones[1].Run(whine * 1.51f)) * 0.22f + Sine(tones[2].Run(whine * 0.127f)) * 0.3f;
+            const float tail = tones[3].Run(68.0f * share) * 2.0f - 1.0f;
+            return chop * strong * 1.15f + (turbine * 0.08f + deep.Run(tail, 0.08f) * 0.055f + hiss.Run(air) * 0.14f * alive) * Ease(share * 2.5f);
+        }
+
         void Run(float* left, float* right, int frames) {
             constexpr float kQuick = 0.0019f;
             constexpr float kSlow = 0.00104f;
@@ -500,13 +563,17 @@ namespace Silly::EngineSound {
                         spin = rpm * (1.0f + sway * Sine(phase * static_cast<float>(kind.cylinders))) * wander;
                         phase += spin * aim.tune.pitch / 120.0f * kStep;
                         phase -= std::floor(phase);
-                        const float raw = Combustion(side);
+                        const float raw = Combustion(side) + (kind.craft == Flight::Craft::Plane ? Propeller() : 0.0f);
                         const float felt = raw - bass.Run(raw, kSpeaker);
                         const float loud = felt * felt;
                         power += (loud - power) * (loud > power ? 0.0004f : 0.00016f);
                         gain += (target - gain) * 0.0012f;
                         engine = Soft((felt + bass.at * 0.6f) * gain * 1.5f * curtain) / 1.5f;
                         side *= gain * curtain;
+                    } else if (kind.craft == Flight::Craft::Jet) {
+                        engine = Soft(Jet() * aim.tune.exhaust * 1.5f) / 1.5f * curtain;
+                    } else if (kind.craft == Flight::Craft::Helicopter) {
+                        engine = Soft(Rotor() * aim.tune.exhaust * 1.5f) / 1.5f * curtain;
                     } else {
                         engine = Electric() * curtain;
                     }

@@ -1,5 +1,6 @@
 #include "Mods.hpp"
 #include "Categories.hpp"
+#include "CleanMic.hpp"
 #include "Core.hpp"
 #include "Data.hpp"
 #include "AirStrike.hpp"
@@ -9,6 +10,7 @@
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
 #include "CarMode.hpp"
+#include "Concert.hpp"
 #include "Domain.hpp"
 #include "Room.hpp"
 #include "Wings.hpp"
@@ -25,6 +27,7 @@
 #include "ItemLock.hpp"
 #include "ItemMods.hpp"
 #include "ItemWeight.hpp"
+#include "DragonBall.hpp"
 #include "Jutsus.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
@@ -686,10 +689,12 @@ namespace Silly::Mods {
         CarMode::Register();
         Music::Register();
         Room::Register();
+        Concert::Register();
         BlackHole::Register();
         AirStrike::Register();
         Missiles::Register();
         Jutsus::Register();
+        DragonBall::Register();
         Builder::Register();
         RockPrinter::Register();
         Goop::Register();
@@ -701,6 +706,7 @@ namespace Silly::Mods {
         Dumper::Register();
         MenuUsers::Register();
         VoiceChanger::Register();
+        CleanMic::Register();
         ItemWeight::Register();
 
         AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });

@@ -265,6 +265,8 @@ namespace Silly {
 
         Setting& blockKills = Choice("Yourself", "block_kills", "Block Kills", 2, {"From Players", "And In Safe Zones", "Everywhere"});
         Setting& voiceKind = Choice("Yourself", "voice_kind", "My Voice", 0, {"Squeaky", "Muffled"});
+        Setting& cleanMicNoise = Choice("Yourself", "clean_mic_noise", "Clean Mic Filter", 1, {"Light", "Normal", "Strong"});
+        Setting& cleanMicLevel = Toggle("Yourself", "clean_mic_level", "Clean Mic Evens Out My Volume", true);
         Setting& allowPushes = Toggle("Yourself", "allow_pushes", "Heart Guns Can Push Me", false);
 
         Setting& wingItem = Choice("Wings", "wing_item", "Wing Item", 0, {"Glow Sticks", "Bones", "Planks", "Metal Rods", "Umbrellas", "Picked Item"});
@@ -326,6 +328,13 @@ namespace Silly {
         Setting& swapAuto = Toggle("Jutsus", "swap_auto", "Substitute Near Monsters", false);
         Setting& planetRocks = Integer("Jutsus", "planet_rocks", "Planet Rocks", 30, 12, 50);
         Setting& susanooColor = Choice("Jutsus", "susanoo_color", "Susanoo Color", 0, {"Purple", "Blue", "Green", "Red", "Gold"});
+        Setting& saiyanForm = Choice("Dragon Ball", "saiyan_form", "Super Saiyan Form", 0, {"Super Saiyan", "God", "Blue", "Ultra Instinct", "Rose"});
+        Setting& saiyanPower = Decimal("Dragon Ball", "saiyan_power", "Super Saiyan Speed", 1.6f, 1.0f, 3.0f, 0.1f);
+        Setting& kiColor = Choice("Dragon Ball", "ki_color", "Ki Color", 0, {"Blue", "Gold", "Purple", "Red", "Green"});
+        Setting& beamLong = Integer("Dragon Ball", "beam_long", "Beam Length (m)", 14, 6, 20);
+        Setting& warpFar = Integer("Dragon Ball", "warp_far", "Teleport Distance (m)", 50, 10, 100, 5);
+        Setting& kiRange = Integer("Dragon Ball", "ki_range", "Blast Size (m)", 6, 3, 15);
+        Setting& kiPower = Integer("Dragon Ball", "ki_power", "Item Blast Speed (0 = Off)", 18, 0, 30);
 
         Setting& strikeAmmo = Choice("Air Strike", "strike_ammo", "Ammo", 0, {"Rocket", "Egg Rocket", "Shoe Rocket", "Spear Rocket", "Grenade", "Flare", "Rebar", "Explosive Egg", "Cluster Egg"});
         Setting& strikePattern = Choice("Air Strike", "strike_pattern", "Pattern", 0, {"Line", "Circle"});
@@ -337,7 +346,7 @@ namespace Silly {
         Setting& missileSpeed = Integer("Missiles", "missile_speed", "Missile Speed", 25, 10, 50, 5);
         Setting& missileRange = Integer("Missiles", "missile_range", "Lock Range (m)", 60, 20, 100, 10);
 
-        Setting& carEngine = Choice("", "car_engine", "Engine", 2, {"4 Cylinder", "V6", "V8", "V10", "V12", "Rally Turbo", "Diesel Truck", "Motorbike", "Chopper", "Electric", "My Files"});
+        Setting& carEngine = Choice("", "car_engine", "Engine", 2, {"4 Cylinder", "V6", "V8", "V10", "V12", "Rally Turbo", "Diesel Truck", "Motorbike", "Chopper", "Electric", "My Files", "Propeller Plane", "Fighter Jet", "Helicopter"});
         Setting& carSpeed = Integer("Car", "car_speed", "Top Speed (mph)", 50, 10, 150, 5);
         Setting& carSeconds = Integer("Car", "car_seconds", "Seconds To Top Speed", 5, 1, 15);
         Setting& carSteering = Decimal("Car", "car_steering", "Steering", 1, 0.5f, 2, 0.1f);
@@ -353,6 +362,10 @@ namespace Silly {
         Setting& carInterior = Toggle("Car", "car_interior", "Show Interior", true);
         Setting& carUnit = Choice("Car", "car_unit", "Gauge Shows", 0, {"mph", "km/h"});
         Setting& carBuzz = Decimal("Car", "car_buzz", "Wheel Vibration", 0.5f, 0, 1, 0.1f);
+
+        Setting& airSpeed = Integer("Aircraft", "air_speed", "Aircraft Speed (mph)", 60, 20, 150, 5);
+        Setting& airTurning = Decimal("Aircraft", "air_turning", "Aircraft Turning", 1, 0.5f, 2, 0.1f);
+        Setting& airPush = Toggle("Aircraft", "air_push", "Push The Wheel To Climb", false);
 
         Setting& engineVolume = Decimal("Engine Sound", "engine_volume", "Engine Volume", 1, 0, 2, 0.1f);
         Setting& engineShare = Choice("Engine Sound", "engine_share", "Others Hear It", 2, {"Off", "Quiet", "Normal", "Loud"});
@@ -387,6 +400,7 @@ namespace Silly {
 
         Setting& showMenuUser = Toggle("Menu", "show_menu_user", "Show Others I Use This Menu", true);
         Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
+        Setting& watchEvents = Toggle("Menu", "watch_events", "Watch The Owner's Events", true);
         Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
 
         Setting& botVoice = Toggle("Silly Bot", "bot_voice", "Bot Answers Out Loud", true);

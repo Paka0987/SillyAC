@@ -36,7 +36,9 @@ namespace Silly::CarSim {
 
     void Car::Start(const Setup& setup) {
         const Kind& kind = KindOf(setup.kind);
-        electric = kind.cylinders == 0;
+        craft = kind.craft;
+        electric = kind.cylinders == 0 && craft == Flight::Craft::None;
+        wings.Reset();
         stage = Stage::Key;
         clock = 0.0f;
         settled = false;
@@ -45,7 +47,7 @@ namespace Silly::CarSim {
         gear = 0;
         catchAt = kind.catches * Mix(0.82f, 1.22f, Random());
         if (setup.files.start) catchAt = std::max(EngineSound::Seconds(setup.files.start) - 0.45f, 0.05f);
-        if (setup.starting == Starting::Quick) catchAt = std::min(catchAt, 0.32f);
+        if (setup.starting == Starting::Quick) catchAt = std::min(catchAt, kind.Turbine() ? 1.2f : 0.32f);
         ++sound.starts;
         if (setup.starting != Starting::Silent) ++sound.clicks;
     }
@@ -58,6 +60,7 @@ namespace Silly::CarSim {
         settled = false;
         speed = turning = 0.0f;
         gear = 0;
+        wings.Reset();
         ++sound.clicks;
         if (ran) ++sound.stops;
     }
@@ -66,6 +69,7 @@ namespace Silly::CarSim {
         speed = 0.0f;
         turning = 0.0f;
         backing = 0.0f;
+        wings.Reset();
         if (gear != 0) gear = 1;
     }
 
@@ -82,6 +86,7 @@ namespace Silly::CarSim {
             ++sound.crashes;
         }
         speed = std::copysign(std::max(actual, 0.0f), speed);
+        wings.Bump(std::max(actual, 0.0f));
     }
 
     void Car::Shift(int next, const Kind& kind) {
@@ -223,14 +228,33 @@ namespace Silly::CarSim {
         if (pedals.grounded && asked > 1.05f && std::fabs(speed) > 3.5f) slip = std::max(slip, std::clamp(0.25f + (asked - 1.05f) * 0.6f, 0.0f, 1.0f));
     }
 
+    void Car::Fly(const Pedals& pedals, const Setup& setup, float seconds) {
+        const float gas = pedals.neutral ? 0.0f : std::clamp(pedals.gas, 0.0f, 1.0f);
+        const float brake = pedals.neutral ? 0.0f : std::clamp(pedals.brake, 0.0f, 1.0f);
+        wings.Step(craft, {gas, brake, std::clamp(pedals.wheel, -1.0f, 1.0f), std::clamp(pedals.pull, -1.0f, 1.0f), pedals.gap}, setup.air, seconds);
+        speed = wings.Speed();
+        turning = wings.Turning();
+        gear = 1;
+        const float power = std::clamp(wings.Power(), 0.0f, 1.0f);
+        const float share = craft == Flight::Craft::Helicopter ? 0.8f + 0.2f * power : std::pow(power, 0.8f);
+        throttle += (power - throttle) * Follow(seconds, 0.12f);
+        load += (Mix(0.12f, 1.0f, power) - load) * Follow(seconds, 0.12f);
+        boost += (wings.Burner() - boost) * Follow(seconds, 0.05f);
+        rpm += (Mix(idle, redline, share) - rpm) * Follow(seconds, craft == Flight::Craft::Plane ? 0.25f : 0.5f);
+    }
+
     void Car::Step(const Pedals& pedals, const Setup& setup, float seconds) {
         const Kind& kind = KindOf(setup.kind);
         seconds = std::clamp(seconds, 0.0f, 0.1f);
-        idle = setup.idle > 0.0f && kind.cylinders > 0 ? setup.idle : kind.idle;
-        redline = std::max(setup.redline > 0.0f ? setup.redline : kind.redline, idle * 1.8f + 100.0f);
+        const bool own = kind.craft != Flight::Craft::None;
+        idle = setup.idle > 0.0f && kind.cylinders > 0 && !own ? setup.idle : kind.idle;
+        redline = std::max(setup.redline > 0.0f && !own ? setup.redline : kind.redline, idle * 1.8f + 100.0f);
         speeds = kind.speeds > 1 ? std::clamp(setup.speeds > 0 ? setup.speeds : kind.speeds, 1, 10) : 1;
         topSpeed = std::max(setup.topSpeed, 1.0f);
-        electric = kind.cylinders == 0;
+        if (kind.craft != craft) wings.Reset();
+        craft = kind.craft;
+        electric = kind.cylinders == 0 && craft == Flight::Craft::None;
+        const bool turbine = kind.Turbine();
         clock += seconds;
         slip = std::max(slip - seconds / 0.22f, 0.0f);
         sound.pump = 0.0f;
@@ -243,7 +267,7 @@ namespace Silly::CarSim {
                 break;
             case Stage::Key: {
                 const float wait = silent || setup.files.start ? 0.0f : setup.starting == Starting::Quick ? 0.06f : electric ? 0.35f : 0.55f;
-                sound.pump = electric || silent || setup.files.start ? 0.0f : 1.0f;
+                sound.pump = electric || turbine || silent || setup.files.start ? 0.0f : 1.0f;
                 sound.fire = 0.0f;
                 if (clock < wait) break;
                 clock = 0.0f;
@@ -257,19 +281,21 @@ namespace Silly::CarSim {
                 break;
             }
             case Stage::Cranking: {
-                sound.starter = setup.files.start ? 0.0f : 1.0f;
-                rpm += (kind.crank - rpm) * Follow(seconds, 0.07f);
-                sound.fire = clock > catchAt * 0.78f ? 0.22f : 0.0f;
-                load = 0.4f;
+                sound.starter = setup.files.start || turbine ? 0.0f : 1.0f;
+                if (turbine) rpm = idle * std::pow(std::clamp(clock / catchAt, 0.0f, 1.0f), 1.4f);
+                else rpm += (kind.crank - rpm) * Follow(seconds, 0.07f);
+                sound.fire = turbine ? std::clamp(clock / catchAt * 2.0f - 0.8f, 0.0f, 1.0f) : clock > catchAt * 0.78f ? 0.22f : 0.0f;
+                load = turbine ? 0.12f : 0.4f;
                 if (clock < catchAt) break;
                 stage = Stage::Running;
                 clock = 0.0f;
-                flare = 1.0f;
+                flare = turbine ? 0.0f : 1.0f;
                 break;
             }
             case Stage::Running:
-                if (electric) {
+                if (electric || turbine) {
                     settled = true;
+                    sound.fire = turbine ? 1.0f : sound.fire;
                 } else if (!settled) {
                     sound.fire = std::min(0.45f + clock * 3.5f, 1.0f);
                     if (rpm < kStarterHelp && clock < 0.35f && !setup.files.start) {
@@ -282,7 +308,7 @@ namespace Silly::CarSim {
             case Stage::Stopping: {
                 sound.fire = 0.0f;
                 throttle = load = boost = slip = 0.0f;
-                rpm -= (idle * 1.25f + rpm * 0.9f) * seconds;
+                rpm -= (turbine ? idle * 0.22f + rpm * 0.35f : idle * 1.25f + rpm * 0.9f) * seconds;
                 if (electric) rpm = 0.0f;
                 if (rpm <= 25.0f) {
                     rpm = 0.0f;
@@ -294,10 +320,14 @@ namespace Silly::CarSim {
         if (stage == Stage::Running) {
             Pedals now = pedals;
             if (!settled) now.gas = now.brake = 0.0f;
-            if (settled) Drive(now, setup, kind, seconds);
-            Rev(now, kind, seconds);
-            Steer(now, setup, seconds);
-            if (!electric && settled) sound.fire = cut > 0.0f || (shiftLeft > 0.0f && blip <= 0.0f && throttle > 0.3f && kind.shift < 0.2f) ? 0.12f : 1.0f;
+            if (craft != Flight::Craft::None && settled) {
+                Fly(now, setup, seconds);
+            } else {
+                if (settled) Drive(now, setup, kind, seconds);
+                Rev(now, kind, seconds);
+                Steer(now, setup, seconds);
+            }
+            if (!electric && settled && craft == Flight::Craft::None) sound.fire = cut > 0.0f || (shiftLeft > 0.0f && blip <= 0.0f && throttle > 0.3f && kind.shift < 0.2f) ? 0.12f : 1.0f;
         }
         sound.kind = std::clamp(setup.kind, 0, static_cast<int>(EngineSound::Kinds().size()) - 1);
         sound.idle = idle;
@@ -306,7 +336,7 @@ namespace Silly::CarSim {
         sound.throttle = throttle;
         sound.load = std::clamp(load, 0.0f, 1.0f);
         sound.boost = std::clamp(boost, 0.0f, 1.0f);
-        sound.speed = std::fabs(speed);
+        sound.speed = std::fabs(speed) * (wings.Flying() ? 0.75f : 1.0f);
         sound.slip = std::clamp(slip, 0.0f, 1.0f);
         sound.horn = pedals.horn;
         sound.reverse = gear < 0 && stage == Stage::Running;

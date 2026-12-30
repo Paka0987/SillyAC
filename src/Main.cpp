@@ -20,6 +20,7 @@
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
 #include "CarMode.hpp"
+#include "Concert.hpp"
 #include "Domain.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
@@ -194,6 +195,7 @@ namespace {
         Kits::Tick();
         Experimental::Tick();
         MenuUsers::Tick();
+        Concert::Tick();
         Labels::Tick();
         Game::TickEffects();
         const double menuStart = Runtime::Now();
@@ -220,6 +222,7 @@ namespace {
         Sound::InstallHooks();
         Speech::InstallHooks();
         Emotes::InstallHooks();
+        Concert::InstallHooks();
     }
 }
 

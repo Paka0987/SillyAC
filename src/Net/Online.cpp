@@ -51,6 +51,7 @@ namespace Silly::Online {
         int newest = 0;
         Place wanted;
         std::map<std::uint32_t, int> members;
+        std::optional<Show> live;
         std::deque<std::string> outbox;
         std::map<int, Answer> waiting;
         int nextQuestion = 0;
@@ -62,6 +63,8 @@ namespace Silly::Online {
         std::int64_t Number(const json& from, const char* key) {
             return from.is_object() && from.contains(key) && from[key].is_number_integer() ? from[key].get<std::int64_t>() : 0;
         }
+
+        float Real(const json& from, const char* key) { return from.is_object() && from.contains(key) && from[key].is_number() ? from[key].get<float>() : 0.0f; }
 
         json Part(const json& from, const char* key) { return from.is_object() && from.contains(key) ? from[key] : json(); }
 
@@ -160,6 +163,18 @@ namespace Silly::Online {
             if (Text(message, "room") == wanted.room) members = std::move(next);
         }
 
+        void TakeShow(const json& message) {
+            std::optional<Show> next;
+            if (const std::string name = Text(message, "show"); !name.empty()) {
+                next = Show{name, static_cast<int>(Number(message, "id")), static_cast<std::uint32_t>(Number(message, "by")), false, Runtime::Now() - static_cast<double>(Number(message, "at")) / 1000.0,
+                            Real(message, "x"), Real(message, "y"), Real(message, "z"), Real(message, "yaw")};
+            }
+            std::scoped_lock guard(lock);
+            if (Text(message, "room") != wanted.room) return;
+            if (live && next && live->id == next->id) next->start = std::min(next->start, live->start);
+            live = next;
+        }
+
         void Finish(const json& message) {
             Answer answer;
             {
@@ -186,6 +201,7 @@ namespace Silly::Online {
             const std::string kind = Text(message, "t");
             if (kind == "welcome") Welcome(message, claimed);
             else if (kind == "room") ShowRoom(message);
+            else if (kind == "show") TakeShow(message);
             else if (kind == "result") Finish(message);
             else if (kind == "build") ShowNewest(static_cast<int>(Number(message, "n")));
             else if (kind == "banned") throw Refused("Banned: " + Text(message, "reason"));
@@ -303,7 +319,9 @@ namespace Silly::Online {
             std::thread(Run).detach();
         }
         std::scoped_lock guard(lock);
-        wanted = id == 0 || room.empty() ? Place{} : Place{room, id};
+        const Place next = id == 0 || room.empty() ? Place{} : Place{room, id};
+        if (next.room != wanted.room) live.reset();
+        wanted = next;
         if (on != Options::menuOnline.On()) changed.notify_all();
         on = Options::menuOnline.On();
     }
@@ -359,5 +377,26 @@ namespace Silly::Online {
 
     void DeleteBuild(const std::string& code) {
         Ask({{"t", "build_delete"}, {"code", code}}, [](const json&) {});
+    }
+
+    std::optional<Show> CurrentShow() {
+        std::scoped_lock guard(lock);
+        std::optional<Show> show = live;
+        if (show) show->mine = show->by == wanted.id;
+        return show;
+    }
+
+    void PlayShow(const std::string& name, float x, float y, float z, float yaw, Told done) {
+        Ask({{"t", "show_play"}, {"show", name}, {"x", x}, {"y", y}, {"z", z}, {"yaw", yaw}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void StopShow(Told done) {
+        Ask({{"t", "show_stop"}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    std::string EventText(const std::string& show, const std::string& file) { return Net::Get(kServer, "/ac/api/event/" + show + "/" + file); }
+
+    void EventFile(const std::string& show, const std::string& file, const std::filesystem::path& target, const Net::Expected& expected, const std::function<bool(std::size_t)>& progress) {
+        Net::Download(kServer, "/ac/api/event/" + show + "/" + file, target, expected, progress);
     }
 }

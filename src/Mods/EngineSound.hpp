@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Flight.hpp"
+
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -9,6 +11,7 @@
 namespace Silly::EngineSound {
     inline constexpr int kBlock = 32;
     inline constexpr int kMostCylinders = 12;
+    inline constexpr int kCars = 10;
 
     enum class Muffler { Straight, Sport, Stock, Quiet };
     enum class Turbo { Own, Off, Whistle, Flutter };
@@ -45,6 +48,9 @@ namespace Silly::EngineSound {
         float shift = 0.25f;
         int speeds = 6;
         bool beeps = false;
+        Flight::Craft craft = Flight::Craft::None;
+
+        bool Turbine() const { return craft == Flight::Craft::Jet || craft == Flight::Craft::Helicopter; }
     };
 
     struct Tune {

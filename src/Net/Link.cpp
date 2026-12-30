@@ -1,9 +1,13 @@
 #include "Link.hpp"
 #include "Core.hpp"
 
+#include "Sha256.hpp"
+
+#include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -42,15 +46,20 @@ namespace Silly::Net {
                 return found;
             }
 
-            std::string Bytes(std::size_t count) {
-                if (count > kLargest) throw std::runtime_error("The server sent too much");
-                while (data.size() < count) {
-                    if (!open) throw std::runtime_error("The server hung up");
-                    More();
+            template <typename Take>
+            void Pass(std::uint64_t count, Take& take) {
+                while (count > 0) {
+                    if (data.empty()) {
+                        if (!open) throw std::runtime_error("The server hung up");
+                        More();
+                        continue;
+                    }
+                    const auto part = static_cast<std::size_t>(std::min<std::uint64_t>(count, data.size()));
+                    take(data.data(), part);
+                    data.erase(0, part);
+                    count -= part;
+                    limit = Runtime::Now() + kAnswerWait;
                 }
-                std::string found = data.substr(0, count);
-                data.erase(0, count);
-                return found;
             }
         };
 
@@ -70,25 +79,89 @@ namespace Silly::Net {
         std::string Start(const char* method, const Address& address, const std::string& path) {
             return std::string(method) + " " + path + " HTTP/1.1\r\nHost: " + address.host + "\r\nUser-Agent: Silly.AC\r\n";
         }
+
+        std::string Ask(Socket& socket, Answer& answer, const Address& address, const std::string& path) {
+            socket.Write(Start("GET", address, path) + "Connection: close\r\n\r\n");
+            const std::string head = answer.Until("\r\n\r\n");
+            if (head.find(" 200") != 8) throw Refused(head.substr(0, head.find("\r\n")));
+            return head;
+        }
+
+        template <typename Take>
+        void ReadBody(Answer& answer, const std::string& head, Take take) {
+            if (const auto size = Header(head, "content-length")) return answer.Pass(std::strtoull(size->c_str(), nullptr, 10), take);
+            if (Header(head, "transfer-encoding").value_or("").find("chunked") == std::string::npos) {
+                while (answer.open || !answer.data.empty()) {
+                    answer.Pass(answer.data.size(), take);
+                    if (answer.open) answer.More();
+                }
+                return;
+            }
+            while (const std::uint64_t size = std::strtoull(answer.Until("\r\n").c_str(), nullptr, 16)) {
+                answer.Pass(size, take);
+                answer.Until("\r\n");
+            }
+        }
+
+        auto Into(std::string& whole) {
+            return [&whole](const char* data, std::size_t size) {
+                if (whole.size() + size > kLargest) throw std::runtime_error("The server sent too much");
+                whole.append(data, size);
+            };
+        }
     }
+
+    Refused::Refused(const std::string& line) : std::runtime_error("The server refused: " + line), code(line.size() > 9 ? std::atoi(line.c_str() + 9) : 0) {}
 
     std::string Post(const Address& address, const std::string& path, const std::string& body) {
         Socket socket(address);
         socket.Write(Start("POST", address, path) + "Content-Type: application/json\r\nConnection: close\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body);
         Answer answer{socket};
-        const std::string head = answer.Until("\r\n\r\n");
-        if (const auto size = Header(head, "content-length")) return answer.Bytes(std::strtoull(size->c_str(), nullptr, 10));
-        if (Header(head, "transfer-encoding").value_or("").find("chunked") == std::string::npos) {
-            while (answer.open) answer.More();
-            return answer.data;
-        }
         std::string whole;
-        while (const std::size_t size = std::strtoull(answer.Until("\r\n").c_str(), nullptr, 16)) {
-            whole += answer.Bytes(size);
-            answer.Until("\r\n");
-            if (whole.size() > kLargest) throw std::runtime_error("The server sent too much");
-        }
+        ReadBody(answer, answer.Until("\r\n\r\n"), Into(whole));
         return whole;
+    }
+
+    std::string Get(const Address& address, const std::string& path) {
+        Socket socket(address);
+        Answer answer{socket};
+        std::string whole;
+        ReadBody(answer, Ask(socket, answer, address, path), Into(whole));
+        return whole;
+    }
+
+    namespace {
+        template <typename Take>
+        std::size_t Store(const Address& address, const std::string& path, const std::filesystem::path& file, std::size_t most, Take take) {
+            Socket socket(address);
+            Answer answer{socket};
+            const std::string head = Ask(socket, answer, address, path);
+            std::ofstream stream(file, std::ios::binary | std::ios::trunc);
+            std::size_t done = 0;
+            ReadBody(answer, head, [&](const char* data, std::size_t size) {
+                done += size;
+                if (done > most) throw std::runtime_error("The server sent too much");
+                stream.write(data, static_cast<std::streamsize>(size));
+                if (!stream) throw std::runtime_error("There is no space left for the file");
+                take(data, size, done);
+            });
+            stream.close();
+            if (!stream) throw std::runtime_error("There is no space left for the file");
+            return done;
+        }
+    }
+
+    void Download(const Address& address, const std::string& path, const std::filesystem::path& file, const Expected& expected, const std::function<bool(std::size_t)>& progress) {
+        Sha256 sum;
+        const std::size_t done = Store(address, path, file, expected.size, [&](const char* data, std::size_t size, std::size_t sofar) {
+            sum.Add(data, size);
+            if (!progress(sofar)) throw std::runtime_error("The download was stopped");
+        });
+        if (done != expected.size || sum.Finish() != expected.sha256) throw std::runtime_error("The file arrived damaged");
+    }
+
+    void Save(const Address& address, const std::string& path, const std::filesystem::path& file, std::size_t most) {
+        Store(address, path, file, most, [](const char*, std::size_t, std::size_t) {});
     }
 
     Link::Link(const Address& address, const std::string& path) : socket(address) {

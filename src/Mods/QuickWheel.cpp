@@ -52,7 +52,7 @@ namespace Silly::QuickWheel {
             entries.clear();
             const auto add = [](bool favourites) {
                 for (const auto& mod : Registry::Mods()) {
-                    if (mod.get() == quick || !mod->available.load() || mod->favourite.load() != favourites) continue;
+                    if (mod.get() == quick || !mod->available.load() || !mod->Shown() || mod->favourite.load() != favourites) continue;
                     if (favourites || mod->enabled.load()) entries.push_back(mod.get());
                 }
             };

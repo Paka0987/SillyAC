@@ -136,6 +136,14 @@ add_library(SillyAC SHARED
         src/Main.cpp
         src/Core/Config.cpp
         src/Core/Core.cpp
+        src/Core/Sha256.cpp
+        src/Event/Concert.cpp
+        src/Event/Fetch.cpp
+        src/Event/Lyrics.cpp
+        src/Event/MapHide.cpp
+        src/Event/Stage.cpp
+        src/Event/Timeline.cpp
+        src/Event/WordBoard.cpp
         src/Game/Drive.cpp
         src/Game/Frozen.cpp
         src/Game/GrabLock.cpp
@@ -172,10 +180,13 @@ add_library(SillyAC SHARED
         src/Mods/CarRoad.cpp
         src/Mods/CarShape.cpp
         src/Mods/CarStyles.cpp
+        src/Mods/CarAircraft.cpp
+        src/Mods/Flight.cpp
         src/Mods/CarSim.cpp
         src/Mods/CarWheel.cpp
         src/Mods/Chidori.cpp
         src/Mods/Clay.cpp
+        src/Mods/CleanMic.cpp
         src/Mods/Clones.cpp
         src/Mods/Cloud.cpp
         src/Mods/Domain.cpp
@@ -199,6 +210,13 @@ add_library(SillyAC SHARED
         src/Mods/ItemMods.cpp
         src/Mods/ItemWeight.cpp
         src/Mods/Jutsus.cpp
+        src/Mods/DestructoDisc.cpp
+        src/Mods/DragonBall.cpp
+        src/Mods/InstantTransmission.cpp
+        src/Mods/Kamehameha.cpp
+        src/Mods/KiBlasts.cpp
+        src/Mods/SpiritBomb.cpp
+        src/Mods/SuperSaiyan.cpp
         src/Mods/Kits.cpp
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
@@ -209,6 +227,7 @@ add_library(SillyAC SHARED
         src/Mods/Movement.cpp
         src/Mods/Instruments.cpp
         src/Mods/Music.cpp
+        src/Mods/OnlineSounds.cpp
         src/Mods/Others.cpp
         src/Mods/Planet.cpp
         src/Mods/RockPlan.cpp
@@ -245,6 +264,7 @@ add_library(SillyAC SHARED
         src/Mods/Travel.cpp
         src/Mods/Vision.cpp
         src/Mods/VoiceChanger.cpp
+        src/Mods/VoiceCleaner.cpp
         src/Mods/WaterBall.cpp
         src/Mods/WaterDragon.cpp
         src/Mods/WaterPump.cpp
@@ -280,6 +300,7 @@ set_source_files_properties(assets/Assets.S PROPERTIES
 
 target_include_directories(SillyAC PRIVATE
         src/Core
+        src/Event
         src/Game
         src/Menu
         src/Mods

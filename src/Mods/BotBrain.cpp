@@ -73,11 +73,14 @@ namespace Silly::BotBrain {
             {"No Gun Cooldown", {"no gun cool down"}}, {"No Shotgun Cooldown", {"no shotgun cool down"}}, {"Il2Cpp Dump", {"game dump"}}, {"RPC Blocker", {"r p c blocker", "rpc blocker", "blocker"}},
             {"Unstuck", {"unstuck", "un stuck"}}, {"Joystick Fly", {"joystick fly", "fly", "flying"}}, {"Ghost Monkey", {"ghost monkey", "ghost"}}, {"Invisible", {"invisible", "invisibility"}},
             {"Player Boxes", {"player boxes", "boxes"}}, {"Player Tracers", {"player tracers", "tracers"}}, {"Player Names", {"player names", "names"}}, {"Infinite Ammo", {"infinite ammo", "unlimited ammo"}},
-            {"Car Mode", {"car", "car mode", "driving"}}, {"Hover", {"hover", "hovering"}},
+            {"Car Mode", {"car", "car mode", "driving"}}, {"Hover", {"hover", "hovering"}}, {"Titanic Concert", {"titanic concert", "concert", "titanic"}},
             {"Rasengan", {"rasen gang", "rasen gun", "rosen gang"}}, {"Rasenshuriken", {"rasen sure kin", "rosen sure kin"}}, {"Chidori", {"chi dori", "chin dori"}},
             {"Fireball Jutsu", {"fireball", "fire ball"}}, {"Shadow Clones", {"shadow clones", "shadow clone", "clones"}}, {"Susanoo", {"sue sano", "susan oh"}},
             {"Planetary Devastation", {"planetary devastation", "planet", "make a planet"}}, {"Arena Guns", {"arena guns", "arena gun"}},
-            {"Giant Water Ball", {"giant water ball", "water ball"}},
+            {"Giant Water Ball", {"giant water ball", "water ball"}}, {"Clean Mic", {"clean mic", "clean mike", "clean microphone"}},
+            {"Super Saiyan", {"super cyan", "super sigh an", "super saying"}}, {"Kamehameha", {"kamehameha", "energy beam"}}, {"Ki Blasts", {"ki blasts", "ki blast", "key blasts", "key blast"}},
+            {"Spirit Bomb", {"spirit bomb"}}, {"Destructo Disc", {"destruct disc", "destructor disc", "destruct disk", "destructor disk"}},
+            {"Instant Transmission", {"instant transmission"}},
         };
         const std::map<std::string, int, std::less<>> kSwitchWords = {{"enable", kTurnOn}, {"enabled", kTurnOn}, {"activate", kTurnOn}, {"disable", kTurnOff}, {"disabled", kTurnOff}, {"deactivate", kTurnOff}, {"toggle", kFlip}};
         const std::map<std::string, int, std::less<>> kPressWords = {{"press", kFlip}, {"click", kFlip}, {"use", kTurnOn}, {"start", kTurnOn}, {"stop", kTurnOff}};

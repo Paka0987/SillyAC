@@ -8,6 +8,7 @@ namespace Silly::Category {
     inline constexpr const char* kSpeed = "Speed";
     inline constexpr const char* kClimbing = "Climbing";
     inline constexpr const char* kCar = "Car";
+    inline constexpr const char* kAircraft = "Aircraft";
 
     inline constexpr const char* kTeleport = "Teleport";
     inline constexpr const char* kWaypoints = "Waypoints";
@@ -42,10 +43,12 @@ namespace Silly::Category {
     inline constexpr const char* kHeldWeapons = "Held Weapons";
     inline constexpr const char* kPowers = "Powers";
     inline constexpr const char* kJutsus = "Jutsus";
+    inline constexpr const char* kDragonBall = "Dragon Ball";
 
     inline constexpr const char* kFun = "Fun";
     inline constexpr const char* kEmotes = "Emotes";
     inline constexpr const char* kSoundBoard = "Sound Board";
+    inline constexpr const char* kOnlineSounds = "Online Sounds";
     inline constexpr const char* kMusic = "Music";
     inline constexpr const char* kRock = "Rock Printer";
 
@@ -66,6 +69,7 @@ namespace Silly::Category {
             {kSpeed, kMovement},
             {kClimbing, kMovement},
             {kCar, kMovement},
+            {kAircraft, kCar},
             {kTeleport, kTop},
             {kWaypoints, kTeleport},
             {kPlayers, kTeleport},
@@ -91,9 +95,11 @@ namespace Silly::Category {
             {kHeldWeapons, kWeapons},
             {kPowers, kWeapons},
             {kJutsus, kWeapons},
+            {kDragonBall, kWeapons},
             {kFun, kTop},
             {kEmotes, kFun},
             {kSoundBoard, kFun},
+            {kOnlineSounds, kSoundBoard},
             {kMusic, kFun},
             {kRock, kFun},
             {kRoom, kTop},
@@ -111,8 +117,8 @@ namespace Silly::Category {
             "Car Mode",
             "Teleport Gun", "Ender Pearl", "Home Trip", "Go Back", "Rewind", "Unstuck", "Void Rescue",
             "Show Waypoints", "Menu User Markers",
-            "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room",
-            "RPC Blocker", "Size Changer", "Voice Changer", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
+            "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room", "Titanic Concert",
+            "RPC Blocker", "Size Changer", "Voice Changer", "Clean Mic", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
             "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Monster Names", "Monster Boxes", "Monster Tracers", "Breadcrumb Trail",
@@ -133,6 +139,7 @@ namespace Silly::Category {
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
             "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain",
             "Rasengan", "Rasenshuriken", "Chidori", "Fireball Jutsu", "Water Dragon", "Shadow Clones", "Substitution", "Almighty Push", "Susanoo", "Planetary Devastation",
+            "Super Saiyan", "Kamehameha", "Ki Blasts", "Spirit Bomb", "Destructo Disc", "Instant Transmission",
             "Item Wings", "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
             "Emote Wheel", "Stop Emote", "Emote Sounds",
             "Play Theremin", "Play Ukulele", "Song Player",
@@ -147,6 +154,7 @@ namespace Silly::Category {
             {"Movement", ""},
             {"Platform", "Movement"},
             {"Car", ""},
+            {"Aircraft", "Car"},
             {"Engine Sound", "Car"},
             {"Teleport", ""},
             {"Yourself", ""},
@@ -169,6 +177,7 @@ namespace Silly::Category {
             {"Missiles", "Power"},
             {"Domain", "Power"},
             {"Jutsus", ""},
+            {"Dragon Ball", ""},
             {"Wings", ""},
             {"Emotes", ""},
             {"Music", ""},
@@ -181,6 +190,7 @@ namespace Silly::Category {
     inline constexpr Place kSettingsOf[] = {
             {kMovement, "Movement"},
             {kCar, "Car"},
+            {kAircraft, "Aircraft"},
             {kTeleport, "Teleport"},
             {kSelf, "Yourself"},
             {kRig, "Yourself"},
@@ -198,6 +208,7 @@ namespace Silly::Category {
             {kWeapons, "Spawning"},
             {kPowers, "Power"},
             {kJutsus, "Jutsus"},
+            {kDragonBall, "Dragon Ball"},
             {kFun, "Wings"},
             {kEmotes, "Emotes"},
             {kMusic, "Music"},

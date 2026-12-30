@@ -26,16 +26,16 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | --- | --- |
 | Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
-| Movement | Car Mode, Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
+| Movement | Car Mode (with a plane, a jet and a helicopter), Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
-| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Long Arms, Quick Wheel, Punch Mod, money |
+| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Clean Mic, Long Arms, Quick Wheel, Punch Mod, money |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Item Abilities (Water Shapes, Water Stream, Rain, Flood, Red And Blue, Item Black Hole), Edit Items, Loot, Builder, Goop Builds, Prefabs, Item Lock, Grab Anywhere, Recall Item, Bring My Items, Item Finder |
 | Monsters | No Monster Grab, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
-| Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Projectile Gun |
-| Fun | Item Wings, Emotes, Sound Board, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
+| Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Dragon Ball (Super Saiyan, Kamehameha, Ki Blasts, Spirit Bomb, Destructo Disc, Instant Transmission), Projectile Gun |
+| Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
-| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave |
+| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. The owner of the menu also has the Titanic Concert here |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Plugins | Mods made by other people, each plugin with its own page |
 | Experimental | Giant Water Ball, Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
@@ -61,10 +61,25 @@ The **Online** page shows how many people are using the menu right now and who i
 
 - **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on. The owner sees their own crown by looking up, and **See My Crown** hides it from them.
 - When a newer release is out, a message tells you and **Update Available** shows at the top of the page. Open the launcher and press **Update**.
-- **Show Others I Use This Menu** hides you when it is off. You also stop seeing others then.
+- **Show Others I Use This Menu** hides you when it is off. You also stop seeing others and the owner's events then.
+- **Watch The Owner's Events** shows events like the Titanic Concert. Turn it off if you do not want to see them.
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
 
 The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
+
+## Titanic Concert
+
+A three minute concert on the sea that everyone with this menu sees at the same moment. Only the owner of the menu can start it, with **Titanic Concert** in **Room**. Other people do not see the switch, and the server refuses everyone else.
+
+1. The owner stands where the crowd should be, looks to where the ship should appear and turns on **Titanic Concert**. Pick a flat, open place.
+2. A 20 second countdown runs for every menu user in the room. The scenery is about 11 MB and is downloaded once, the first time you see the event.
+3. The map disappears and everyone floats on a piece of ice in front of the ship, with lyrics, fireworks and low gravity. After the show the map comes back.
+
+- People who join the room during the show join in at the right moment.
+- The song plays through the owner's mic, so stay close to the owner to hear it. It is not part of this menu: the owner puts the file in `Sounds`, with "Juice" and "Titanic" in its name.
+- The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
+- Turning **Titanic Concert** off stops it for everyone.
+- Players without the menu see nothing, but they hear the song.
 
 ## Goop builds
 
@@ -106,6 +121,19 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 ## Your voice
 
 **Voice Changer** in **Yourself** makes others hear you squeaky or muffled. Pick which with **My Voice** in Yourself Settings. You don't hear it yourself, so ask a friend.
+
+**Clean Mic** in **Yourself** makes your own voice clearer for others. It takes out hiss, hum and background noise, evens out how loud you are, and sends your voice in better quality. **Clean Mic Filter** in Yourself Settings sets how strong it is. Pick **Light** if quiet words get lost. The Sound Board, Car Mode and Silly Bot are not filtered.
+
+## Online Sounds
+
+**Fun > Sound Board > Online Sounds** lets you browse the sounds on [myinstants.com](https://www.myinstants.com/en/index/us/).
+
+1. Press a sound. It downloads once and plays right away, and players near you hear it through your mic, like the rest of the Sound Board.
+2. **Search Sounds** finds sounds by name. **Popular Sounds** brings the normal list back.
+3. **More Sounds** at the end of the list loads the next 36.
+
+- Downloaded sounds are saved in `Sounds/Online`, so the next press plays at once and you find them on the Sound Board too. Delete the file if you don't want it anymore.
+- You need internet. The sounds are uploaded by the users of that website. They are not part of this menu, and some can be loud or rude.
 
 ## RPC Blocker
 
@@ -167,6 +195,23 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - Only one mod that uses the right trigger can be on at a time. Turning on another one turns the first one off.
 - Fire does not start in safe zones or close to players. Big clouds turn into a small puff near someone's face.
 
+## Dragon Ball
+
+**Weapons > Dragon Ball** has six powers. Other players see them without the menu. They hurt monsters and never players, and they stop before they reach somebody. You can have all six on at the same time, because each one has its own pose.
+
+| Power | How to use it |
+| --- | --- |
+| Super Saiyan | Turn it on. After a second you get golden spiky hair, run faster, jump higher and your ki powers get bigger |
+| Kamehameha | Cup your hands together and hold both triggers to charge. Push them forward to fire a beam that follows your eyes |
+| Ki Blasts | Press a trigger to shoot an energy ball out of that palm. Hold it to keep shooting |
+| Spirit Bomb | Raise both hands over your head and hold both triggers. The ball grows for five seconds. Swing down to throw it |
+| Destructo Disc | Raise your right hand and hold the right trigger, let go to throw the disc. It cuts through monsters and flies where you look |
+| Instant Transmission | Touch your forehead with your right hand, hold the trigger and look at a spot. Let go to be there |
+
+- **Dragon Ball Settings** has the hair (Super Saiyan, God, Blue, Ultra Instinct or Rose), how strong you get, the color of your ki, the beam length, the teleport distance and the blast size.
+- A jutsu or another mod that uses the right trigger turns the ki powers off, and the other way around.
+- The names and looks are a fan tribute. This menu has nothing to do with the makers of Dragon Ball.
+
 ## Endless guns and arena guns
 
 **Endless Revolver** and **Endless Flare Gun** in Weapons drop a gun that never runs out. In your hands it refills right away. In someone else's hands it gets new ammo within a second or two, as long as you are in the room and within 100 m. Other players standing next to them can pick up a bullet too. Put it in a bag and it is a normal gun again.
@@ -201,6 +246,17 @@ In Settings > Mod Settings > Wings Settings you can pick the item, the color, th
 - While the menu is open, the car only rolls and the right trigger revs the engine, so you hear every change right away.
 - Players near you hear the engine through your mic, so the game's voice chat must be on. The engine gets quiet for them while you talk and comes back when you stop. Set **Others Hear It** to **Off** if only you want to hear it.
 - For your own sounds, copy files named `start`, `idle`, `drive`, `stop` or `horn` (`.mp3`, `.wav`, `.ogg` or `.m4a`) to `files/SillyAC/CarSounds` in the game's folder, pick **My Files** and press **Reload Car Sounds**. A missing file is replaced by the engine you picked before. Set **My Drive File Is At (RPM)** to the engine speed in your `drive` file.
+
+### Aircraft
+
+**Movement > Car > Aircraft** has a **Propeller Plane**, a **Fighter Jet** and a **Helicopter**. Pick one and turn on **Car Mode**. Each has its own cockpit, its own sound and a screen with your speed, height, power and direction.
+
+![The three cockpits](docs/aircraft.png)
+
+- **Plane and jet:** the right trigger adds power, and it stays when you let go. The left trigger takes power away and brakes on the ground. Get fast, then **pull the wheel toward you** to take off. Push it to go down, turn it to fly a curve. Too slow and it sinks. To land, take power away and come down gently.
+- **Jet:** hold the right trigger at full power for the afterburner.
+- **Helicopter:** the right trigger goes up, the left goes down, and it hovers when you let go. Push the wheel to fly forward, pull it to fly back, turn it to turn.
+- **Aircraft Settings** has the speed, how fast it turns, and **Push The Wheel To Climb** if you like it the other way around.
 
 ## Music
 
@@ -298,7 +354,7 @@ Turn on **Voice Control** in **Silly Bot** and switch your mods by talking. It l
 - "Silly Bot, turn on Speed Boost and Night Vision"
 - "Silly Bot, press Unstuck" for buttons
 - "Silly Bot, turn off all mods" turns off everything except Voice Control
-- A few jutsus have names the recognizer does not know. Say "rasen gun" for Rasengan, "rasen sure kin" for Rasenshuriken, "chi dori" for Chidori and "sue sano" for Susanoo.
+- A few jutsus have names the recognizer does not know. Say "rasen gun" for Rasengan, "rasen sure kin" for Rasenshuriken, "chi dori" for Chidori, "sue sano" for Susanoo, "super cyan" for Super Saiyan and "destruct disc" for Destructo Disc.
 
 You can talk normally or quietly, and it is fine to pause for a moment after his name. If other people talk close to your mic, he may miss a word, so say it again.
 
@@ -362,7 +418,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `config.json` | Your settings, enabled mods and favorites |
 | `preset1.json` to `preset3.json` | Saved presets |
-| `Sounds/` | Sound files for the Sound Board. A folder in here opens as a folder in the menu |
+| `Sounds/` | Sound files for the Sound Board. A folder in here opens as a folder in the menu. Online Sounds saves to `Online` |
 | `EmoteSounds/` | Sound files for the emotes, named after them. The launcher can fill it |
 | `Songs/` | Your own songs for Music, `.mid` |
 | `CarSounds/` | Your own engine sounds for Car Mode |
@@ -371,6 +427,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | `plugins.json` | Which plugins you trust |
 | `builds/` | Saved builds from Builder Mode |
 | `goop/` | Saved goop builds |
+| `Events/` | Scenery of the owner's events, downloaded when one starts |
 | `waypoints.json` | Your waypoints and home |
 | `kit.json` | Your item kit |
 | `account.json` | Your random account for the menu server. Do not share it |
@@ -384,6 +441,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `src/Main.cpp` | Library entry point and update loop |
 | `src/Core` | Mod and setting registry, config, item and monster names |
+| `src/Event` | The Titanic Concert: download, scenery, lyrics and hiding the map |
 | `src/Game` | Game and Unity bindings, input, gun pointer, spawn safety |
 | `src/Menu` | Touch board, pages, drawing code and themes |
 | `src/Mods` | The mods |

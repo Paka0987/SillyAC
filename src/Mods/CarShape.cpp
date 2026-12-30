@@ -22,6 +22,7 @@ namespace Silly::CarShape {
         const Colour kSoft{0.6f, 0.61f, 0.66f, 1.0f};
         const Colour kWarn{0.95f, 0.16f, 0.14f, 1.0f};
 
+        constexpr float kGripHalf = 0.72f;
         constexpr float kSpokeFrom = 0.22f;
         constexpr float kSpokeTo = 0.95f;
 
@@ -92,16 +93,41 @@ namespace Silly::CarShape {
         }
     }
 
-    Canvas::Mesh Ring() {
+    Canvas::Mesh Ring(bool yoke) {
         Clay clay;
-        clay.Torus({}, 1.0f, kTube, 0.0f, 2.0f * kPi, 80, 16, {kLeather, 0.4f, 14.0f});
+        const Finish leather{kLeather, 0.4f, 14.0f};
+        if (yoke) {
+            for (const float side : {0.0f, kPi}) {
+                clay.Torus({}, 1.0f, kTube * 1.12f, side - kGripHalf, side + kGripHalf, 26, 16, leather);
+                for (const float end : {-kGripHalf, kGripHalf}) {
+                    const float turn = side + end;
+                    const Vec out{std::cos(turn), std::sin(turn), 0.0f};
+                    const Vec along{-out.y * (end < 0.0f ? -1.0f : 1.0f), out.x * (end < 0.0f ? -1.0f : 1.0f), 0.0f};
+                    clay.Rod(out, out + along * 0.05f, kTube * 1.12f, kTube * 0.6f, 14, leather);
+                }
+            }
+        } else {
+            clay.Torus({}, 1.0f, kTube, 0.0f, 2.0f * kPi, 80, 16, leather);
+        }
         Canvas::Mesh mesh;
         clay.Pour(mesh);
         return mesh;
     }
 
-    Canvas::Mesh Trim(const Colour& accent) {
+    Canvas::Mesh Trim(const Colour& accent, bool yoke) {
         Clay clay;
+        if (yoke) {
+            const Finish button{{0.85f, 0.12f, 0.1f, 1.0f}, 0.4f, 12.0f};
+            for (const float side : {0.0f, kPi}) {
+                const float top = side == 0.0f ? kGripHalf * 0.93f : kPi - kGripHalf * 0.93f;
+                const Vec at{std::cos(top), std::sin(top), 0.0f};
+                clay.Rod(at + Vec{0.0f, 0.0f, -kTube}, at + Vec{0.0f, 0.0f, -kTube * 1.6f}, 0.036f, 0.032f, 12, side == 0.0f ? button : Finish{accent, 0.4f, 12.0f});
+                clay.Torus({}, 1.0f, kTube * 1.17f, side - 0.05f, side + 0.05f, 5, 16, {accent, 0.35f, 16.0f});
+            }
+            Canvas::Mesh mesh;
+            clay.Pour(mesh);
+            return mesh;
+        }
         constexpr float kHalf = 0.085f;
         clay.Torus({}, 1.0f, kTube * 1.05f, kPi * 0.5f - kHalf, kPi * 0.5f + kHalf, 6, 16, {accent, 0.35f, 16.0f});
         const Finish thread{Canvas::Mix(accent, kWhite, 0.25f), 0.0f, 1.0f};
@@ -122,13 +148,13 @@ namespace Silly::CarShape {
         return mesh;
     }
 
-    Canvas::Mesh Spokes(const Colour& accent) {
+    Canvas::Mesh Spokes(const Colour& accent, bool yoke) {
         Clay spokes;
         Clay marks;
         Clay clay;
         Spoke(spokes, marks, 0.0f, 0.16f);
         Spoke(spokes, marks, kPi, 0.16f);
-        Spoke(spokes, marks, kPi * 1.5f, 0.14f);
+        if (!yoke) Spoke(spokes, marks, kPi * 1.5f, 0.14f);
         clay.Spin({}, {{0.262f, 0.078f}, {0.29f, 0.084f}, {0.312f, 0.105f}, {0.318f, 0.2f}}, 40, {kMetal, 0.5f, 12.0f});
         clay.Spin({}, {{0.24f, 0.074f}, {0.262f, 0.077f}}, 40, {accent, 0.3f, 10.0f});
         clay.Spin({}, {{0.001f, 0.036f}, {0.08f, 0.038f}, {0.15f, 0.045f}, {0.21f, 0.058f}, {0.24f, 0.073f}}, 40, {kLeather, 0.28f, 10.0f});
@@ -169,7 +195,9 @@ namespace Silly::CarShape {
         paint.originY = -kDialUp / kDial;
         paint.depth = kDialBack - 0.007f;
         const std::string gear = dial.gear < 0 ? "R" : dial.gear == 0 ? "N" : std::to_string(dial.gear);
-        paint.Text({-0.25f, 0.13f, 0.5f, 0.38f}, gear, 0.36f, dial.gear < 0 ? kWarn : Canvas::Mix(accent, kWhite, 0.35f));
+        const Colour bright = Canvas::Mix(accent, kWhite, 0.35f);
+        if (dial.air) paint.Text({-0.42f, 0.16f, 0.84f, 0.32f}, std::to_string(dial.height) + (dial.miles ? " ft" : " m"), 0.22f, bright);
+        else paint.Text({-0.25f, 0.13f, 0.5f, 0.38f}, gear, 0.36f, dial.gear < 0 ? kWarn : bright);
         paint.Text({-0.36f, -0.67f, 0.72f, 0.52f}, std::to_string(dial.speed), dial.speed > 99 ? 0.4f : 0.5f, kWhite);
         paint.Text({-0.35f, -0.9f, 0.7f, 0.22f}, dial.miles ? "mph" : "km/h", 0.18f, kSoft);
         return mesh;

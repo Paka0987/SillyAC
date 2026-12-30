@@ -659,6 +659,7 @@ namespace Silly::CarCabin {
     }
 
     Mesh Screen(const CarShape::Dial& dial, int power, const Colour& accent, const Fit& fit) {
+        if (dial.air) return FlightScreen(dial, power, accent, fit);
         Mesh mesh;
         Cabin::Paint(mesh, Cabin::ScreenPlace().Move({0, 0, -0.0008f}), fit, [&](Painter& paint) {
             const Colour back{0.045f, 0.05f, 0.065f, 1.0f};

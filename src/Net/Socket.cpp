@@ -6,7 +6,7 @@ namespace Silly::Net {
     namespace {
         constexpr jint kConnectWait = 10000;
         constexpr jint kReadWait = 250;
-        constexpr jsize kChunk = 4096;
+        constexpr jsize kChunk = 16384;
 
         JavaVM* java = nullptr;
 

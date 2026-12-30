@@ -104,6 +104,41 @@ namespace Silly::CarCabin {
                 room.roof = 0.27f;
                 room.header = 0.36f;
                 break;
+            case Plane:
+                skin.paint = paint(0.9f, 0.88f, 0.82f, 0.5f, 16.0f);
+                skin.dash = paint(0.1f, 0.1f, 0.11f, 0.05f);
+                skin.lower = skin.door = paint(0.52f, 0.42f, 0.3f, 0.08f);
+                skin.seat = paint(0.42f, 0.25f, 0.13f, 0.2f);
+                skin.insert = paint(0.5f, 0.32f, 0.18f, 0.12f);
+                skin.trim = {Canvas::Mix({0.2f, 0.2f, 0.22f, 1.0f}, accent, 0.5f), 0.4f, 14.0f};
+                skin.roof = paint(0.6f, 0.56f, 0.48f, 0.04f);
+                skin.pillar = paint(0.84f, 0.82f, 0.76f, 0.2f);
+                skin.floor = paint(0.2f, 0.18f, 0.16f, 0.03f);
+                room = {-0.5f, 0.58f, -0.26f, 0.25f, 0.42f, 1.03f, -0.178f, -0.72f, -0.66f, 0.3f, 0.7f};
+                stickAt = {-0.3f, -0.56f, 0.34f};
+                break;
+            case Jet:
+                skin.paint = paint(0.46f, 0.49f, 0.53f, 0.3f, 12.0f);
+                skin.dash = paint(0.07f, 0.075f, 0.085f, 0.03f);
+                skin.lower = skin.door = paint(0.2f, 0.22f, 0.245f, 0.1f);
+                skin.seat = paint(0.13f, 0.15f, 0.12f, 0.1f);
+                skin.insert = paint(0.2f, 0.23f, 0.17f, 0.06f);
+                skin.trim = paint(0.3f, 0.32f, 0.35f, 0.3f);
+                skin.floor = paint(0.14f, 0.15f, 0.165f, 0.05f);
+                room = {-0.5f, 0.58f, -0.24f, 0.3f, 0.5f, 1.03f, -0.178f, -0.72f, -0.66f, 0.3f, 0.7f};
+                stickAt = {-0.4f, -0.5f, 0.16f};
+                break;
+            case Copter:
+                skin.paint = {Canvas::Mix({0.1f, 0.1f, 0.12f, 1.0f}, accent, 0.65f), 0.6f, 16.0f};
+                skin.dash = paint(0.1f, 0.105f, 0.115f, 0.06f);
+                skin.lower = skin.door = paint(0.27f, 0.28f, 0.31f, 0.1f);
+                skin.seat = paint(0.12f, 0.12f, 0.13f, 0.12f);
+                skin.insert = {Canvas::Mix({0.14f, 0.14f, 0.15f, 1.0f}, accent, 0.4f), 0.1f, 10.0f};
+                skin.roof = paint(0.33f, 0.34f, 0.37f, 0.05f);
+                skin.pillar = paint(0.12f, 0.12f, 0.13f, 0.15f);
+                room = {-0.56f, 1.24f, -0.44f, 0.36f, 0.34f, 1.0f, -0.4f, -0.72f, -0.66f, 0.36f, 0.72f};
+                stickAt = {-0.33f, -0.6f, 0.06f};
+                break;
             default:
                 break;
         }
@@ -146,6 +181,7 @@ namespace Silly::CarCabin {
             body.Tube({{middle + inward * 0.02f, -0.42f, 0.1f}, {middle + inward * 0.05f, -0.45f, 0.14f}, {middle + inward * 0.05f, -0.45f, 0.26f}, {middle + inward * 0.02f, -0.42f, 0.3f}}, 0.009f, 8, {kRed, 0.1f, 10.0f});
             return;
         }
+        if (kind == Jet) return;
         body.Block({middle + inward * 0.03f, -0.475f, 0.06f}, {0.036f, 0.022f, 0.21f}, 0.018f, skin.door);
         body.Block({middle + inward * 0.03f, -0.462f, 0.04f}, {0.03f, 0.014f, 0.17f}, 0.012f, skin.insert);
         body.Tube(Curve({{middle, -0.44f, 0.3f}, {middle + inward * 0.045f, -0.435f, 0.33f}, {middle + inward * 0.045f, -0.415f, 0.42f}, {middle, -0.4f, 0.46f}}, 4), 0.01f, 8, skin.metal);
@@ -399,6 +435,9 @@ namespace Silly::CarCabin {
             case Truck: return MakeTruck();
             case Bike: return MakeBike();
             case Chopper: return MakeChopper();
+            case Plane: return MakePlane();
+            case Jet: return MakeJet();
+            case Copter: return MakeCopter();
             default: return MakeElectric();
         }
     }
@@ -406,7 +445,7 @@ namespace Silly::CarCabin {
     Inside Build(int kind, const Colour& accent, const Fit& fit) { return Cabin(kind, accent, fit).Finished(); }
 
     std::array<float, 2> Lever(int kind, int gear) {
-        if (kind == Electric || kind == Bike || kind == Chopper) return {0.0f, 0.0f};
+        if (kind >= Electric || kind == Bike || kind == Chopper) return {0.0f, 0.0f};
         if (kind == Race || kind == Rally) return {0.0f, gear < 0 ? 12.0f : 0.0f};
         if (gear == 0) return {0.0f, 0.0f};
         if (gear < 0) return {-14.0f, -11.0f};

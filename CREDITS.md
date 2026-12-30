@@ -13,6 +13,9 @@ These parts belong to others and stay under their own terms:
 
 - **Emote motions** in `assets/emotes.pack` come from the emote projects above. No license was found for them, and some of the material may belong to other companies.
 - **Emote sounds** in the `Emote-Sounds` folder belong to their own makers.
+- **Titanic Concert** is an unofficial fan tribute. It is not affiliated with or endorsed by Another Axiom, Epic Games, or Juice WRLD's estate or labels. The Juice WRLD model and textures are by Epic Games (Fortnite). The gorilla model and textures are from the Gorilla Tag IK Rig by NachoEngine (Another Axiom's Gorilla Tag). The scenery is not in this repository, the menu downloads it when the owner starts the event. The song is not part of the menu.
+- **Online Sounds** shows sounds from [myinstants.com](https://www.myinstants.com). They belong to the people who made them and are not part of this repository.
+- **Dragon Ball** and **Naruto** power names belong to their owners. The menu only uses the names, with its own effects made of game items. It is not affiliated with them.
 - **Mods** are based on work by Rain.lol.
 - **Libraries and the font** in the table below.
 

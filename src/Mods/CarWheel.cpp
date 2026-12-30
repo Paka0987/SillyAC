@@ -31,10 +31,11 @@ namespace Silly::CarWheel {
         }
         if (hold.held || hold.wait <= 0.0f) return;
         const float away = Away(hand);
-        if (std::fabs(hand.out) > kReach || away > rim.radius + kReach || away < rim.radius * kInner) return;
+        if (std::fabs(hand.out - pull * kTravel) > kReach || away > rim.radius + kReach || away < rim.radius * kInner) return;
         hold.held = true;
         hold.wait = 0.0f;
         hold.last = Around(hand);
+        hold.from = hand.out - pull * kTravel;
         pulses[side] = {0.45f, 0.04f};
     }
 
@@ -59,7 +60,20 @@ namespace Silly::CarWheel {
         stopped = stop;
     }
 
+    void Steering::Push(const std::array<Hand, 2>& hands) {
+        float sum = 0.0f;
+        int count = 0;
+        for (int side = 0; side < 2; ++side) {
+            if (!holds[side].held) continue;
+            sum += hands[side].out - holds[side].from;
+            ++count;
+        }
+        if (count > 0) pull = std::clamp(sum / static_cast<float>(count) / kTravel, -1.0f, 1.0f);
+    }
+
     void Steering::Centre(float speed, float seconds) {
+        pull *= std::exp(-9.0f * seconds);
+        if (std::fabs(pull) < 0.005f) pull = 0.0f;
         const float rate = 3.0f + std::min(std::fabs(speed) * 0.3f, 5.0f);
         const float back = angle * (1.0f - std::exp(-rate * seconds));
         angle -= std::clamp(back, -kFastest * seconds, kFastest * seconds);
@@ -76,8 +90,12 @@ namespace Silly::CarWheel {
     void Steering::Step(const std::array<Hand, 2>& hands, const Rim& rim, float speed, float seconds) {
         pulses = {};
         for (int side = 0; side < 2; ++side) Grab(side, hands[side], rim, seconds);
-        if (Held()) Turn(hands, rim);
-        else Centre(speed, seconds);
+        if (Held()) {
+            Turn(hands, rim);
+            Push(hands);
+        } else {
+            Centre(speed, seconds);
+        }
         for (int side = 0; side < 2; ++side) Honk(side, hands[side], rim);
         share = std::clamp(angle / std::max(rim.lock, 1.0f), -1.0f, 1.0f);
     }
@@ -92,6 +110,7 @@ namespace Silly::CarWheel {
         LetGo();
         angle = 0.0f;
         share = 0.0f;
+        pull = 0.0f;
         stopped = false;
     }
 }

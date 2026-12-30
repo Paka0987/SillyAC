@@ -26,6 +26,10 @@ namespace Silly::CarCabin {
         Part stick;
         Part gas;
         Part brake;
+        Canvas::Mesh blades;
+        Canvas::Mesh haze;
+        std::array<float, 3> hub{};
+        bool upright = false;
         bool screen = false;
     };
 

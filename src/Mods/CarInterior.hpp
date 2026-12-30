@@ -13,6 +13,8 @@ namespace Silly::CarInterior {
         float low = 0.32f;
         float gas = 0.0f;
         float brake = 0.0f;
+        float power = 0.0f;
+        float spin = 0.0f;
         bool shifting = false;
         CarShape::Dial dial;
     };

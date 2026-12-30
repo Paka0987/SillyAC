@@ -50,11 +50,14 @@ namespace Silly {
         std::function<void()> onDisable;
         std::vector<std::string> incompatible;
         std::function<bool()> supported;
+        std::function<bool()> shown;
         std::string missing = "Not in this game version";
         std::atomic<bool> available{true};
         std::atomic<bool> enabled{false};
         std::atomic<bool> favourite{false};
         bool remembered = true;
+
+        bool Shown() const { return !shown || shown(); }
     };
 
     struct PlayerEntry {
@@ -249,6 +252,8 @@ namespace Silly {
         extern Setting& headTrick;
         extern Setting& blockKills;
         extern Setting& voiceKind;
+        extern Setting& cleanMicNoise;
+        extern Setting& cleanMicLevel;
         extern Setting& allowPushes;
         extern Setting& wingItem;
         extern Setting& wingColour;
@@ -307,6 +312,13 @@ namespace Silly {
         extern Setting& swapAuto;
         extern Setting& planetRocks;
         extern Setting& susanooColor;
+        extern Setting& saiyanForm;
+        extern Setting& saiyanPower;
+        extern Setting& kiColor;
+        extern Setting& beamLong;
+        extern Setting& warpFar;
+        extern Setting& kiRange;
+        extern Setting& kiPower;
         extern Setting& strikeAmmo;
         extern Setting& strikePattern;
         extern Setting& strikeCount;
@@ -317,6 +329,9 @@ namespace Silly {
         extern Setting& missileRange;
         extern Setting& carEngine;
         extern Setting& carSpeed;
+        extern Setting& airSpeed;
+        extern Setting& airTurning;
+        extern Setting& airPush;
         extern Setting& carSeconds;
         extern Setting& carSteering;
         extern Setting& carGrip;
@@ -361,6 +376,7 @@ namespace Silly {
         extern Setting& emoteHeight;
         extern Setting& showMenuUser;
         extern Setting& menuOnline;
+        extern Setting& watchEvents;
         extern Setting& showMyCrown;
         extern Setting& botVoice;
         extern Setting& botHearMe;

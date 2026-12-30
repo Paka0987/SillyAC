@@ -53,6 +53,7 @@ namespace Silly::Scene {
     Pose RigPose();
     Pose RigHead();
     Pose RigHand(bool left);
+    bool Linear();
     void Vibrate(bool left, float strength, float seconds);
     void Disconnect();
 

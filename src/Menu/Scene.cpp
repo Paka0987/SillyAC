@@ -47,14 +47,6 @@ namespace Silly::Scene {
             return array;
         }
 
-        bool Linear() {
-            static const bool linear = [] {
-                const auto get = reinterpret_cast<int (*)()>(BNM::GetExternMethod("UnityEngine.QualitySettings::get_activeColorSpace"));
-                return !get || get() == 1;
-            }();
-            return linear;
-        }
-
         Color Vertex(float r, float g, float b, float a) {
             return Linear() ? Color(Pack::ToLinear(r), Pack::ToLinear(g), Pack::ToLinear(b), a) : Color(r, g, b, a);
         }
@@ -328,6 +320,14 @@ namespace Silly::Scene {
     Pose RigHand(bool left) {
         ::Transform* tracked = TrackedHand(left);
         return Read(tracked ? BodyRoot() : ViewRoot()).Local(Read(tracked ? tracked : HandTransform(left)));
+    }
+
+    bool Linear() {
+        static const bool linear = [] {
+            const auto get = reinterpret_cast<int (*)()>(BNM::GetExternMethod("UnityEngine.QualitySettings::get_activeColorSpace"));
+            return !get || get() == 1;
+        }();
+        return linear;
     }
 
     void Vibrate(bool left, float strength, float seconds) {

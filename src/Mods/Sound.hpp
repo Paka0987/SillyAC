@@ -20,6 +20,7 @@ namespace Silly::SoundBoard {
     bool Started(const std::string& name);
     void Toggle(const std::string& name);
     void Play(const std::string& name, double dance);
+    void PlayAt(const std::string& name, double start);
     void Wake();
     bool Awake();
     std::vector<float> Read(const std::filesystem::path& file, double seconds);

@@ -16,7 +16,7 @@ namespace Silly::CarCabin {
     using Canvas::Mesh;
     using Canvas::Painter;
 
-    enum Kind { Tuner, Sport, Muscle, Super, Race, Rally, Truck, Bike, Chopper, Electric };
+    enum Kind { Tuner, Sport, Muscle, Super, Race, Rally, Truck, Bike, Chopper, Electric, Plane, Jet, Copter };
 
     using Profile = std::vector<std::array<float, 2>>;
 
@@ -72,6 +72,14 @@ namespace Silly::CarCabin {
         float mate = 0.7f;
     };
 
+    struct Foil {
+        float out = 0.0f;
+        float up = 0.0f;
+        float front = 0.0f;
+        float back = 0.0f;
+        float thick = 0.0f;
+    };
+
     class Cabin {
     public:
         Cabin(int kind, const Colour& accent, const Fit& fit) : kind(kind), accent(accent), fit(fit) {
@@ -97,12 +105,17 @@ namespace Silly::CarCabin {
             stick.Pour(inside.stick.mesh, true);
             gas.Pour(inside.gas.mesh, true);
             brake.Pour(inside.brake.mesh, true);
+            rotor.Pour(inside.blades, true);
+            inside.haze = haze;
+            const Vec hub = Bend(rotorAt, fit);
+            inside.hub = {hub.x, hub.y, hub.z};
+            inside.upright = turnsUpright;
             for (const auto& [part, from] : {std::pair{&inside.stick, stickAt}, std::pair{&inside.gas, gasAt}, std::pair{&inside.brake, brakeAt}}) {
                 const Vec at = Bend(from, fit);
                 part->at = {at.x, at.y, at.z};
                 for (std::size_t i = 0; i < part->mesh.positions.size(); ++i) part->mesh.positions[i] -= part->at[i % 3];
             }
-            inside.screen = kind == Electric;
+            inside.screen = kind >= Electric;
             return inside;
         }
 
@@ -266,6 +279,12 @@ namespace Silly::CarCabin {
         void SideMirrors();
         void Guard();
 
+        void Pane(int rows, int columns, const Colour& tint, float shine, const std::function<Vec(float, float)>& at);
+        void Wing(float side, const Foil& root, const Foil& tip, const Finish& finish, const Finish& end);
+        void Spinner(int blades, float radius, float wide, bool upright);
+        void Bezel(const Vec& foot, float thick);
+        void Switches(const Frame& panel, float wide, float high, int rows, int columns);
+
         void MakeTuner();
         void MakeSport();
         void MakeMuscle();
@@ -276,6 +295,9 @@ namespace Silly::CarCabin {
         void MakeElectric();
         void MakeBike();
         void MakeChopper();
+        void MakePlane();
+        void MakeJet();
+        void MakeCopter();
 
         const int kind;
         const Colour accent;
@@ -288,10 +310,16 @@ namespace Silly::CarCabin {
         Clay gas;
         Clay brake;
         Clay guard;
+        Clay rotor;
         Mesh marks;
         Mesh glass;
+        Mesh haze;
+        bool turnsUpright = false;
+        Vec rotorAt;
         Vec stickAt{0.35f, -0.62f, 0.3f};
         Vec gasAt{0.15f, -0.8f, 0.84f};
         Vec brakeAt{0.02f, -0.8f, 0.82f};
     };
+
+    Mesh FlightScreen(const CarShape::Dial& dial, int power, const Colour& accent, const Fit& fit);
 }

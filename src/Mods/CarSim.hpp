@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EngineSound.hpp"
+#include "Flight.hpp"
 
 #include <cstdint>
 
@@ -12,6 +13,8 @@ namespace Silly::CarSim {
         float gas = 0.0f;
         float brake = 0.0f;
         float wheel = 0.0f;
+        float pull = 0.0f;
+        float gap = 0.0f;
         bool grounded = true;
         bool horn = false;
         bool neutral = false;
@@ -26,6 +29,7 @@ namespace Silly::CarSim {
         float redline = 0.0f;
         int speeds = 0;
         int kind = 0;
+        Flight::Limits air;
         Starting starting = Starting::Full;
         EngineSound::Tune tune;
         EngineSound::Files files;
@@ -51,6 +55,9 @@ namespace Silly::CarSim {
         float Slip() const { return slip; }
         int Gear() const { return gear; }
         bool Shifting() const { return shiftLeft > 0.0f; }
+        float Shake() const { return craft == Flight::Craft::None ? slip : wings.Stall() * (wings.Flying() ? 1.0f : 0.0f); }
+        Flight::Craft Craft() const { return craft; }
+        const Flight::Wings& Wings() const { return wings; }
         const EngineSound::State& Sound() const { return sound; }
 
     private:
@@ -61,8 +68,11 @@ namespace Silly::CarSim {
         void Drive(const Pedals& pedals, const Setup& setup, const EngineSound::Kind& kind, float seconds);
         void Rev(const Pedals& pedals, const EngineSound::Kind& kind, float seconds);
         void Steer(const Pedals& pedals, const Setup& setup, float seconds);
+        void Fly(const Pedals& pedals, const Setup& setup, float seconds);
 
         EngineSound::State sound;
+        Flight::Wings wings;
+        Flight::Craft craft = Flight::Craft::None;
         Stage stage = Stage::Off;
         std::uint32_t dice;
         bool settled = false;

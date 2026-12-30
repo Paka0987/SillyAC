@@ -77,6 +77,15 @@ namespace Silly::CarRoad {
         return path;
     }
 
+    Spot Road::Fly(const Spot& wanted) {
+        slope = rest = fall = 0.0f;
+        air = 1.0f;
+        touching = false;
+        asked = wanted;
+        known = true;
+        return wanted;
+    }
+
     Spot Road::Drive(const Body& body, float speed, float slip, const Look& look, float seconds) {
         Hit floor;
         const float stick = body.bottom + body.seat + kStick * body.size;

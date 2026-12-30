@@ -8,6 +8,7 @@
 #include "Core.hpp"
 #include "Emotes.hpp"
 #include "EngineVoice.hpp"
+#include "Flight.hpp"
 #include "Game.hpp"
 #include "HandMenu.hpp"
 #include "MenuState.hpp"
@@ -38,12 +39,15 @@ namespace Silly::CarMode {
         constexpr const char* kTitle = "Car Mode";
         constexpr float kMiles = 2.23694f;
         constexpr float kKilometres = 3.6f;
+        constexpr float kFeet = 3.28084f;
         constexpr float kDegrees = 57.29578f;
         constexpr float kRadius = 0.17f;
         constexpr float kTilt = 25.0f;
         constexpr float kWalkedAway = 0.9f;
         constexpr float kStoodUp = 0.5f;
         constexpr float kScrape = 6.0f;
+        constexpr float kYokeLock = 80.0f;
+        constexpr float kDeepest = 400.0f;
         constexpr float kOthers[] = {0.0f, 0.35f, 0.65f, 1.2f};
         constexpr double kLongestStop = 15.0;
         constexpr double kLongestFile = 60.0;
@@ -52,6 +56,7 @@ namespace Silly::CarMode {
             Canvas::Colour accent{};
             float redline = 0.0f;
             bool gauge = true;
+            bool yoke = false;
 
             bool operator==(const Look& other) const = default;
         };
@@ -97,6 +102,8 @@ namespace Silly::CarMode {
         double startedAt = 0.0;
         double measuredAt = 0.0;
         float eyeHeight = 1.0f;
+        float gap = 0.0f;
+        Flight::Craft told = Flight::Craft::None;
         double stoppedAt = 0.0;
         bool sounding = false;
         bool greeted = false;
@@ -131,12 +138,15 @@ namespace Silly::CarMode {
         }
 
         void ReadSettings() {
-            const int own = static_cast<int>(EngineSound::Kinds().size());
+            constexpr int own = EngineSound::kCars;
             const int wanted = Options::carEngine.Int();
-            if (wanted != picked && wanted >= own) LoadSounds(true);
+            if (wanted != picked && wanted == own) LoadSounds(true);
             picked = wanted;
-            if (wanted < own) setup.kind = wanted;
-            setup.files = wanted < own ? EngineSound::Files{} : files;
+            if (wanted != own) setup.kind = wanted < own ? wanted : wanted - 1;
+            else if (setup.kind >= own) setup.kind = 0;
+            setup.files = wanted != own ? EngineSound::Files{} : files;
+            setup.air.speed = Options::airSpeed.Float() / kMiles;
+            setup.air.turning = Options::airTurning.Float();
             setup.files.driveRpm = Options::engineFileRpm.Float();
             setup.topSpeed = Options::carSpeed.Float() / kMiles;
             setup.seconds = Options::carSeconds.Float();
@@ -174,7 +184,9 @@ namespace Silly::CarMode {
             return {seat.head + Scene::Turn(heading, offset), heading * Scene::Euler(kTilt, 0.0f, 0.0f), 1.0f};
         }
 
-        CarWheel::Rim Rim() { return {kRadius * Options::carWheelSize.Float(), Options::carLock.Float()}; }
+        bool Winged() { return EngineSound::Kinds()[static_cast<std::size_t>(setup.kind)].craft != Flight::Craft::None; }
+
+        CarWheel::Rim Rim() { return {kRadius * Options::carWheelSize.Float(), Winged() ? kYokeLock : Options::carLock.Float()}; }
 
         void Steer(float seconds) {
             const Pose head = Scene::RigHead();
@@ -197,6 +209,8 @@ namespace Silly::CarMode {
             pedals.gas = pointing ? 0.0f : press(input.rawRightTrigger);
             pedals.brake = pointing ? 0.0f : press(input.rawLeftTrigger);
             pedals.wheel = steering.Share();
+            const bool turned = Options::airPush.On() && car.Craft() != Flight::Craft::Helicopter;
+            pedals.pull = turned ? -steering.Pull() : steering.Pull();
             pedals.horn = steering.Horn();
             pedals.neutral = pointing || HandMenu::IsOpen();
         }
@@ -220,7 +234,7 @@ namespace Silly::CarMode {
             const float strong = 2.0f * Options::carBuzz.Float();
             const EngineSound::State& sound = car.Sound();
             const float engine = sound.starter > 0.0f ? 0.12f : 0.02f + 0.1f * sound.load * car.Rpm() / std::max(car.Redline(), 1.0f);
-            const float rumble = car.At() == CarSim::Stage::Off || car.At() == CarSim::Stage::Key ? 0.0f : engine + 0.3f * car.Slip();
+            const float rumble = car.At() == CarSim::Stage::Off || car.At() == CarSim::Stage::Key ? 0.0f : engine + 0.3f * car.Shake();
             for (int side = 0; side < 2; ++side) {
                 double& wait = calm[static_cast<std::size_t>(side)];
                 const CarWheel::Pulse& pulse = steering.Feel(side);
@@ -236,7 +250,16 @@ namespace Silly::CarMode {
 
         CarShape::Dial Reading() {
             const bool miles = Options::carUnit.Int() == 0;
-            return {static_cast<int>(std::lround(std::fabs(car.Speed()) * (miles ? kMiles : kKilometres))), car.Gear(), miles};
+            CarShape::Dial dial{static_cast<int>(std::lround(std::fabs(car.Speed()) * (miles ? kMiles : kKilometres))), car.Gear(), miles};
+            if (car.Craft() == Flight::Craft::None) return dial;
+            const Flight::Wings& wings = car.Wings();
+            const Vector3 way = Scene::Turn(Scene::RigPose().rotation * Scene::Euler(0.0f, seat.yaw, 0.0f), {0, 0, 1});
+            dial.air = true;
+            dial.height = wings.Flying() ? static_cast<int>(std::lround(std::clamp(gap, 0.0f, kDeepest) * (miles ? kFeet : 1.0f))) : 0;
+            dial.pitch = static_cast<int>(std::lround(wings.Pitch()));
+            dial.bank = static_cast<int>(std::lround(wings.Bank()));
+            dial.heading = (static_cast<int>(std::lround(std::atan2(way.x, way.z) * kDegrees)) + 360) % 360;
+            return dial;
         }
 
         void ShowWheel(double now) {
@@ -244,32 +267,33 @@ namespace Silly::CarMode {
                 display.reset();
                 display = std::make_unique<Display>();
                 display->holder.AttachView();
-                display->ring.Draw(CarShape::Ring());
                 display->needle.Draw(CarShape::Needle());
             }
             const Pose wheel = WheelPlace();
             display->holder.SetScale(Rim().radius);
             display->holder.SetLocal(wheel.position, wheel.rotation);
-            const Look look{Palette::Current().accent, car.Redline(), Options::carGauge.On()};
+            const Look look{Palette::Current().accent, car.Redline(), Options::carGauge.On(), Winged()};
             if (look != display->look && now - display->painted > 0.3) {
                 display->look = look;
                 display->painted = now;
                 display->dialled = -10.0;
                 display->base.Draw(CarShape::Base(look.accent, look.redline, look.gauge));
-                display->spokes.Draw(CarShape::Spokes(look.accent));
-                display->trim.Draw(CarShape::Trim(look.accent));
+                display->ring.Draw(CarShape::Ring(look.yoke));
+                display->spokes.Draw(CarShape::Spokes(look.accent, look.yoke));
+                display->trim.Draw(CarShape::Trim(look.accent, look.yoke));
                 display->needle.SetActive(look.gauge);
                 display->readout.SetActive(look.gauge);
             }
-            const CarShape::Dial dial = Reading();
+            CarShape::Dial dial = Reading();
+            dial.pitch = dial.bank = dial.heading = 0;
             if (display->look.gauge && (display->dialled < 0.0 || (dial != display->dial && now - display->dialled > 0.07))) {
                 display->dial = dial;
                 display->dialled = now;
                 display->readout.Draw(CarShape::Readout(dial, display->look.accent));
             }
             const Quaternion turn = Scene::Euler(0.0f, 0.0f, -steering.Angle());
-            display->spokes.SetLocal({0, 0, 0}, turn, {1, 1, 1});
-            display->trim.SetLocal({0, 0, 0}, turn, {1, 1, 1});
+            const Vector3 slid(0.0f, 0.0f, Winged() ? -steering.Pull() * CarWheel::kTravel / Rim().radius : 0.0f);
+            for (Scene::Surface* part : {&display->ring, &display->spokes, &display->trim}) part->SetLocal(slid, turn, {1, 1, 1});
             display->needle.SetLocal({0.0f, CarShape::kDialUp, CarShape::kDialBack - 0.01f}, Scene::Euler(0.0f, 0.0f, CarShape::NeedleTurn(car.Rpm(), car.Redline())), {1, 1, 1});
         }
 
@@ -310,6 +334,8 @@ namespace Silly::CarMode {
             state.gas = pedals.gas;
             state.brake = pedals.brake;
             state.shifting = car.Shifting();
+            state.power = std::clamp(car.Wings().Power(), 0.0f, 1.0f);
+            state.spin = car.Rpm() / std::max(car.Redline(), 1.0f);
             state.dial = Reading();
             CarInterior::Show(state, now, frame);
         }
@@ -340,6 +366,26 @@ namespace Silly::CarMode {
             }
         }
 
+        float Below(const CarRoad::Body& body) {
+            CarRoad::Hit floor;
+            const bool found = Probe(body.position, {0.0f, -1.0f, 0.0f}, kDeepest, floor);
+            return found ? std::max((floor.distance - body.bottom - body.seat) / body.size, 0.0f) : kDeepest;
+        }
+
+        CarRoad::Spot Wind(const CarRoad::Body& body) {
+            const Flight::Wings& wings = car.Wings();
+            CarRoad::Spot wanted = body.ahead * wings.Ahead();
+            wanted.y = wings.Climb();
+            return road.Fly(wanted);
+        }
+
+        void Explain() {
+            const Flight::Craft craft = car.Craft();
+            if (craft == std::exchange(told, craft) || craft == Flight::Craft::None) return;
+            const bool copter = craft == Flight::Craft::Helicopter;
+            Runtime::Notify(kTitle, copter ? "Right trigger goes up, left goes down, push the wheel to fly forward" : "Right trigger adds power, left takes it away, pull the wheel to climb");
+        }
+
         void Drive(bool newFrame) {
             const double now = Runtime::Now();
             const float delta = DeltaTime();
@@ -362,6 +408,8 @@ namespace Silly::CarMode {
                 Touch(Measure(Scene::RigPose()), delta, now);
             }
             feet.grounded = away || road.Grounded();
+            if (!away && car.Craft() != Flight::Craft::None) gap = Below(Measure(Scene::RigPose()));
+            feet.gap = away ? 0.0f : gap;
             car.Step(feet, setup, delta);
             if (!away) {
                 if (newFrame) {
@@ -369,10 +417,13 @@ namespace Silly::CarMode {
                     if (!Options::carTurnView.On()) seat.yaw += turn;
                     else if (std::fabs(turn) > 0.001f) player->Turn(turn);
                 }
-                const CarRoad::Spot next = road.Drive(Measure(Scene::RigPose()), car.Speed(), car.Slip(), Probe, delta);
-                SetVelocity({next.x, next.y, next.z});
+                const CarRoad::Body body = Measure(Scene::RigPose());
+                const bool flying = car.Wings().Flying();
+                const CarRoad::Spot next = flying ? Wind(body) : road.Drive(body, car.Speed(), car.Slip(), Probe, delta);
+                SetVelocity({next.x, flying ? next.y - player->Gravity().y * delta : next.y, next.z});
             }
             if (!newFrame) return;
+            Explain();
             Buzz(now);
             ShowInterior(now);
             ShowWheel(now);
@@ -408,11 +459,13 @@ namespace Silly::CarMode {
             nextWake = 0.0;
             seat = {};
             pedals = {};
+            gap = 0.0f;
+            told = Flight::Craft::None;
             road.Forget();
             steering.Reset();
             ReadSettings();
             car.Start(setup);
-            if (!std::exchange(greeted, true)) Runtime::Notify(kTitle, "Grip the wheel to steer, right trigger is gas, left trigger is brake");
+            if (car.Craft() == Flight::Craft::None && !std::exchange(greeted, true)) Runtime::Notify(kTitle, "Grip the wheel to steer, right trigger is gas, left trigger is brake");
         }
 
         void End() {
