@@ -186,7 +186,6 @@ namespace Silly::Category {
             {"Rock Printer", ""},
             {"Silly Bot", ""},
             {"Online", ""},
-            {"Owner Control", ""},
             {"Experimental", ""},
             {"Water Ball", "Experimental"},
     };

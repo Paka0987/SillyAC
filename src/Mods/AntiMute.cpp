@@ -94,18 +94,23 @@ namespace Silly::AntiMute {
             flag.nextApply = 0.0;
         }
 
+        bool HasOn(const char* ns, const char* name, const char* method) {
+            BNM::Class owner(ns, name);
+            return owner.IsValid() && owner.GetMethod(method, 0).IsValid();
+        }
+
         bool MuteSupported() {
-            return HasMethod("App", "get_state", 0)
-                   && HasMethod("AppState", "get_user", 0)
-                   && HasMethod("UserState", "get_inventory", 0)
-                   && HasMethod("UserInventoryState", "get_isMicMuted", 0);
+            return HasOn("AnimalCompany", "App", "get_state")
+                   && HasOn("AnimalCompany", "AppState", "get_user")
+                   && HasOn("AnimalCompany", "UserState", "get_inventory")
+                   && HasOn("AnimalCompany", "UserInventoryState", "get_isMicMuted");
         }
 
         bool SanctionSupported() {
-            return HasMethod("App", "get_state", 0)
-                   && HasMethod("AppState", "get_user", 0)
-                   && HasMethod("UserState", "get_sanctions", 0)
-                   && HasMethod("UserSanctionsState", "get_isMuteActive", 0);
+            return HasOn("AnimalCompany", "App", "get_state")
+                   && HasOn("AnimalCompany", "AppState", "get_user")
+                   && HasOn("AnimalCompany", "UserState", "get_sanctions")
+                   && HasOn("AnimalCompany", "UserSanctionsState", "get_isMuteActive");
         }
 
         void ApplyMute() {

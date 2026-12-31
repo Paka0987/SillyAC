@@ -93,10 +93,10 @@ namespace Silly::OwnerControl {
         BuildModList();
         std::vector<std::string> empty = {"(none)"};
         target = &Registry::AddSetting(std::make_unique<Setting>(
-                "owner_target", "Target Menu User (slot)", "Owner Control", SettingKind::Integer,
+                "owner_target", "Owner: Target Menu User Slot", "Online", SettingKind::Integer,
                 0.0f, 0.0f, 63.0f, 1.0f, std::move(empty)));
         pick = &Registry::AddSetting(std::make_unique<Setting>(
-                "owner_mod", "Mod", "Owner Control", SettingKind::Choice,
+                "owner_mod", "Owner: Mod", "Online", SettingKind::Choice,
                 0.0f, 0.0f, static_cast<float>(std::max<std::size_t>(modNames.size(), 1) - 1), 1.0f, modNames));
         Mod& showMod = Registry::AddButton(Category::kOnline, "Owner Pick Target", "Shows the name of the menu user in the picked slot", ShowTarget);
         Mod& onMod = Registry::AddButton(Category::kOnline, "Owner Turn Mod On", "Turns the picked mod on for the picked menu user", SendOn);

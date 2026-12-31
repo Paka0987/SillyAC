@@ -15,6 +15,10 @@ namespace Silly::JoinRandom {
         bool synced = false;
 
         void Press() {
+            if (!Online::Connected()) {
+                Runtime::Notify("Join Menu User", "Not online yet, try again in a moment");
+                return;
+            }
             Online::JoinRandom([](bool worked, const std::string& nameOrProblem, const std::string& code) {
                 if (!worked || code.empty()) {
                     Runtime::Notify("Join Menu User", nameOrProblem.empty() ? "No one joinable" : nameOrProblem);
@@ -24,14 +28,12 @@ namespace Silly::JoinRandom {
                 Room::Join(code);
             });
         }
-
-        bool Supported() { return Online::Connected(); }
     }
 
     void Register() {
         Registry::AddButton(Category::kOnline, "Join Random Menu User",
                 "Joins a random room of someone who uses this menu and left Joinable on",
-                Press).supported = Supported;
+                Press);
     }
 
     void Tick() {
