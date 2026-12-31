@@ -79,6 +79,8 @@ namespace Silly::OwnerControl {
         void GrantTester() { Grant(1, "Beta Tester"); }
         void GrantHost() { Grant(2, "Event Host"); }
         void GrantAdmin() { Grant(3, "Admin"); }
+        void GrantVIP() { Grant(5, "VIP"); }
+        void GrantCoolPerson() { Grant(6, "Cool Person"); }
 
         void Apply(const std::string& by, const std::string& payload) {
             const std::string prefix = "set:";
@@ -122,13 +124,17 @@ namespace Silly::OwnerControl {
         Mod& grantTester = Registry::AddButton(Category::kOnline, "Owner Grant Beta Tester", "Promotes the picked menu user to beta tester", GrantTester);
         Mod& grantHost = Registry::AddButton(Category::kOnline, "Owner Grant Event Host", "Promotes the picked menu user to event host", GrantHost);
         Mod& grantAdmin = Registry::AddButton(Category::kOnline, "Owner Grant Admin", "Promotes the picked menu user to admin", GrantAdmin);
-        Mod& grantPlayer = Registry::AddButton(Category::kOnline, "Owner Remove Role", "Takes any staff role back from the picked menu user", GrantPlayer);
+        Mod& grantVIP = Registry::AddButton(Category::kOnline, "Owner Grant VIP", "Gives the picked menu user the VIP label", GrantVIP);
+        Mod& grantCool = Registry::AddButton(Category::kOnline, "Owner Grant Cool Person", "Gives the picked menu user the Cool Person label", GrantCoolPerson);
+        Mod& grantPlayer = Registry::AddButton(Category::kOnline, "Owner Remove Role", "Takes any role back from the picked menu user", GrantPlayer);
         showMod.shown = IsOwner;
         onMod.shown = IsOwner;
         offMod.shown = IsOwner;
         grantTester.shown = IsOwner;
         grantHost.shown = IsOwner;
         grantAdmin.shown = IsOwner;
+        grantVIP.shown = IsOwner;
+        grantCool.shown = IsOwner;
         grantPlayer.shown = IsOwner;
     }
 }

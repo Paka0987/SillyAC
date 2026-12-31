@@ -174,10 +174,6 @@ namespace Silly::Prefabs {
         static BNM::Method<Il2CppObject*> getInstance = type.GetMethod("get_instance", 0);
         static BNM::Method<Il2CppObject*> getByName = type.GetMethod("GetByName", 1);
         static BNM::Method<Il2CppObject*> spawn = Find("PrefabGenerator").GetMethod("SpawnNetworkObject", 3);
-        if (std::find(Data::mobs.begin(), Data::mobs.end(), name) != Data::mobs.end()) {
-            Runtime::Notify("Blocked", "Monsters crash the game as prefabs, use Spawn Monster");
-            return nullptr;
-        }
         Il2CppObject* sheet = getInstance();
         Il2CppObject* prefab = sheet ? getByName[sheet](BNM::CreateMonoString(name)) : nullptr;
         if (!prefab) {

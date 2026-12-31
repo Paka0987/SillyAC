@@ -36,8 +36,6 @@ namespace Silly::Category {
     inline constexpr const char* kPrefabs = "Prefabs";
     inline constexpr const char* kPrefabList = "Prefab List";
 
-    inline constexpr const char* kMonsters = "Mob Access";
-    inline constexpr const char* kMonsterList = "Monster List";
 
     inline constexpr const char* kWeapons = "Weapons";
     inline constexpr const char* kHeldWeapons = "Held Weapons";
@@ -53,6 +51,8 @@ namespace Silly::Category {
     inline constexpr const char* kRock = "Rock Printer";
 
     inline constexpr const char* kBurgerBot = "Silly Bot";
+
+    inline constexpr const char* kWhitelist = "Whitelist";
 
     inline constexpr const char* kPlugins = "Plugins";
 
@@ -89,8 +89,6 @@ namespace Silly::Category {
             {kGoop, kItems},
             {kPrefabs, kItems},
             {kPrefabList, kPrefabs},
-            {kMonsters, kTop},
-            {kMonsterList, kMonsters},
             {kWeapons, kTop},
             {kHeldWeapons, kWeapons},
             {kPowers, kWeapons},
@@ -104,6 +102,7 @@ namespace Silly::Category {
             {kRock, kFun},
             {kRoom, kTop},
             {kBurgerBot, kTop},
+            {kWhitelist, kTop},
             {kOnline, kTop},
             {kPlugins, kTop},
             {kExperimental, kTop},
@@ -119,9 +118,9 @@ namespace Silly::Category {
             "Show Waypoints", "Menu User Markers",
             "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room", "Titanic Concert",
             "RPC Blocker", "Size Changer", "Voice Changer", "Clean Mic", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
-            "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick", "No Monster Grab",
+            "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
-            "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Monster Names", "Monster Boxes", "Monster Tracers", "Breadcrumb Trail",
+            "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Breadcrumb Trail",
             "Item Lock", "Grab Anywhere", "Recall Item", "Bring My Items", "Item Finder",
             "Spawn Item", "Item Gun", "Item Launcher", "Picked Item Batch", "Item Rain",
             "Random Item", "Random Item Gun", "Random Item Launcher", "Random Item Batch",
@@ -134,9 +133,7 @@ namespace Silly::Category {
             "Builder Mode", "Undo Block", "Clear Build", "Save Build", "Load Build",
             "Spawn Goop Build",
             "Spawn Prefab", "Prefab Gun", "Prefab Delete Gun", "Delete Last Prefab", "Delete All Prefabs", "Unblock Crashed Spawns",
-            "Start Mob Access Unlock", "Cancel Mob Access Unlock", "Relock Mob Access",
-            "Spawn Monster", "Monster Gun", "Delete My Monster", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
-            "Projectile Gun", "Spawn Projectiles", "Endless Revolver", "Endless Flare Gun", "Arena Guns", "Get Arena Guns",
+"Projectile Gun", "Spawn Projectiles", "Endless Revolver", "Endless Flare Gun", "Arena Guns", "Get Arena Guns",
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
             "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain",
             "Rasengan", "Rasenshuriken", "Chidori", "Fireball Jutsu", "Water Dragon", "Shadow Clones", "Substitution", "Almighty Push", "Susanoo", "Planetary Devastation",
@@ -147,7 +144,8 @@ namespace Silly::Category {
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
             "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User",
-            "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Remove Role",
+            "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Grant VIP", "Owner Grant Cool Person", "Owner Remove Role",
+            "Whitelist Pick Target", "Whitelist Spawn Picked Item At Hand", "Whitelist Spawn Picked Prefab At Hand",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
     };
 
@@ -173,8 +171,7 @@ namespace Silly::Category {
             {"Flood", "Abilities"},
             {"Red And Blue", "Abilities"},
             {"Black Hole", "Abilities"},
-            {"Mob Access", ""},
-            {"Gun", ""},
+{"Gun", ""},
             {"Weapons", ""},
             {"Power", ""},
             {"Air Strike", "Power"},
@@ -187,6 +184,7 @@ namespace Silly::Category {
             {"Music", ""},
             {"Rock Printer", ""},
             {"Silly Bot", ""},
+            {"Whitelist", ""},
             {"Online", ""},
             {"Experimental", ""},
             {"Water Ball", "Experimental"},
@@ -209,8 +207,7 @@ namespace Silly::Category {
             {kLoot, "Item"},
             {kBuilder, "Builder"},
             {kPrefabs, "Spawning"},
-            {kMonsters, "Mob Access"},
-            {kWeapons, "Weapons"},
+{kWeapons, "Weapons"},
             {kPowers, "Power"},
             {kJutsus, "Jutsus"},
             {kDragonBall, "Dragon Ball"},
@@ -219,6 +216,7 @@ namespace Silly::Category {
             {kMusic, "Music"},
             {kRock, "Rock Printer"},
             {kOnline, "Online"},
+            {kWhitelist, "Whitelist"},
             {kExperimental, "Experimental"},
     };
 }

@@ -224,15 +224,11 @@ namespace Silly {
         Setting& lootNameRange = Integer("Visual", "loot_name_range", "Loot Names Range (m)", 15, 5, 60, 5);
         Setting& radarRange = Integer("Visual", "radar_range", "Radar Range (m)", 30, 10, 100, 5);
 
-        Setting& alarmRange = Integer("Mob Access", "alarm_range", "Alarm Range (m)", 20, 5, 60, 5);
-        Setting& shieldRange = Integer("Mob Access", "shield_range", "Shield Range (m)", 5, 2, 20);
-
         Setting& lootRange = Integer("Item", "loot_range", "Nearby Loot Range (m)", 10, 3, 40);
 
         Setting& quickButton = Choice("Menu", "quick_button", "Quick Wheel Button", 0, {"Left Stick Click", "Right Stick Click", "Left X", "Right A"});
 
         Setting& item = Choice("Item", "item", "Item", 0, Data::items);
-        Setting& mob = Choice("Item", "mob", "Monster", 11, Data::mobs);
         Setting& prefab = Choice("Item", "prefab", "Prefab", 0, Data::prefabs);
         Setting& vfx = Choice("Item", "vfx", "Effect", 1, VfxNames());
         Setting& itemHue = Integer("Item", "item_hue", "Item Hue", 128, 0, 255, 5);
@@ -413,7 +409,6 @@ namespace Silly {
         Setting& botVoice = Toggle("Silly Bot", "bot_voice", "Bot Answers Out Loud", true);
         Setting& botHearMe = Toggle("Silly Bot", "bot_hear_me", "Bot Listens To You Too", true);
         Setting& botTeleport = Toggle("Silly Bot", "bot_teleport", "Bot Can Teleport You", true);
-        Setting& botMonsters = Toggle("Silly Bot", "bot_monsters", "Bot Can Spawn Monsters", false);
         Setting& botBeef = Toggle("Silly Bot", "bot_beef", "Bot Hates Blue Star", true);
         Setting& botMost = Integer("Silly Bot", "bot_most", "Most Items For Others", 5, 1, 250);
         Setting& botWait = Integer("Silly Bot", "bot_wait", "Seconds Between Requests", 3, 0, 30);

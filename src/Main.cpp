@@ -31,7 +31,6 @@
 #include "ItemMods.hpp"
 #include "Jutsus.hpp"
 #include "MonsterGrab.hpp"
-#include "Monsters.hpp"
 #include "Music.hpp"
 #include "NameList.hpp"
 #include "Plugins.hpp"
@@ -174,7 +173,6 @@ namespace {
         ItemMods::Tick();
         ItemLock::Tick();
         Giveaway::Tick();
-        Monsters::Tick();
         SpawnGuard::Tick();
         Domain::Tick();
         Wings::Tick();

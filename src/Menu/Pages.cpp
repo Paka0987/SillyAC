@@ -6,8 +6,8 @@
 #include "Goop.hpp"
 #include "GoopStore.hpp"
 #include "Kits.hpp"
-#include "MobAccess.hpp"
 #include "Mods.hpp"
+#include "Whitelist.hpp"
 #include "Music.hpp"
 #include "NameList.hpp"
 #include "Online.hpp"
@@ -136,6 +136,28 @@ namespace Silly::Pages {
             return role == Online::kOwner ? " [Owner]" : role == Online::kAdmin ? " [Admin]" : " [Menu]";
         }
 
+        std::vector<Row> WhitelistRows() {
+            std::vector<Row> rows;
+            const std::string current = Whitelist::Target();
+            rows.push_back(ActionRow(current.empty() ? "No target picked" : "Target: " + current,
+                                     "Pick a player below to make them the target", {}));
+            for (const PlayerEntry& entry : Runtime::Players()) {
+                char distance[24];
+                std::snprintf(distance, sizeof distance, " (%.0f m)", entry.distance);
+                Row row = ActionRow(entry.name + distance, "Pick this player as the whitelist target",
+                                    [name = entry.name] { Runtime::Post([name] { Whitelist::SetTarget(name); }); });
+                row.fixed = false;
+                row.active = entry.name == current;
+                rows.push_back(std::move(row));
+            }
+            if (!current.empty()) {
+                rows.push_back(ActionRow("Clear Target", "Forget the picked whitelist target",
+                                        [] { Runtime::Post([] { Whitelist::SetTarget(""); }); }));
+            }
+            Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kWhitelist; }));
+            return rows;
+        }
+
         std::vector<Row> PlayerRows(bool onlyMenuUsers) {
             std::vector<Row> rows;
             for (const PlayerEntry& entry : Runtime::Players()) {
@@ -241,13 +263,15 @@ namespace Silly::Pages {
             if (!wake.empty()) rows.push_back(ActionRow("Answers To: " + wake, "The words the bot listens for, say its name like this if it misses you", {}));
             const std::string heard = BurgerBot::LastHeard();
             if (!heard.empty()) rows.push_back(ActionRow("Heard: " + heard, "The last request it understood", {}));
-            for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botMonsters, &Options::botBeef, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
+            for (Setting* setting : {&Options::botVoice, &Options::botHearMe, &Options::botTeleport, &Options::botBeef, &Options::botMost, &Options::botWait}) rows.push_back(SettingRow(*setting));
             return rows;
         }
 
         std::vector<Row> ConfigRows() {
             std::vector<Row> rows;
             rows.push_back(AskRow("Set Menu Name", "Type your own menu title", {"Menu name", Config::MenuName(), Config::SetMenuName}));
+            rows.push_back(AskRow("Change Nametag Name", "Shows above your own head in game, blank to clear",
+                                   {"Nametag", Config::Note("nametag"), [](const std::string& text) { Config::SetNote("nametag", text); }}));
             for (int preset = 1; preset <= 3; ++preset) {
                 const std::string number = std::to_string(preset);
                 rows.push_back(ActionRow("Save Preset " + number, "Stores every mod and setting", [preset] { Runtime::Post([preset] { Config::Save(preset); }); }));
@@ -404,7 +428,7 @@ namespace Silly::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kMonsterList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar, Category::kAircraft}) {
+            for (const char* page : {Category::kItemList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar, Category::kAircraft, Category::kWhitelist}) {
                 if (name == page) return true;
             }
             return false;
@@ -457,12 +481,10 @@ namespace Silly::Pages {
         std::vector<std::string> Children(const std::string& parent) {
             const auto& mods = Registry::Mods();
             const bool favourites = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->favourite.load(); });
-            const bool monsterList = MobAccess::Unlocked() && std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->name == "Spawn Monster" && mod->available.load(); });
             std::vector<std::string> names;
             for (const Page& page : Tree()) {
                 if (page.parent != parent) continue;
                 if (page.name == kFavourites && !favourites) continue;
-                if (page.name == Category::kMonsterList && !monsterList) continue;
                 names.push_back(page.name);
             }
             return names;
@@ -472,7 +494,6 @@ namespace Silly::Pages {
             if (category == kFavourites) return ModsWhere([](const Mod& mod) { return mod.favourite.load(); });
             if (category == kEnabled) return ModsWhere([](const Mod& mod) { return mod.enabled.load(); });
             if (category == Category::kItemList) return PickRows(Options::item, "Picks this for Spawn Item");
-            if (category == Category::kMonsterList) return PickRows(Options::mob, "Picks this for Spawn Monster");
             if (category == Category::kPrefabList) return PickRows(Options::prefab, "Picks this for the prefab mods");
             if (category == kThemes) return PickRows(Options::theme, "Uses this theme");
             if (category == Category::kWaypoints) return WaypointRows();
@@ -490,6 +511,7 @@ namespace Silly::Pages {
             if (category == Category::kRock) return RockRows();
             if (category == Category::kCar) return CarRows();
             if (category == Category::kAircraft) return AircraftRows();
+            if (category == Category::kWhitelist) return WhitelistRows();
             if (category == kConfig) return ConfigRows();
             if (category == kCredits) return CreditRows();
             std::vector<Row> rows;

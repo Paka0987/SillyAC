@@ -35,6 +35,7 @@
 #include "ItemProtect.hpp"
 #include "JoinRandom.hpp"
 #include "OwnerControl.hpp"
+#include "Whitelist.hpp"
 #include "AntiMute.hpp"
 #include "Jutsus.hpp"
 #include "Kits.hpp"
@@ -43,7 +44,6 @@
 #include "MenuUsers.hpp"
 #include "Missiles.hpp"
 #include "MonsterGrab.hpp"
-#include "MobAccess.hpp"
 #include "Monsters.hpp"
 #include "Motion.hpp"
 #include "Movement.hpp"
@@ -472,17 +472,12 @@ namespace Silly::Mods {
         Gun teleportGun;
         Gun flyGun;
         Gun itemGun;
-        Gun mobGun;
         Gun effectGun;
 
         std::string ItemId() { return Data::items[Options::item.Int()]; }
 
         void SpawnPickedItem(Vector3 position) {
             ItemMods::SpawnMany(0.2f, [position, id = ItemId()](Vector3 offset) { return ItemMods::Spawn(id, position + offset, Quaternion()); });
-        }
-
-        void SpawnPickedMonster(Vector3 position) {
-            Monsters::Spawn(Data::mobs[Options::mob.Int()], position);
         }
 
         void SlowTime() {
@@ -494,7 +489,6 @@ namespace Silly::Mods {
 
         double nextEffect = 0.0;
         double nextSound = 0.0;
-        double nextRainbow = 0.0;
 
         void HandEffects() {
             const double now = Runtime::Now();
@@ -508,15 +502,6 @@ namespace Silly::Mods {
             if (!input.Pressed(&Buttons::x) || now < nextSound) return;
             nextSound = now + 1.0;
             PlaySound(143, player->LeftHand()->GetPosition());
-        }
-
-        void RainbowMonsters() {
-            static BNM::Method<void> method = MobType().GetMethod("RPC_SetColorHSV", {"duration", "hue", "saturation", "brightness"});
-            const double now = Runtime::Now();
-            if (now < nextRainbow) return;
-            nextRainbow = now + 0.2;
-            const float hue = static_cast<float>(std::fmod(now * 0.25, 1.0));
-            for (::Component* mob : Mobs()) if (!Monsters::Newer(mob)) method[mob](0.3f, hue, 1.0f, 1.0f);
         }
 
         struct DamageSource {
@@ -534,23 +519,10 @@ namespace Silly::Mods {
 
         constexpr int kDeadly = 999999;
 
-        void HitNewer(::Component* monster, Vector3 point) {
-            static BNM::Method<int> hit = Monsters::NewerType().GetMethod("Hit", {"damage", "type", "position", "force", "sourceInfo", "targetInfo"});
-            static BNM::Method<DamageSource> source = Find("DamageSourceInfo").GetMethod("get_LocalPlayer", 0);
-            static BNM::Method<DamageTarget> target = Find("DamageTargetInfo").GetMethod("get_Default", 0);
-            if (hit.IsValid() && source.IsValid() && target.IsValid()) hit[monster](kDeadly, std::uint8_t{0}, point, Vector3(), source(), target());
-        }
-
-        void KillMonsters() {
-            for (::Component* mob : Mobs()) HitMonster(mob);
-        }
-
         LinePool playerTracers;
         LinePool playerBoxes;
-        LinePool mobTracers;
-        LinePool mobBoxes;
 
-        std::vector<Vector3> Targets(bool mobs) {
+        std::vector<Vector3> PlayerTargets() {
             std::vector<Vector3> result;
             const Vector3 origin = player->Head()->GetPosition();
             const auto add = [&](::Transform* transform) {
@@ -558,33 +530,29 @@ namespace Silly::Mods {
                 const Vector3 position = transform->GetPosition();
                 if (Vector3::Distance(origin, position) <= Options::espRange.Float()) result.push_back(position);
             };
-            if (mobs) {
-                for (::Component* mob : Mobs()) add(mob->GetTransform());
-            } else {
-                for (NetPlayer* other : Others()) add(other->Part("head"));
-            }
+            for (NetPlayer* other : Others()) add(other->Part("head"));
             return result;
         }
 
-        void Tracers(LinePool& pool, bool mobs) {
-            pool.Begin();
+        void PlayerTracers() {
+            playerTracers.Begin();
             const Vector3 start = player->RightHand()->GetPosition();
-            for (const Vector3& target : Targets(mobs)) pool.Draw({start, target}, EspColour(mobs));
-            pool.End();
+            for (const Vector3& target : PlayerTargets()) playerTracers.Draw({start, target}, EspColour(false));
+            playerTracers.End();
         }
 
-        void Boxes(LinePool& pool, bool mobs) {
-            pool.Begin();
-            for (const Vector3& target : Targets(mobs)) {
-                const float low = mobs ? 0.0f : -0.7f;
-                const float high = mobs ? 1.2f : 0.25f;
+        void PlayerBoxes() {
+            playerBoxes.Begin();
+            for (const Vector3& target : PlayerTargets()) {
+                const float low = -0.7f;
+                const float high = 0.25f;
                 const auto corner = [&](float x, float y, float z) { return target + Vector3(x * 0.3f, y, z * 0.3f); };
-                pool.Draw({corner(-1, low, -1), corner(1, low, -1), corner(1, low, 1), corner(-1, low, 1), corner(-1, low, -1),
-                           corner(-1, high, -1), corner(1, high, -1), corner(1, low, -1), corner(1, high, -1), corner(1, high, 1),
-                           corner(1, low, 1), corner(1, high, 1), corner(-1, high, 1), corner(-1, low, 1), corner(-1, high, 1),
-                           corner(-1, high, -1)}, EspColour(mobs));
+                playerBoxes.Draw({corner(-1, low, -1), corner(1, low, -1), corner(1, low, 1), corner(-1, low, 1), corner(-1, low, -1),
+                                  corner(-1, high, -1), corner(1, high, -1), corner(1, low, -1), corner(1, high, -1), corner(1, high, 1),
+                                  corner(1, low, 1), corner(1, high, 1), corner(-1, high, 1), corner(-1, low, 1), corner(-1, high, 1),
+                                  corner(-1, high, -1)}, EspColour(false));
             }
-            pool.End();
+            playerBoxes.End();
         }
 
         double nextList = 0.0;
@@ -602,9 +570,13 @@ namespace Silly::Mods {
         static BNM::Method<void> method = MobType().GetMethod("RPC_Hit", {"damage", "point", "isCritical", "playerId"});
         static BNM::Method<void> older = MobType().GetMethod("RPC_Hit", {"damage", "point"});
         static BNM::Method<int> own = NetPlayer::Type().GetMethod("get_localPlayerID", 0);
+        static BNM::Method<int> hitNew = Monsters::NewerType().GetMethod("Hit", {"damage", "type", "position", "force", "sourceInfo", "targetInfo"});
+        static BNM::Method<DamageSource> source = Find("DamageSourceInfo").GetMethod("get_LocalPlayer", 0);
+        static BNM::Method<DamageTarget> target = Find("DamageTargetInfo").GetMethod("get_Default", 0);
         const Vector3 point = mob->GetTransform()->GetPosition();
-        if (Monsters::Newer(mob)) HitNewer(mob, point);
-        else if (method.IsValid()) method[mob](kDeadly, point, false, own.IsValid() ? own() : -1);
+        if (Monsters::Newer(mob)) {
+            if (hitNew.IsValid() && source.IsValid() && target.IsValid()) hitNew[mob](kDeadly, std::uint8_t{0}, point, Vector3(), source(), target());
+        } else if (method.IsValid()) method[mob](kDeadly, point, false, own.IsValid() ? own() : -1);
         else if (older.IsValid()) older[mob](kDeadly, point);
     }
 
@@ -650,36 +622,20 @@ namespace Silly::Mods {
         });
         addGun(Category::kSpawnItems, "Item Gun", "Spawns the item picked in Item Settings", itemGun, kSpawnRate,
                [](const RaycastHit& hit) { SpawnPickedItem(hit.point + kUp * 0.2f); });
-        Mod& mobGunMod = AddToggle(Category::kMonsters, "Monster Gun", "Spawns the monster picked in Item Settings, one at a time",
-                                   [] { mobGun.Tick(ItemMods::SpawnDelay(), [](const RaycastHit& hit) { SpawnPickedMonster(hit.point); }); },
-                                   {}, [] { mobGun.Hide(); }, kGunNames);
-        mobGunMod.shown = MobAccess::Unlocked;
         addGun(Category::kFun, "Effect Gun", "Plays the effect picked in Item Settings", effectGun, 0.2f,
                [](const RaycastHit& hit) { PlayEffect(Effect(), hit.point, Quaternion()); });
 
         AddButton(Category::kSpawnItems, "Spawn Item", "Spawns the picked item at your right hand",
                   [] { SpawnPickedItem(player->RightHand()->GetPosition()); });
-        Mod& spawnMobMod = AddButton(Category::kMonsters, "Spawn Monster", "Spawns the picked monster in front of you, one at a time", [] {
-            SpawnPickedMonster(player->Head()->GetPosition() + Flat(player->Head()->GetForward()) * 3.0f);
-        });
-        spawnMobMod.shown = MobAccess::Unlocked;
-        Mod& deleteMineMod = AddButton(Category::kMonsters, "Delete My Monster", "Removes the monster you spawned so you can spawn another",
-                                        [] { Monsters::DeleteMine(); });
-        deleteMineMod.shown = MobAccess::Unlocked;
-        deleteMineMod.supported = Prefabs::CanDelete;
-        deleteMineMod.missing = "The game changed how networked things get deleted";
         AddButton(Category::kPowers, "Hollow Purple", "Red and blue balls merge into a purple ball that shoots forward", HollowPurple::Cast)
                 .supported = HollowPurple::Supported;
         AddButton(Category::kSelf, "Give Self Money", "Adds 999999 to your own money", [] { AddMoney(999999); });
-        AddButton(Category::kMonsters, "Kill All Monsters", "Kills every monster on the map", KillMonsters);
-        AddToggle(Category::kMonsters, "Rainbow Monsters", "Cycles the color of every monster", RainbowMonsters);
         AddToggle(Category::kFun, "Hand Effects", "Hold right grip to play the picked effect", HandEffects);
         AddToggle(Category::kFun, "Sound Button", "Press X to play a sound", SoundButton, {}, {}, {"Dash"});
 
         Movement::Register();
         Travel::Register();
         Survival::Register();
-        MonsterGrab::Register();
         Vision::Register();
         Tags::Register();
         QuickWheel::Register();
@@ -733,12 +689,10 @@ namespace Silly::Mods {
         CleanMic::Register();
         ItemWeight::Register();
         OwnerControl::Register();
-        MobAccess::Register();
+        Whitelist::Register();
 
-        AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
-        AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
-        AddToggle(Category::kEsp, "Monster Tracers", "Lines from your hand to every monster", [] { Tracers(mobTracers, true); }, {}, [] { mobTracers.Clear(); });
-        AddToggle(Category::kEsp, "Monster Boxes", "Boxes around every monster", [] { Boxes(mobBoxes, true); }, {}, [] { mobBoxes.Clear(); });
+        AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", PlayerTracers, {}, [] { playerTracers.Clear(); });
+        AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", PlayerBoxes, {}, [] { playerBoxes.Clear(); });
 
         const auto needs = [](std::initializer_list<const char*> names, std::function<bool()> test, const char* missing = nullptr) {
             for (const auto& mod : Registry::Mods()) {
@@ -752,13 +706,9 @@ namespace Silly::Mods {
         needs({"No Slip"}, [] { return HasField("GorillaLocomotion", "defaultSlideFactor"); });
         needs({"Time Changer"}, [] { return ::Time::TimeScaleSetter().Usable(); });
         needs({"Item Gun", "Spawn Item"}, [] { return HasMethod("PrefabGenerator", "SpawnItem", 5) || HasMethod("PrefabGenerator", "SpawnItem", 4); });
-        needs({"Monster Gun", "Spawn Monster"}, Monsters::CanSpawn, Monsters::kWhyNot);
         needs({"Effect Gun", "Hand Effects"}, [] { return HasMethod("ParticleManager", "Play", 5); });
         needs({"Sound Button"}, [] { return HasMethod("SFXManager", "PlaySFXNetworked", 4); });
         needs({"Give Self Money"}, [] { return HasMethod("GameManager", "AddPlayerMoney", 1); });
-        needs({"Kill All Monsters"}, CanHitMonsters);
-        needs({"Rainbow Monsters"}, [] { return HasMethod("MobController", "RPC_SetColorHSV", 4); });
-        needs({"Monster Tracers", "Monster Boxes"}, [] { return MobType().IsValid(); });
     }
 
     void UpdatePlayers() {
@@ -768,7 +718,6 @@ namespace Silly::Mods {
         const std::vector<NetPlayer*> others = Others();
         MenuUsers::Update(others);
         JoinRandom::Tick();
-        MobAccess::Tick();
         BurgerBot::Update(others);
         ItemLock::Update(others.size());
         std::vector<PlayerEntry> entries;

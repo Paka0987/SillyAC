@@ -15,6 +15,8 @@ namespace Silly::Net {
 namespace Silly::Online {
     inline constexpr int kAdmin = 3;
     inline constexpr int kOwner = 4;
+    inline constexpr int kVIP = 5;
+    inline constexpr int kCoolPerson = 6;
 
     struct Show {
         std::string name;

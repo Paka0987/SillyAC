@@ -230,10 +230,10 @@ add_library(SillyAC SHARED
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
         src/Mods/Missiles.cpp
-        src/Mods/MobAccess.cpp
         src/Mods/Mods.cpp
         src/Mods/MonsterGrab.cpp
         src/Mods/Monsters.cpp
+        src/Mods/Whitelist.cpp
         src/Mods/Movement.cpp
         src/Mods/Instruments.cpp
         src/Mods/Music.cpp

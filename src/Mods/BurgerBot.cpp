@@ -347,11 +347,7 @@ namespace Silly::BurgerBot {
                 case Wish::Hurt: return Kill(request);
                 case Wish::HurtOff: return "Okay, I will stop.";
                 case Wish::Monster:
-                    if (!Monsters::CanSpawn()) return "The game deletes every monster I make.";
-                    if (!Options::botMonsters.On()) return "No monsters today. They bite, and I bruise easily.";
-                    if (!request.player.empty() && request.player != job.speaker) return "I do not send monsters to other players.";
-                    Monsters::Spawn(request.target, Before(head));
-                    return "One " + BotBrain::SpokenMonster(request.target) + ", good luck.";
+                    return "I do not do monsters anymore.";
                 case Wish::Item: case Wish::RandomItem: {
                     std::string problem;
                     std::string text = Serve(request, job, head, problem);

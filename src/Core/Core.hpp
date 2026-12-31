@@ -214,15 +214,12 @@ namespace Silly {
         extern Setting& lampBrightness;
         extern Setting& viewDistance;
 
-        extern Setting& alarmRange;
-        extern Setting& shieldRange;
         extern Setting& lootNameRange;
         extern Setting& radarRange;
         extern Setting& lootRange;
         extern Setting& quickButton;
 
         extern Setting& item;
-        extern Setting& mob;
         extern Setting& prefab;
         extern Setting& vfx;
         extern Setting& itemHue;
@@ -387,7 +384,6 @@ namespace Silly {
         extern Setting& botVoice;
         extern Setting& botHearMe;
         extern Setting& botTeleport;
-        extern Setting& botMonsters;
         extern Setting& botBeef;
         extern Setting& botMost;
         extern Setting& botWait;

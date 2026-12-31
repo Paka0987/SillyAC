@@ -24,18 +24,25 @@ namespace Silly::MenuUsers {
         constexpr float kAdminColor[] = {1.0f, 0.35f, 0.35f};
         constexpr float kHostColor[] = {0.35f, 0.8f, 1.0f};
         constexpr float kTesterColor[] = {0.4f, 0.95f, 0.5f};
+        constexpr float kVIPColor[] = {0.95f, 0.75f, 0.1f};
+        constexpr float kCoolColor[] = {1.0f, 0.55f, 0.9f};
 
         const char* RoleText(int role) {
-            if (role == 3) return "Admin";
+            if (role == Online::kAdmin) return "Admin";
             if (role == 2) return "Event Host";
             if (role == 1) return "Beta Tester";
+            if (role == Online::kVIP) return "VIP";
+            if (role == Online::kCoolPerson) return "Cool Person";
             return nullptr;
         }
 
         std::array<float, 3> RoleColor(int role) {
-            if (role == 3) return {kAdminColor[0], kAdminColor[1], kAdminColor[2]};
+            if (role == Online::kAdmin) return {kAdminColor[0], kAdminColor[1], kAdminColor[2]};
             if (role == 2) return {kHostColor[0], kHostColor[1], kHostColor[2]};
-            return {kTesterColor[0], kTesterColor[1], kTesterColor[2]};
+            if (role == 1) return {kTesterColor[0], kTesterColor[1], kTesterColor[2]};
+            if (role == Online::kVIP) return {kVIPColor[0], kVIPColor[1], kVIPColor[2]};
+            if (role == Online::kCoolPerson) return {kCoolColor[0], kCoolColor[1], kCoolColor[2]};
+            return {1.0f, 1.0f, 1.0f};
         }
 
         struct User {
@@ -190,6 +197,12 @@ namespace Silly::MenuUsers {
             const Vector3 position = head->GetPosition();
             const float size = std::max(Vector3::Distance(player->Head()->GetPosition(), position) * 0.045f, 0.22f);
             Labels::Draw(key++, label, position + kUp * (0.42f + size * 0.5f), size * 0.55f, RoleColor(user.role));
+        }
+        const std::string nametag = Config::Note("nametag");
+        if (!nametag.empty()) {
+            ::Transform* head = player->Head();
+            const Vector3 ahead = Vector3::Cross(Flat(head->GetRight()), kUp);
+            Labels::Draw(key++, nametag, head->GetPosition() + ahead * 0.75f + kUp * 0.32f, 0.08f, {0.9f, 0.9f, 1.0f});
         }
     }
 
