@@ -38,7 +38,7 @@ namespace Silly::MenuUsers {
             return type;
         }
 
-        std::string RoomKey() {
+        std::string RoomKeyLocal() {
             static BNM::Method<Il2CppObject*> session = RunnerType().GetMethod("get_SessionInfo", 0);
             static BNM::Method<BNM::Structures::Mono::String*> name = BNM::Class("Fusion", "SessionInfo").GetMethod("get_Name", 0);
             Il2CppObject* current = NetPlayer::Runner();
@@ -72,7 +72,7 @@ namespace Silly::MenuUsers {
 
         void Exchange(const std::vector<NetPlayer*>& others) {
             const std::uint32_t mine = MyId();
-            Online::Tick(mine != 0 && Options::showMenuUser.On() ? RoomKey() : "", mine);
+            Online::Tick(mine != 0 && Options::showMenuUser.On() ? RoomKeyLocal() : "", mine);
             const auto roles = Online::Room();
             users.clear();
             std::set<std::uint32_t> present;
@@ -165,6 +165,18 @@ namespace Silly::MenuUsers {
         if (head) DrawTheirs(head->GetPosition());
         if (Online::Role() == Online::kOwner && Options::showMyCrown.On()) DrawMine();
     }
+
+    std::vector<std::pair<std::uint32_t, std::string>> InRoom() {
+        std::vector<std::pair<std::uint32_t, std::string>> list;
+        for (const User& user : users) {
+            NetPlayer* other = user.player.Get();
+            if (!other) continue;
+            list.emplace_back(Id(other), other->DisplayName());
+        }
+        return list;
+    }
+
+    std::string RoomKey() { return RoomKeyLocal(); }
 
     int Role(NetPlayer* other) {
         const auto found = std::find_if(users.begin(), users.end(), [other](const User& user) { return user.player.Get() == other; });

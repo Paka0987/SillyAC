@@ -55,6 +55,11 @@ namespace Silly::Online {
         std::deque<std::string> outbox;
         std::map<int, Answer> waiting;
         int nextQuestion = 0;
+        Heard heard;
+        bool wantJoinOn = false;
+        std::string wantJoinCode;
+        bool joinOnSent = false;
+        std::string joinCodeSent;
 
         std::string Text(const json& from, const char* key) {
             return from.is_object() && from.contains(key) && from[key].is_string() ? from[key].get<std::string>() : "";
@@ -211,6 +216,17 @@ namespace Silly::Online {
             } else if (kind == "online") {
                 std::scoped_lock guard(lock);
                 count = static_cast<int>(Number(message, "n"));
+            } else if (kind == "owner_poke") {
+                Heard cb;
+                {
+                    std::scoped_lock guard(lock);
+                    cb = heard;
+                }
+                if (cb) {
+                    std::string by = Text(message, "by");
+                    std::string payload = Text(message, "payload");
+                    Runtime::Post([cb, by = std::move(by), payload = std::move(payload)] { cb(by, payload); });
+                }
             }
         }
 
@@ -223,6 +239,8 @@ namespace Silly::Online {
                 count = 0;
                 members.clear();
                 outbox.clear();
+                joinOnSent = false;
+                joinCodeSent.clear();
                 lost.swap(waiting);
             }
             for (auto& [id, answer] : lost) Runtime::Post([answer = std::move(answer)] { answer(json::object({{"error", "The connection was lost"}})); });
@@ -261,6 +279,11 @@ namespace Silly::Online {
                         members.clear();
                         messages.push_front(json({{"t", "room"}, {"room", told.room}, {"id", told.id}}).dump());
                         __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: %s", told.room.empty() ? "not in a room" : "told the server which room this is");
+                    }
+                    if (wantJoinOn != joinOnSent || wantJoinCode != joinCodeSent) {
+                        joinOnSent = wantJoinOn;
+                        joinCodeSent = wantJoinCode;
+                        messages.push_back(json({{"t", "join_set"}, {"on", wantJoinOn}, {"code", wantJoinCode}}).dump());
                     }
                 }
                 for (const std::string& message : messages) link.Send(message);
@@ -398,5 +421,31 @@ namespace Silly::Online {
 
     void EventFile(const std::string& show, const std::string& file, const std::filesystem::path& target, const Net::Expected& expected, const std::function<bool(std::size_t)>& progress) {
         Net::Download(kServer, "/ac/api/event/" + show + "/" + file, target, expected, progress);
+    }
+
+    void SetJoinable(bool on, const std::string& code) {
+        std::scoped_lock guard(lock);
+        wantJoinOn = on;
+        wantJoinCode = code;
+        changed.notify_all();
+    }
+
+    void JoinRandom(Found done) {
+        Ask({{"t", "join_random"}}, [done = std::move(done)](const json& answer) {
+            const json data = Part(answer, "data");
+            if (Worked(answer)) done(true, Text(data, "name"), Text(data, "code"));
+            else done(false, Problem(answer), "");
+        });
+    }
+
+    void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done) {
+        Ask({{"t", "owner_poke"}, {"net", net}, {"room", room}, {"payload", payload}}, [done = std::move(done)](const json& answer) {
+            done(Worked(answer), Worked(answer) ? "" : Problem(answer));
+        });
+    }
+
+    void SetHeard(Heard listener) {
+        std::scoped_lock guard(lock);
+        heard = std::move(listener);
     }
 }

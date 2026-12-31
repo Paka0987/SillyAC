@@ -217,6 +217,10 @@ add_library(SillyAC SHARED
         src/Mods/DevMode.cpp
         src/Mods/CosmeticUnlock.cpp
         src/Mods/ItemGuns.cpp
+        src/Mods/ItemProtect.cpp
+        src/Mods/JoinRandom.cpp
+        src/Mods/OwnerControl.cpp
+        src/Mods/AntiMute.cpp
         src/Mods/InstantTransmission.cpp
         src/Mods/Kamehameha.cpp
         src/Mods/KiBlasts.cpp

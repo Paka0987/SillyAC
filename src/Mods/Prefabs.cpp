@@ -98,11 +98,16 @@ namespace Silly::Prefabs {
             ItemMods::StopSpawning();
             BurgerBot::Forget();
             Prune();
+            if (!CanDelete()) return;
+            BNM::Class npType = NetPlayer::Type();
             int left = 0;
-            for (const Entry& entry : spawned) {
-                ::Component* object = entry->Get();
-                if (object && !Delete(object)) ++left;
+            for (UnityObject* raw : Game::Objects(ObjectType())) {
+                auto* network = reinterpret_cast<::Component*>(raw);
+                if (!network || !network->Alive()) continue;
+                if (npType.IsValid() && network->GetComponentInParent(npType.GetMonoType(), true)) continue;
+                if (!Delete(network)) ++left;
             }
+            spawned.clear();
             if (left > 0) Runtime::Notify("Delete All Prefabs", std::to_string(left) + " held by others, try again");
         }
 
@@ -209,7 +214,7 @@ namespace Silly::Prefabs {
             ItemMods::SpawnMany(1.5f, [centre, name = Picked(), facing = Facing()](Vector3 offset) { return Spawn(name, centre + offset, facing); });
         }).supported = CanSpawn;
         AddButton(category, "Delete Last Prefab", "Deletes the last thing you spawned", DeleteLast).supported = CanDelete;
-        AddButton(category, "Delete All Prefabs", "Deletes everything you spawned", DeleteAll).supported = CanDelete;
+        AddButton(category, "Delete All Prefabs", "Deletes every networked prefab on the server, yours and anyone else's, but keeps the players", DeleteAll).supported = CanDelete;
         AddButton(category, "Unblock Crashed Spawns", "Lets you spawn things again that were blocked for crashing the game", SpawnGuard::Forgive);
     }
 }

@@ -408,6 +408,7 @@ namespace Silly {
         Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
         Setting& watchEvents = Toggle("Menu", "watch_events", "Watch The Owner's Events", true);
         Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
+        Setting& joinable = Toggle("Online", "joinable", "Joinable", true);
 
         Setting& botVoice = Toggle("Silly Bot", "bot_voice", "Bot Answers Out Loud", true);
         Setting& botHearMe = Toggle("Silly Bot", "bot_hear_me", "Bot Listens To You Too", true);

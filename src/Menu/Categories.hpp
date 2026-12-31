@@ -145,7 +145,7 @@ namespace Silly::Category {
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
-            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun",
+            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User", "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
     };
 
@@ -185,6 +185,8 @@ namespace Silly::Category {
             {"Music", ""},
             {"Rock Printer", ""},
             {"Silly Bot", ""},
+            {"Online", ""},
+            {"Owner Control", ""},
             {"Experimental", ""},
             {"Water Ball", "Experimental"},
     };
@@ -215,6 +217,7 @@ namespace Silly::Category {
             {kEmotes, "Emotes"},
             {kMusic, "Music"},
             {kRock, "Rock Printer"},
+            {kOnline, "Online"},
             {kExperimental, "Experimental"},
     };
 }

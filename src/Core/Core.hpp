@@ -383,6 +383,7 @@ namespace Silly {
         extern Setting& menuOnline;
         extern Setting& watchEvents;
         extern Setting& showMyCrown;
+        extern Setting& joinable;
         extern Setting& botVoice;
         extern Setting& botHearMe;
         extern Setting& botTeleport;

@@ -32,6 +32,10 @@
 #include "DevMode.hpp"
 #include "CosmeticUnlock.hpp"
 #include "ItemGuns.hpp"
+#include "ItemProtect.hpp"
+#include "JoinRandom.hpp"
+#include "OwnerControl.hpp"
+#include "AntiMute.hpp"
 #include "Jutsus.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
@@ -703,6 +707,8 @@ namespace Silly::Mods {
         DevMode::Register();
         CosmeticUnlock::Register();
         ItemGuns::Register();
+        ItemProtect::Register();
+        AntiMute::Register();
         Builder::Register();
         RockPrinter::Register();
         Goop::Register();
@@ -713,9 +719,11 @@ namespace Silly::Mods {
         BotWalk::Register();
         Dumper::Register();
         MenuUsers::Register();
+        JoinRandom::Register();
         VoiceChanger::Register();
         CleanMic::Register();
         ItemWeight::Register();
+        OwnerControl::Register();
 
         AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
         AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
@@ -749,6 +757,7 @@ namespace Silly::Mods {
         nextList = now + 1.0;
         const std::vector<NetPlayer*> others = Others();
         MenuUsers::Update(others);
+        JoinRandom::Tick();
         BurgerBot::Update(others);
         ItemLock::Update(others.size());
         std::vector<PlayerEntry> entries;

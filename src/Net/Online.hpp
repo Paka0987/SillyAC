@@ -31,6 +31,7 @@ namespace Silly::Online {
     using Told = std::function<void(bool worked, const std::string& problem)>;
     using Saved = std::function<void(bool worked, const std::string& codeOrProblem)>;
     using Found = std::function<void(bool worked, const std::string& nameOrProblem, const std::string& data)>;
+    using Heard = std::function<void(const std::string& by, const std::string& payload)>;
 
     void Tick(const std::string& room, std::uint32_t id);
     bool Connected();
@@ -49,4 +50,8 @@ namespace Silly::Online {
     void StopShow(Told done);
     std::string EventText(const std::string& show, const std::string& file);
     void EventFile(const std::string& show, const std::string& file, const std::filesystem::path& target, const Net::Expected& expected, const std::function<bool(std::size_t)>& progress);
+    void SetJoinable(bool on, const std::string& code);
+    void JoinRandom(Found done);
+    void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done);
+    void SetHeard(Heard listener);
 }
