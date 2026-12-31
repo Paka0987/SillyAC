@@ -183,6 +183,33 @@ namespace Silly::MenuUsers {
         }
     }
 
+    namespace {
+        std::string nametagOriginal;
+        std::string nametagApplied;
+        bool nametagKnownOriginal = false;
+        double nextNametag = 0.0;
+
+        void ApplyNametag() {
+            const std::string wanted = Config::Note("nametag");
+            const double now = Runtime::Now();
+            if (wanted == nametagApplied && now < nextNametag) return;
+            nextNametag = now + 2.0;
+            static BNM::Method<BNM::Structures::Mono::String*> getName = NetPlayer::Type().GetMethod("get_displayName", 0);
+            static BNM::Method<void> setName = NetPlayer::Type().GetMethod("set_displayName", 1);
+            if (!getName.IsValid() || !setName.IsValid()) return;
+            NetPlayer* local = NetPlayer::Local();
+            if (!local) return;
+            if (!nametagKnownOriginal) {
+                auto* str = getName[local]();
+                nametagOriginal = str ? str->str() : "";
+                nametagKnownOriginal = true;
+            }
+            const std::string& target = wanted.empty() ? nametagOriginal : wanted;
+            setName[local](BNM::CreateMonoString(target));
+            nametagApplied = wanted;
+        }
+    }
+
     void Tick() {
         const auto owner = std::find_if(users.begin(), users.end(), [](const User& user) { return user.role == Online::kOwner; });
         ::Transform* ownerHead = owner != users.end() ? HeadOf(*owner) : nullptr;
@@ -198,12 +225,7 @@ namespace Silly::MenuUsers {
             const float size = std::max(Vector3::Distance(player->Head()->GetPosition(), position) * 0.045f, 0.22f);
             Labels::Draw(key++, label, position + kUp * (0.42f + size * 0.5f), size * 0.55f, RoleColor(user.role));
         }
-        const std::string nametag = Config::Note("nametag");
-        if (!nametag.empty()) {
-            ::Transform* head = player->Head();
-            const Vector3 ahead = Vector3::Cross(Flat(head->GetRight()), kUp);
-            Labels::Draw(key++, nametag, head->GetPosition() + ahead * 0.75f + kUp * 0.32f, 0.08f, {0.9f, 0.9f, 1.0f});
-        }
+        ApplyNametag();
     }
 
     std::vector<std::pair<std::uint32_t, std::string>> InRoom() {
