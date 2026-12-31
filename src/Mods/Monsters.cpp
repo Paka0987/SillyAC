@@ -62,6 +62,20 @@ namespace Silly::Monsters {
             return method;
         }
 
+        bool (*originalIsAllowed)(std::uint32_t) = nullptr;
+
+        bool IsAllowedHook(std::uint32_t) { return true; }
+
+        void ArmValidatorBypass() {
+            static bool armed = false;
+            if (armed) return;
+            BNM::Class validator = Find("MobSpawnValidator");
+            if (!validator.IsValid()) { armed = true; return; }
+            auto method = validator.GetMethod("IsMobAllowed", 1);
+            if (method.IsValid()) BNM::BasicHook(method, &IsAllowedHook, originalIsAllowed);
+            armed = true;
+        }
+
         void Whitelist(BNM::Types::byte id) {
             if (!AllowMob().IsValid() || !MobPrefab().IsValid() || !PrefabNetId().IsValid()) return;
             Il2CppObject* prefab = MobPrefab()(id);
@@ -111,9 +125,7 @@ namespace Silly::Monsters {
     }
 
     bool CanSpawn() {
-        if (!Spawner().IsValid() || !Find("MobID").IsValid()) return false;
-        if (!Find("MobSpawnValidator").IsValid()) return true;
-        return AllowMob().IsValid() && MobPrefab().IsValid() && PrefabNetId().IsValid();
+        return Spawner().IsValid() && Find("MobID").IsValid();
     }
 
     bool MineAlive() { return MineLive(); }
@@ -156,6 +168,7 @@ namespace Silly::Monsters {
         }
         if (!SpawnGuard::Begin(name)) return;
         Remember();
+        ArmValidatorBypass();
         Whitelist(*id);
         void* const none = nullptr;
         const SpawnOperation operation = Spawner()(*id, position, Quaternion(0.0f, 0.0f, 0.0f, 1.0f), none, none, none);
