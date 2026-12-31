@@ -39,7 +39,8 @@ namespace Silly {
         }
     }
 
-    WordBoard::WordBoard(const std::string& words, float width) : lyrics(words), unit(width / kWide) {
+    WordBoard::WordBoard(const std::string& words, float width, bool front)
+        : lyrics(words), unit(width / kWide), surface(front ? Scene::Surface(holder, Scene::Depth::Front, 1) : Scene::Surface(holder)) {
         surface.SetLocal({0, 0, 0}, {0, 0, 0, 1}, {1, 1, 1});
         holder.SetActive(false);
     }

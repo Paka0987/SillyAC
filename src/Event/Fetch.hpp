@@ -10,6 +10,7 @@ namespace Silly {
         struct Files {
             std::filesystem::path scenery;
             std::string words;
+            std::filesystem::path song;
         };
 
         explicit Fetch(const std::string& show);

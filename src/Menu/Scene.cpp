@@ -21,6 +21,7 @@ namespace Silly::Scene {
         constexpr int kIgnoreRaycast = 2;
         constexpr int kSolidQueue = 1990;
         constexpr int kTransparentQueue = 3000;
+        constexpr int kFrontQueue = 4000;
         constexpr int kRgba32 = 4;
         constexpr int kClamp = 1;
         constexpr int kTrilinear = 2;
@@ -516,7 +517,9 @@ namespace Silly::Scene {
 
     Surface::Surface(Holder& parent, Depth depth, int layer) : body(std::make_unique<Body>()) {
         const int place = std::clamp(layer, 0, kLayers - 1);
-        if (!SolidShapes()) {
+        if (depth == Depth::Front) {
+            body->Assemble(parent, FirstShader({"UI/Default", "GUI/Text Shader", "Sprites/Default"}), kFrontQueue + place, true, {{"unity_GUIZTestMode", kAlwaysInFront}});
+        } else if (!SolidShapes()) {
             body->Assemble(parent, FirstShader({"Sprites/Default", "UI/Default"}), kTransparentQueue + 1 + place, true, {});
         } else if (depth == Depth::Decal) {
             body->Assemble(parent, FirstShader({"Sprites/Default", "UI/Default"}), kSolidQueue + place, true, {});

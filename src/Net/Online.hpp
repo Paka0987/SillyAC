@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 
 namespace Silly::Net {
@@ -21,8 +22,11 @@ namespace Silly::Online {
     struct Show {
         std::string name;
         int id = 0;
+        std::string room;
         std::uint32_t by = 0;
         bool mine = false;
+        bool everywhere = false;
+        bool placed = true;
         double start = 0.0;
         float x = 0.0f;
         float y = 0.0f;
@@ -48,8 +52,13 @@ namespace Silly::Online {
     void FindBuild(const std::string& code, Found done);
     void DeleteBuild(const std::string& code);
     std::optional<Show> CurrentShow();
-    void PlayShow(const std::string& name, float x, float y, float z, float yaw, Told done);
+    void PlayShow(const Show& show, Told done);
+    void PlaceShow(const Show& show);
     void StopShow(Told done);
+    std::uint32_t Me();
+    std::string MyRoom();
+    void SetMusic(bool on);
+    std::set<std::uint32_t> Music();
     std::string EventText(const std::string& show, const std::string& file);
     void EventFile(const std::string& show, const std::string& file, const std::filesystem::path& target, const Net::Expected& expected, const std::function<bool(std::size_t)>& progress);
     void SetJoinable(bool on, const std::string& code);
@@ -57,4 +66,7 @@ namespace Silly::Online {
     void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done);
     void OwnerGrant(std::uint32_t net, const std::string& room, int role, Told done);
     void SetHeard(Heard listener);
+    void SendMessage(const std::string& text, const std::string& to, std::uint32_t user, Told done);
+    void StopMessage(Told done);
+    void SetMessage(std::function<void(const std::string&)> listener);
 }

@@ -42,6 +42,7 @@
 #include "LinePool.hpp"
 #include "Loot.hpp"
 #include "MenuUsers.hpp"
+#include "Message.hpp"
 #include "Missiles.hpp"
 #include "MonsterGrab.hpp"
 #include "Monsters.hpp"
@@ -663,6 +664,7 @@ namespace Silly::Mods {
         Music::Register();
         Room::Register();
         Concert::Register();
+        Message::Register();
         BlackHole::Register();
         AirStrike::Register();
         Missiles::Register();

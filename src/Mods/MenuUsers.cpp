@@ -189,6 +189,32 @@ namespace Silly::MenuUsers {
         bool nametagKnownOriginal = false;
         double nextNametag = 0.0;
 
+        void (*oldLeaderboardUpdateUI)(void*, int, BNM::Structures::Mono::String*, int) = nullptr;
+
+        void LeaderboardUpdateUIHook(void* self, int ranking, BNM::Structures::Mono::String* name, int score) {
+            const std::string wanted = Config::Note("nametag");
+            if (!wanted.empty() && name && nametagKnownOriginal) {
+                try {
+                    const std::string current = name->str();
+                    if (current == nametagOriginal) {
+                        oldLeaderboardUpdateUI(self, ranking, BNM::CreateMonoString(wanted), score);
+                        return;
+                    }
+                } catch (...) {}
+            }
+            oldLeaderboardUpdateUI(self, ranking, name, score);
+        }
+
+        void ArmLeaderboardHook() {
+            static bool armed = false;
+            if (armed) return;
+            armed = true;
+            BNM::Class leaderboard = Find("LeaderBoardItem");
+            if (!leaderboard.IsValid()) return;
+            auto method = leaderboard.GetMethod("UpdateUI", 3);
+            if (method.IsValid()) BNM::BasicHook(method, &LeaderboardUpdateUIHook, oldLeaderboardUpdateUI);
+        }
+
         void ApplyNametag() {
             const std::string wanted = Config::Note("nametag");
             const double now = Runtime::Now();
@@ -203,6 +229,7 @@ namespace Silly::MenuUsers {
                 auto* str = getName[local]();
                 nametagOriginal = str ? str->str() : "";
                 nametagKnownOriginal = true;
+                ArmLeaderboardHook();
             }
             const std::string& target = wanted.empty() ? nametagOriginal : wanted;
             setName[local](BNM::CreateMonoString(target));
@@ -234,6 +261,14 @@ namespace Silly::MenuUsers {
             NetPlayer* other = user.player.Get();
             if (!other) continue;
             list.emplace_back(Id(other), other->DisplayName());
+        }
+        return list;
+    }
+
+    std::map<std::uint32_t, Vector3> Heads() {
+        std::map<std::uint32_t, Vector3> list;
+        for (const User& user : users) {
+            if (::Transform* head = HeadOf(user)) list[Id(user.player.Get())] = head->GetPosition();
         }
         return list;
     }

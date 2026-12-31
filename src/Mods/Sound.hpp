@@ -30,6 +30,8 @@ namespace Silly::SoundBoard {
     void Prepare(const std::string& name);
     void PlayBuiltIn(const std::string& name);
     void PlaySamples(const std::string& name, const std::vector<std::int16_t>& speech, int rate);
+    void Speak(const std::vector<std::int16_t>& speech, int rate);
+    void Hush();
     bool FreeFor(const std::string& name);
     void Stop();
     void Reload();

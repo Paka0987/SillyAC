@@ -28,6 +28,7 @@ namespace Silly::Online {
         constexpr double kPingGap = 25.0;
         constexpr double kSilence = 70.0;
         constexpr std::size_t kOwnerKey = 156;
+        constexpr int kEvents = 2;
 
         using Answer = std::function<void(const json&)>;
 
@@ -51,11 +52,14 @@ namespace Silly::Online {
         int newest = 0;
         Place wanted;
         std::map<std::uint32_t, int> members;
+        std::set<std::uint32_t> players;
+        bool music = false;
         std::optional<Show> live;
         std::deque<std::string> outbox;
         std::map<int, Answer> waiting;
         int nextQuestion = 0;
         Heard heard;
+        std::function<void(const std::string&)> listener;
         bool wantJoinOn = false;
         std::string wantJoinCode;
         bool joinOnSent = false;
@@ -70,6 +74,8 @@ namespace Silly::Online {
         }
 
         float Real(const json& from, const char* key) { return from.is_object() && from.contains(key) && from[key].is_number() ? from[key].get<float>() : 0.0f; }
+
+        bool Yes(const json& from, const char* key, bool other) { return from.is_object() && from.contains(key) && from[key].is_boolean() ? from[key].get<bool>() : other; }
 
         json Part(const json& from, const char* key) { return from.is_object() && from.contains(key) ? from[key] : json(); }
 
@@ -158,22 +164,27 @@ namespace Silly::Online {
 
         void ShowRoom(const json& message) {
             std::map<std::uint32_t, int> next;
+            std::set<std::uint32_t> able;
             for (const json& user : Part(message, "users")) {
                 const auto id = static_cast<std::uint32_t>(Number(user, "id"));
                 next[id] = std::max(next[id], static_cast<int>(Number(user, "role")));
+                if (Yes(user, "music", false)) able.insert(id);
             }
             std::scoped_lock guard(lock);
-            if (Text(message, "room") == wanted.room) members = std::move(next);
+            if (Text(message, "room") != wanted.room) return;
+            members = std::move(next);
+            players = std::move(able);
         }
 
         void TakeShow(const json& message) {
             std::optional<Show> next;
             if (const std::string name = Text(message, "show"); !name.empty()) {
-                next = Show{name, static_cast<int>(Number(message, "id")), static_cast<std::uint32_t>(Number(message, "by")), false, Runtime::Now() - static_cast<double>(Number(message, "at")) / 1000.0,
-                            Real(message, "x"), Real(message, "y"), Real(message, "z"), Real(message, "yaw")};
+                next = Show{name, static_cast<int>(Number(message, "id")), Text(message, "room"), static_cast<std::uint32_t>(Number(message, "by")), false, Yes(message, "everywhere", false), Yes(message, "placed", true),
+                            Runtime::Now() - static_cast<double>(Number(message, "at")) / 1000.0, Real(message, "x"), Real(message, "y"), Real(message, "z"), Real(message, "yaw")};
             }
             std::scoped_lock guard(lock);
             if (Text(message, "room") != wanted.room) return;
+            if (next) next->mine = Yes(message, "mine", next->by == wanted.id);
             if (live && next && live->id == next->id) next->start = std::min(next->start, live->start);
             live = next;
         }
@@ -199,6 +210,11 @@ namespace Silly::Online {
             if (Outdated()) Runtime::Notify("Update Available", "Build " + std::to_string(build) + " is out, you have " + std::to_string(Build()) + ". Open the launcher and press Update");
         }
 
+        void TakeMessage(std::string text) {
+            std::scoped_lock guard(lock);
+            if (listener) Runtime::Post([listener = listener, text = std::move(text)] { listener(text); });
+        }
+
         void Handle(const std::string& text, bool claimed) {
             const json message = json::parse(text, nullptr, false);
             const std::string kind = Text(message, "t");
@@ -206,6 +222,7 @@ namespace Silly::Online {
             else if (kind == "room") ShowRoom(message);
             else if (kind == "show") TakeShow(message);
             else if (kind == "result") Finish(message);
+            else if (kind == "message") TakeMessage(Text(message, "text"));
             else if (kind == "build") ShowNewest(static_cast<int>(Number(message, "n")));
             else if (kind == "banned") throw Refused("Banned: " + Text(message, "reason"));
             else if (kind == "role") {
@@ -236,6 +253,7 @@ namespace Silly::Online {
                 status = reason;
                 count = 0;
                 members.clear();
+                players.clear();
                 outbox.clear();
                 joinOnSent = false;
                 joinCodeSent.clear();
@@ -248,11 +266,12 @@ namespace Silly::Online {
             SetStatus("Connecting");
             Net::Link link(kServer, "/ac/api/ws?t=" + Ticket());
             const std::string key = OwnerKey();
-            json hello = {{"t", "hello"}, {"ver", kVersion}, {"watch", true}};
+            json hello = {{"t", "hello"}, {"ver", kVersion}, {"watch", true}, {"events", kEvents}};
             if (!key.empty()) hello["owner"] = key;
             link.Send(hello.dump());
             bool claimed = !key.empty();
             Place told;
+            bool toldMusic = false;
             double nextPing = Runtime::Now() + kPingGap;
             while (Options::menuOnline.On()) {
                 for (const std::string& text : link.Receive()) {
@@ -272,11 +291,16 @@ namespace Silly::Online {
                 {
                     std::scoped_lock guard(lock);
                     messages.swap(outbox);
-                    if (!(wanted == told)) {
+                    const bool moved = !(wanted == told);
+                    if (moved) {
                         told = wanted;
                         members.clear();
                         messages.push_front(json({{"t", "room"}, {"room", told.room}, {"id", told.id}}).dump());
                         __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: %s", told.room.empty() ? "not in a room" : "told the server which room this is");
+                    }
+                    if (music != toldMusic || (moved && toldMusic)) {
+                        toldMusic = music;
+                        messages.push_back(json({{"t", "show_music"}, {"on", music}}).dump());
                     }
                     if (wantJoinOn != joinOnSent || wantJoinCode != joinCodeSent) {
                         joinOnSent = wantJoinOn;
@@ -341,7 +365,10 @@ namespace Silly::Online {
         }
         std::scoped_lock guard(lock);
         const Place next = id == 0 || room.empty() ? Place{} : Place{room, id};
-        if (next.room != wanted.room) live.reset();
+        if (next.room != wanted.room) {
+            live.reset();
+            players.clear();
+        }
         wanted = next;
         if (on != Options::menuOnline.On()) changed.notify_all();
         on = Options::menuOnline.On();
@@ -402,13 +429,38 @@ namespace Silly::Online {
 
     std::optional<Show> CurrentShow() {
         std::scoped_lock guard(lock);
-        std::optional<Show> show = live;
-        if (show) show->mine = show->by == wanted.id;
-        return show;
+        return live;
     }
 
-    void PlayShow(const std::string& name, float x, float y, float z, float yaw, Told done) {
-        Ask({{"t", "show_play"}, {"show", name}, {"x", x}, {"y", y}, {"z", z}, {"yaw", yaw}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    void PlayShow(const Show& show, Told done) {
+        Ask({{"t", "show_play"}, {"show", show.name}, {"everywhere", show.everywhere}, {"x", show.x}, {"y", show.y}, {"z", show.z}, {"yaw", show.yaw}},
+            [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void PlaceShow(const Show& show) {
+        const json spot = {{"t", "show_here"}, {"id", show.id}, {"x", show.x}, {"y", show.y}, {"z", show.z}, {"yaw", show.yaw}};
+        std::scoped_lock guard(lock);
+        if (connected) outbox.push_back(spot.dump());
+    }
+
+    std::uint32_t Me() {
+        std::scoped_lock guard(lock);
+        return wanted.id;
+    }
+
+    std::string MyRoom() {
+        std::scoped_lock guard(lock);
+        return wanted.room;
+    }
+
+    void SetMusic(bool on) {
+        std::scoped_lock guard(lock);
+        music = on;
+    }
+
+    std::set<std::uint32_t> Music() {
+        std::scoped_lock guard(lock);
+        return players;
     }
 
     void StopShow(Told done) {
@@ -446,6 +498,21 @@ namespace Silly::Online {
         Ask({{"t", "owner_grant"}, {"net", net}, {"room", room}, {"role", role}}, [done = std::move(done)](const json& answer) {
             done(Worked(answer), Worked(answer) ? Text(Part(answer, "data"), "roleName") : Problem(answer));
         });
+    }
+
+    void SendMessage(const std::string& text, const std::string& to, std::uint32_t user, Told done) {
+        Ask({{"t", "message_send"}, {"text", text}, {"to", to}, {"net", user}}, [done = std::move(done)](const json& answer) {
+            done(Worked(answer), Worked(answer) ? std::to_string(Number(Part(answer, "data"), "menus")) : Problem(answer));
+        });
+    }
+
+    void StopMessage(Told done) {
+        Ask({{"t", "message_stop"}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void SetMessage(std::function<void(const std::string&)> wanted) {
+        std::scoped_lock guard(lock);
+        listener = std::move(wanted);
     }
 
     void SetHeard(Heard listener) {

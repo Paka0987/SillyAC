@@ -4,6 +4,8 @@
 #include "Fetch.hpp"
 #include "Hook.hpp"
 #include "MapHide.hpp"
+#include "MenuUsers.hpp"
+#include "Message.hpp"
 #include "Mods.hpp"
 #include "Motion.hpp"
 #include "Online.hpp"
@@ -18,8 +20,10 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,15 +31,27 @@ namespace Silly::Concert {
     using namespace Game;
 
     namespace {
-        constexpr const char* kTitle = "Titanic Concert";
-        constexpr const char* kShow = "titanic";
         constexpr const char* kTag = "SillyAC";
         constexpr double kVoiceDelay = 0.2;
-        constexpr double kTooLate = 165.0;
         constexpr double kOwnerGone = 10.0;
         constexpr double kWarmUp = 0.7;
         constexpr float kStride = 8.0f;
         constexpr float kOnIce = 1.4f;
+
+        struct Event {
+            const char* title;
+            const char* name;
+            std::vector<std::string> song;
+            const char* missing;
+            double tooLate;
+            const char* about;
+            Mod* toggle = nullptr;
+        };
+
+        Event events[] = {
+            {"Titanic Concert", "titanic", {"juice", "titanic"}, "Put the song in SillyAC/Sounds, its name needs Juice and Titanic", 165.0, "Starts the Titanic concert, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Travis Concert", "travis", {"travis", "concert"}, nullptr, 180.0, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
+        };
 
         struct Rider {
             Ref<NetPlayer> player;
@@ -44,6 +60,7 @@ namespace Silly::Concert {
         };
 
         struct Running {
+            Event& event;
             Online::Show show;
             Fetch fetch;
             Fetch::Files files;
@@ -51,6 +68,16 @@ namespace Silly::Concert {
             std::unique_ptr<WordBoard> words;
             MapHide map;
             std::string song;
+            bool fetched = false;
+            bool singing = false;
+            bool sung = false;
+            bool busy = false;
+            bool hushed = false;
+            double doubt = 0.0;
+            double delay = kVoiceDelay;
+            double asked = 0.0;
+            int asks = 0;
+            bool moved = false;
             double began = Runtime::Now();
             double frame = began;
             double ownerSeen = began;
@@ -69,51 +96,59 @@ namespace Silly::Concert {
             Pace look;
             std::array<Rider, Stage::kFloes> riders;
 
-            explicit Running(const Online::Show& show) : show(show), fetch(show.name) {}
+            Running(Event& event, const Online::Show& show) : event(event), show(show), fetch(show.name) {}
         };
 
         std::unique_ptr<Running> now;
-        Mod* toggle = nullptr;
+        bool leaving = false;
         int finished = 0;
         double pressed = 0.0;
+        Event* asked = nullptr;
         double framed = 0.0;
         void (*oldFrame)(void*, void*) = nullptr;
 
-        double Time(const Running& run) { return Runtime::Now() - run.show.start - (run.show.mine ? 0.0 : kVoiceDelay); }
+        double Time(const Running& run) { return Runtime::Now() - run.show.start - run.delay; }
 
         bool Here() {
             const auto alive = [](auto* object) { return object && object->Alive(); };
             return alive(player) && alive(player->Head());
         }
 
-        std::string Song() {
+        std::string Song(const Event& event) {
             const auto has = [](const std::string& name, const std::string& word) {
                 const auto same = [](unsigned char left, unsigned char right) { return std::tolower(left) == right; };
                 return std::search(name.begin(), name.end(), word.begin(), word.end(), same) != name.end();
             };
             const std::vector<std::string> names = SoundBoard::Names();
-            const auto found = std::find_if(names.begin(), names.end(), [&](const std::string& name) { return has(name, "juice") && has(name, "titanic"); });
+            const auto found = std::find_if(names.begin(), names.end(), [&](const std::string& name) {
+                return std::all_of(event.song.begin(), event.song.end(), [&](const std::string& word) { return has(name, word); });
+            });
             return found == names.end() ? "" : *found;
         }
 
-        void TurnOff() { Runtime::Post([] { Runtime::SetEnabled(*toggle, false, false); }); }
+        void Turn(Event& event, bool on) {
+            Runtime::Post([&event, on] {
+                leaving = true;
+                Runtime::SetEnabled(*event.toggle, on, false);
+                leaving = false;
+            });
+        }
 
         void StopForAll() { Online::StopShow([](bool, const std::string&) {}); }
 
         void Forget() {
             if (!now) return;
-            if (Options::watchEvents.On()) finished = now->show.id;
-            if (now->show.mine) {
-                if (!now->song.empty() && SoundBoard::Playing(now->song)) SoundBoard::Stop();
-                if (pressed <= now->began) TurnOff();
-            }
+            Online::SetMusic(false);
+            if (Options::watchEvents.On() && !now->moved) finished = now->show.id;
+            if (now->sung && SoundBoard::Playing(now->song)) SoundBoard::Stop();
+            if (now->show.mine && (pressed <= now->began || asked != &now->event)) Turn(now->event, false);
             now.reset();
         }
 
         void Fail(const std::string& reason) {
             __android_log_print(ANDROID_LOG_WARN, kTag, "concert: stopped, %s", reason.c_str());
-            Runtime::Notify(kTitle, reason);
-            if (now && now->show.mine) StopForAll();
+            Runtime::Notify(now ? now->event.title : "Event", reason);
+            if (now && now->show.mine && !now->show.everywhere) StopForAll();
             Forget();
         }
 
@@ -129,57 +164,140 @@ namespace Silly::Concert {
             Fail(reason);
         }
 
-        void Start(const Online::Show& show) {
-            now = std::make_unique<Running>(show);
+        void Start(Event& event, const Online::Show& show) {
+            now = std::make_unique<Running>(event, show);
+            now->song = Song(event);
+            if (show.mine) {
+                now->delay = 0.0;
+                if (!event.toggle->enabled) Turn(event, true);
+            }
             const double left = -Time(*now);
-            __android_log_print(ANDROID_LOG_INFO, kTag, "concert: %s, %.1f s to go", show.mine ? "mine" : "from the owner", left);
+            __android_log_print(ANDROID_LOG_INFO, kTag, "concert: %s, %s, %s, %.1f s to go", event.name, show.mine ? "mine" : "from the owner", show.everywhere ? "every room" : "this room", left);
             const std::string wait = "Starts in " + std::to_string(static_cast<int>(std::lround(left))) + " seconds";
-            Runtime::Notify(kTitle, left < 1.0 ? "Already running, you join in a moment" : show.mine ? wait : wait + ", stay close to the owner to hear it");
-            if (!show.mine) return Runtime::Notify(kTitle, "Not now? Turn off Watch The Owner's Events in Online");
-            now->song = Song();
-            SoundBoard::PlayAt(now->song, show.start);
+            const std::string where = show.everywhere ? " for every menu user" : show.mine ? "" : ", stay close to the owner to hear it";
+            Runtime::Notify(event.title, left < 1.0 ? "Already running, you join in a moment" : wait + where);
         }
 
-        void End(Running& run, const std::string& reason) {
+        void End(Running& run, const std::string& reason, bool stop) {
             if (run.ending) return;
             run.ending = true;
-            if (run.show.mine) StopForAll();
-            if (!reason.empty()) Runtime::Notify(kTitle, reason);
+            if (stop && run.show.mine) StopForAll();
+            if (!reason.empty()) Runtime::Notify(run.event.title, reason);
         }
 
         void Listen() {
             const std::optional<Online::Show> live = Online::CurrentShow();
             if (now) {
-                if (!live || live->id != now->show.id) End(*now, "The concert was stopped");
-                else now->show.start = live->start;
-                if (!Options::watchEvents.On()) End(*now, "");
+                Online::Show& show = now->show;
+                if (!live && show.everywhere && Online::MyRoom() != show.room) {
+                    now->moved = true;
+                    End(*now, "", false);
+                } else if (!live || live->id != show.id) {
+                    End(*now, "The event was stopped", false);
+                } else {
+                    show.start = live->start;
+                    if (live->placed && !show.placed) show = *live;
+                }
+                if (!Options::watchEvents.On()) End(*now, "", !show.everywhere);
                 return;
             }
-            if (!live || live->id == finished || live->name != kShow || !Options::watchEvents.On()) return;
-            if (Runtime::Now() - live->start > kTooLate) finished = live->id;
-            else Start(*live);
+            if (!live || live->id == finished || !Options::watchEvents.On()) return;
+            const auto event = std::find_if(std::begin(events), std::end(events), [&](const Event& entry) { return live->name == entry.name; });
+            if (event == std::end(events)) return;
+            if (Runtime::Now() - live->start > event->tooLate) finished = live->id;
+            else Start(*event, *live);
         }
 
         void WatchOwner(Running& run) {
             const double time = Runtime::Now();
-            if (run.show.mine || !Online::Connected() || Online::Room().contains(run.show.by)) run.ownerSeen = time;
-            else if (time - run.ownerSeen > kOwnerGone) End(run, "The owner left, so the concert is over");
+            if (run.show.mine || run.show.everywhere || !Online::Connected() || Online::Room().contains(run.show.by)) run.ownerSeen = time;
+            else if (time - run.ownerSeen > kOwnerGone) End(run, "The owner left, so the event is over", false);
+        }
+
+        void Aim(Online::Show& show) {
+            const Vector3 place = player->Head()->GetPosition();
+            const Vector3 ahead = Flat(player->Head()->GetForward());
+            show.x = place.x;
+            show.y = place.y;
+            show.z = place.z;
+            show.yaw = std::atan2(ahead.x, ahead.z) * 57.29578f;
+        }
+
+        void Settle(Running& run) {
+            constexpr double kEarly = 6.0;
+            constexpr double kAgain = 3.0;
+            constexpr int kTries = 3;
+            const std::optional<Online::Show> live = Online::CurrentShow();
+            if (!run.show.everywhere || !live || live->placed || Time(run) < -kEarly || Runtime::Now() - run.asked < kAgain) return;
+            run.asked = Runtime::Now();
+            Online::Show spot = run.show;
+            if (!spot.placed) Aim(spot);
+            Online::PlaceShow(spot);
+            if (++run.asks < kTries) return;
+            spot.placed = true;
+            run.show = spot;
+        }
+
+        bool Chosen(const Running& run) {
+            constexpr float kNear = 10.0f;
+            constexpr float kFar = 15.0f;
+            const std::uint32_t me = Online::Me();
+            const float reach = run.singing ? kNear : kFar;
+            std::map<std::uint32_t, Vector3> heads = MenuUsers::Heads();
+            heads[me] = player->Head()->GetPosition();
+            std::vector<Vector3> singers;
+            for (const std::uint32_t id : Online::Music()) {
+                const auto head = heads.find(id);
+                if (head == heads.end() || id >= me) continue;
+                if (std::none_of(singers.begin(), singers.end(), [&](const Vector3& other) { return Vector3::Distance(other, head->second) < reach; })) singers.push_back(head->second);
+            }
+            return std::none_of(singers.begin(), singers.end(), [&](const Vector3& other) { return Vector3::Distance(other, heads[me]) < reach; });
+        }
+
+        void Sing(Running& run) {
+            constexpr double kSure = 1.5;
+            const bool able = run.fetched && !run.song.empty() && Options::eventMusic.On() && !run.hushed && !run.ending;
+            const double time = Runtime::Now();
+            Online::SetMusic(able);
+            const bool wanted = able && Chosen(run);
+            if (wanted == run.singing) run.doubt = time;
+            else if (!able || time - run.doubt > kSure) run.singing = wanted;
+            if (run.song.empty()) return;
+            if (SoundBoard::Playing(run.song)) {
+                run.busy = false;
+                if (run.singing || !run.sung) return;
+                run.sung = false;
+                SoundBoard::Stop();
+                return;
+            }
+            if (!run.singing) return;
+            if (!SoundBoard::FreeFor(run.song)) run.busy = true;
+            else if (run.sung && !run.busy) run.hushed = true;
+            else {
+                run.sung = true;
+                run.busy = false;
+                SoundBoard::PlayAt(run.song, run.show.start);
+            }
         }
 
         void Prepare(Running& run) {
             if (!run.stage) {
                 if (run.fetch.Downloading() && !run.told) {
                     run.told = true;
-                    Runtime::Notify(kTitle, "Getting the scenery, this happens only once");
+                    Runtime::Notify(run.event.title, "Getting the scenery, this happens only once");
                 }
                 if (!run.fetch.Done(run.files)) return;
+                run.fetched = true;
+                if (run.song.empty()) run.song = run.files.song.string();
+                const bool sings = !run.song.empty() && Options::eventMusic.On();
+                Runtime::Notify(run.event.title, sings ? "Your mic plays the music. Turn that or events off in Online" : "Not now? Turn off Watch The Owner's Events in Online");
                 run.stage = std::make_unique<Stage>(run.files.scenery);
                 run.map.Look();
                 return;
             }
             if (run.warm > 0.0 || !run.stage->Load()) return;
             run.warm = Runtime::Now() + kWarmUp;
-            run.words = std::make_unique<WordBoard>(run.files.words, run.stage->Times().wordsWidth);
+            if (!run.files.words.empty()) run.words = std::make_unique<WordBoard>(run.files.words, run.stage->Times().wordsWidth);
             run.stage->Wake();
             __android_log_print(ANDROID_LOG_INFO, kTag, "concert: scenery ready at %.1f s", Time(run));
         }
@@ -189,12 +307,15 @@ namespace Silly::Concert {
             constexpr float kTall = 1.5f;
             constexpr float kJump = 3.0f;
             constexpr float kEase = 4.0f;
+            constexpr double kSlide = 0.1;
+            const double late = run.singing ? 0.0 : kVoiceDelay;
+            run.delay = run.visible ? run.delay + std::clamp(late - run.delay, -kSlide * seconds, kSlide * seconds) : late;
             const Vector3 head = player->Head()->GetPosition();
             RaycastHit hit;
             if (run.look.Due(0.1) && FindWall(head, kDown, hit, kDeepest)) run.floor = hit.point.y;
             else if (!run.placed) run.floor = head.y - kTall;
             if (!run.placed) {
-                run.placed = true;
+                run.placed = run.show.placed;
                 run.centre = {run.show.x, run.floor, run.show.z};
                 run.eyes = std::clamp(head.y - run.floor, 0.6f, 2.0f);
             }
@@ -246,7 +367,7 @@ namespace Silly::Concert {
             constexpr float kUpTime = 0.35f;
             constexpr float kDownTime = 0.5f;
             const Timeline& times = run.stage->Times();
-            const bool wanted = !run.ending && run.map.Ready() && time >= times.hideFrom && time < times.hideTo;
+            const bool wanted = !run.ending && run.map.Ready() && run.show.placed && time >= times.hideFrom && time < times.hideTo;
             if (wanted == run.visible) {
                 run.flash = std::max(run.flash - seconds / kDownTime, 0.0f);
                 return;
@@ -292,6 +413,7 @@ namespace Silly::Concert {
             const Timeline& times = stage.Times();
             stage.Pose(time);
             stage.Light(time, run.visible, run.flash);
+            if (!run.words) return;
             const Vector3 board = Scene::Turn(Scene::Euler(0.0f, run.show.yaw, 0.0f), {times.words[0], run.eyes + times.words[1], times.words[2]});
             run.words->Draw(run.centre + board, Scene::Euler(0.0f, run.show.yaw, 0.0f), time, run.visible && time >= times.wordsFrom && time < times.wordsTo, seconds);
         }
@@ -308,7 +430,11 @@ namespace Silly::Concert {
             Running& run = *now;
             WatchOwner(run);
             if (Over(run)) return Forget();
-            if (!run.ending) Prepare(run);
+            if (!run.ending) {
+                Prepare(run);
+                Settle(run);
+            }
+            Sing(run);
             if (!run.stage) return;
             run.map.Step();
             if (run.warm == 0.0) return;
@@ -324,38 +450,45 @@ namespace Silly::Concert {
 
         void NewFrame(void* self, void* method) {
             oldFrame(self, method);
-            if (!now || now->warm == 0.0 || self != player || !Here()) return;
+            if (self != player || !Here()) return;
+            Message::Frame();
+            if (!now || now->warm == 0.0) return;
             framed = Runtime::Now();
             Safely([] { ShowFrame(*now); });
         }
 
-        void Answer(bool worked, const std::string& problem) {
-            Runtime::Post([worked, problem] {
-                if (worked) return;
-                Runtime::Notify(kTitle, problem);
-                Runtime::SetEnabled(*toggle, false, false);
-            });
+        void Answer(Event& event, bool worked, const std::string& problem) {
+            if (worked) return;
+            Runtime::Notify(event.title, problem);
+            Turn(event, false);
         }
 
-        void Ask() {
+        void Ask(Event& event) {
+            if (leaving) return;
             pressed = Runtime::Now();
+            asked = &event;
             std::string problem;
             if (Online::Role() != Online::kOwner) problem = "Only the owner can start this";
             else if (!Options::watchEvents.On()) problem = "Turn on Watch The Owner's Events first";
-            else if (Song().empty()) problem = "Put the song in SillyAC/Sounds, its name needs Juice and Titanic";
-            if (!problem.empty()) return Answer(false, problem);
-            const Vector3 place = player->Head()->GetPosition();
-            const Vector3 ahead = Flat(player->Head()->GetForward());
-            Online::PlayShow(kShow, place.x, place.y, place.z, std::atan2(ahead.x, ahead.z) * 57.29578f, Answer);
+            else if (event.missing && Song(event).empty()) problem = event.missing;
+            if (!problem.empty()) return Answer(event, false, problem);
+            Online::Show show;
+            show.name = event.name;
+            show.everywhere = Options::eventScope.Int() == 1;
+            Aim(show);
+            Online::PlayShow(show, [&event](bool worked, const std::string& why) { Answer(event, worked, why); });
         }
 
-        void Watch() {
+        void Watch(Event& event) {
             constexpr double kAnswerWait = 20.0;
-            if (!now && Runtime::Now() - pressed > kAnswerWait) TurnOff();
+            if ((!now || &now->event != &event) && Runtime::Now() - pressed > kAnswerWait) Turn(event, false);
         }
 
-        void Stop() {
-            if (now && now->show.mine) End(*now, "You stopped the concert");
+        void Stop(Event& event) {
+            if (leaving) return;
+            if (now && &now->event == &event && now->show.mine) return End(*now, "You stopped the event", true);
+            const std::optional<Online::Show> live = Online::CurrentShow();
+            if (live && live->mine && live->name == event.name) StopForAll();
         }
     }
 
@@ -369,9 +502,11 @@ namespace Silly::Concert {
     }
 
     void Register() {
-        toggle = &Registry::AddToggle(Category::kRoom, kTitle, "Starts the Titanic concert for every menu user in this room, turn it off to stop it", Watch, Ask, Stop);
-        toggle->supported = Stage::Supported;
-        toggle->shown = [] { return Online::Role() == Online::kOwner; };
-        toggle->remembered = false;
+        for (Event& event : events) {
+            event.toggle = &Registry::AddToggle(Category::kRoom, event.title, event.about, [&event] { Watch(event); }, [&event] { Ask(event); }, [&event] { Stop(event); });
+            event.toggle->supported = Stage::Supported;
+            event.toggle->shown = [] { return Online::Role() == Online::kOwner; };
+            event.toggle->remembered = false;
+        }
     }
 }

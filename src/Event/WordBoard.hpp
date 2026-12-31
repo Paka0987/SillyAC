@@ -8,7 +8,7 @@
 namespace Silly {
     class WordBoard {
     public:
-        WordBoard(const std::string& words, float width);
+        WordBoard(const std::string& words, float width, bool front = false);
 
         bool Alive() const { return holder.Alive() && surface.Alive(); }
         void Draw(Scene::Vector3 place, Scene::Quaternion facing, float time, bool visible, float seconds);
@@ -19,7 +19,7 @@ namespace Silly {
         Lyrics lyrics;
         float unit;
         Scene::Holder holder{false};
-        Scene::Surface surface{holder};
+        Scene::Surface surface;
         Canvas::Mesh mesh;
         int line = -1;
         float alpha = 0.0f;

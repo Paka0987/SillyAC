@@ -403,6 +403,9 @@ namespace Silly {
         Setting& showMenuUser = Toggle("Menu", "show_menu_user", "Show Others I Use This Menu", true);
         Setting& menuOnline = Toggle("Menu", "menu_online", "Connect To Menu Server", true);
         Setting& watchEvents = Toggle("Menu", "watch_events", "Watch The Owner's Events", true);
+        Setting& eventMusic = Toggle("Menu", "event_music", "Event Music Plays Through My Mic", true);
+        Setting& eventScope = Choice("", "event_scope", "Events Are For", 0, {"This Room", "Every Menu User"});
+        Setting& messageScope = Choice("", "message_scope", "Messages Go To", 0, {"This Room", "Every Menu User", "One Menu User"});
         Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
         Setting& joinable = Toggle("Online", "joinable", "Joinable", true);
 

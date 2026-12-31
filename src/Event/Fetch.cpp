@@ -4,6 +4,7 @@
 #include "Online.hpp"
 #include "Sha256.hpp"
 
+#include <android/log.h>
 #include <json.hpp>
 
 #include <algorithm>
@@ -40,11 +41,11 @@ namespace Silly {
             return sum.Finish() == expected.sha256;
         }
 
-        void KeepOnly(const std::filesystem::path& folder, const std::string& name) {
+        void KeepOnly(const std::filesystem::path& folder, const std::vector<std::string>& names) {
             std::error_code ignored;
             std::vector<std::filesystem::path> old;
             for (std::filesystem::directory_iterator entry(folder, ignored), end; !ignored && entry != end; entry.increment(ignored)) {
-                if (entry->path().filename() != name) old.push_back(entry->path());
+                if (std::find(names.begin(), names.end(), entry->path().filename().string()) == names.end()) old.push_back(entry->path());
             }
             for (const auto& file : old) std::filesystem::remove(file, ignored);
         }
@@ -61,20 +62,33 @@ namespace Silly {
     void Fetch::Run(const std::shared_ptr<Body>& body, const std::string& show) {
         const nlohmann::json info = nlohmann::json::parse(Online::EventText(show, "quest.json"));
         if (info.at("format").get<int>() != kFormat) throw std::runtime_error("Update the menu to see this event");
-        const std::string name = FileName(info, "file");
-        const Net::Expected expected{info.at("size").get<std::size_t>(), info.at("sha256").get<std::string>()};
-        if (expected.size > kLargest) throw std::runtime_error("The event is too big");
         const std::filesystem::path folder = Config::Folder() / "Events" / show;
-        std::filesystem::create_directories(folder);
-        KeepOnly(folder, name);
-        Files files{folder / name, ""};
-        if (!Same(files.scenery, expected)) {
+        const auto get = [&](const nlohmann::json& from) {
+            const std::string name = FileName(from, "file");
+            const Net::Expected expected{from.at("size").get<std::size_t>(), from.at("sha256").get<std::string>()};
+            if (expected.size > kLargest) throw std::runtime_error("The event is too big");
+            if (Same(folder / name, expected)) return folder / name;
             body->downloading = true;
             const std::filesystem::path part = folder / (name + ".part");
             Online::EventFile(show, name, part, expected, [&body](std::size_t) { return !body->stopped.load(); });
-            std::filesystem::rename(part, files.scenery);
+            std::filesystem::rename(part, folder / name);
+            return folder / name;
+        };
+        const bool song = info.contains("song");
+        std::vector<std::string> names{FileName(info, "file")};
+        if (song) names.push_back(FileName(info["song"], "file"));
+        std::filesystem::create_directories(folder);
+        KeepOnly(folder, names);
+        Files files;
+        files.scenery = get(info);
+        if (song) {
+            try {
+                files.song = get(info["song"]);
+            } catch (const std::exception& error) {
+                __android_log_print(ANDROID_LOG_WARN, "SillyAC", "event song: %s", error.what());
+            }
         }
-        files.words = Online::EventText(show, FileName(info, "words"));
+        if (info.contains("words")) files.words = Online::EventText(show, FileName(info, "words"));
         std::scoped_lock guard(body->lock);
         body->files = std::move(files);
     }

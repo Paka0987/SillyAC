@@ -91,7 +91,7 @@ namespace Silly {
             if (!bundle.Get() && opening.Get()) bundle.Set(Opened()[opening.Get()]());
             Close(bundle.Get());
         } catch (...) {
-            Runtime::Notify("Titanic Concert", "The scenery could not be cleared, restart the game");
+            Runtime::Notify("Event", "The scenery could not be cleared, restart the game");
         }
     }
 
@@ -100,7 +100,7 @@ namespace Silly {
         if (!bundle.Get()) {
             if (!Done(opening)) return false;
             ::AssetBundle* opened = Opened()[opening.Get()]();
-            if (!opened || !opened->Alive()) throw std::runtime_error("The concert file could not be opened");
+            if (!opened || !opened->Alive()) throw std::runtime_error("The event file could not be opened");
             bundle.Set(opened);
             loading.Set(Loader()[opened](BNM::CreateMonoString("show"), ::GameObject::GetType()));
             reading.Set(Loader()[opened](BNM::CreateMonoString("timeline"), Engine("TextAsset").GetMonoType()));
@@ -114,7 +114,7 @@ namespace Silly {
     void Stage::Build() {
         UnityObject* original = Loaded()[loading.Get()]();
         UnityObject* text = Loaded()[reading.Get()]();
-        if (!original || !original->Alive() || !text || !text->Alive()) throw std::runtime_error("The concert file is damaged");
+        if (!original || !original->Alive() || !text || !text->Alive()) throw std::runtime_error("The event file is damaged");
         Array<BNM::Types::byte>* bytes = Bytes()[text]();
         auto next = std::make_unique<Timeline>(std::string(reinterpret_cast<const char*>(bytes->GetData()), static_cast<std::size_t>(bytes->GetSize())));
         auto* made = reinterpret_cast<::GameObject*>(::GameObject::Instantiate(original));
@@ -133,7 +133,7 @@ namespace Silly {
             floe.object.Set(nodes[i]->GetGameObject());
             floe.on = floe.object.Get()->GetActiveSelf();
         }
-        if (static_cast<int>(nodes.size()) != next->nodes || names != next->names) throw std::runtime_error("The concert file is damaged");
+        if (static_cast<int>(nodes.size()) != next->nodes || names != next->names) throw std::runtime_error("The event file is damaged");
         for (const Timeline::Span& span : next->spans) parts[span.node].spans.push_back(span);
         for (auto& [node, part] : parts) {
             part.object.Set(nodes[node]->GetGameObject());
@@ -156,7 +156,7 @@ namespace Silly {
             ::Material* painted = material(renderer);
             ::Shader* shader = painted && painted->Alive() ? painted->GetShader() : nullptr;
             if (!checked.insert(shader).second) continue;
-            if (!shader || !usable(shader)) throw std::runtime_error("This headset can't show the concert");
+            if (!shader || !usable(shader)) throw std::runtime_error("This headset can't show the event");
         }
     }
 

@@ -379,6 +379,9 @@ namespace Silly {
         extern Setting& showMenuUser;
         extern Setting& menuOnline;
         extern Setting& watchEvents;
+        extern Setting& eventMusic;
+        extern Setting& eventScope;
+        extern Setting& messageScope;
         extern Setting& showMyCrown;
         extern Setting& joinable;
         extern Setting& botVoice;

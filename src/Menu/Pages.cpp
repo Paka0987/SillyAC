@@ -6,6 +6,8 @@
 #include "Goop.hpp"
 #include "GoopStore.hpp"
 #include "Kits.hpp"
+#include "MenuUsers.hpp"
+#include "Message.hpp"
 #include "Mods.hpp"
 #include "Whitelist.hpp"
 #include "Music.hpp"
@@ -224,6 +226,7 @@ namespace Silly::Pages {
             rows.push_back(SettingRow(Options::showMenuUser));
             rows.push_back(SettingRow(Options::menuOnline));
             rows.push_back(SettingRow(Options::watchEvents));
+            rows.push_back(SettingRow(Options::eventMusic));
             return rows;
         }
 
@@ -369,6 +372,25 @@ namespace Silly::Pages {
             return rows;
         }
 
+        std::vector<Row> OwnerRows() {
+            std::vector<Row> rows{SettingRow(Options::eventScope), SettingRow(Options::messageScope)};
+            if (Options::messageScope.Int() == Message::kUser) {
+                for (const auto& [id, name] : MenuUsers::InRoom()) {
+                    Row row = ActionRow("Message " + name, "Your messages go to this menu user", [id = id] { Message::Pick(id); });
+                    row.fixed = false;
+                    row.active = Message::Picked() == id;
+                    rows.push_back(std::move(row));
+                }
+            }
+            const auto send = [](const std::string& text) { Runtime::Post([text] { Message::Send(text); }); };
+            rows.push_back(AskRow("Type A Message", "Dims their view, the bot voice reads it and subtitles show it", {"Message", "", send}));
+            for (const std::string& name : Message::Names()) {
+                rows.push_back(ActionRow("Send " + name, "Sends this text from SillyAC/Messages. Add your own txt files there", [name] { Runtime::Post([name] { Message::SendSaved(name); }); }));
+            }
+            rows.push_back(ActionRow("Stop The Message", "Ends your message for everyone who sees it", [] { Runtime::Post(Message::StopAll); }));
+            return rows;
+        }
+
         std::vector<Row> RoomRows() {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kRoom; });
             for (Row& row : rows) {
@@ -377,6 +399,7 @@ namespace Silly::Pages {
             }
             const auto join = [](const std::string& text) { Runtime::Post([text] { Room::Join(text); }); };
             rows.insert(rows.begin() + std::min<std::ptrdiff_t>(1, static_cast<std::ptrdiff_t>(rows.size())), AskRow("Join A Code", "Type the code of any room", {"Room code", "", join}));
+            if (Online::Role() == Online::kOwner) Append(rows, OwnerRows());
             const std::string code = Room::Code();
             const std::size_t players = Runtime::Players().size() + 1;
             rows.push_back(ActionRow(code.empty() ? "You are not in a room" : "You are in " + code + " with " + std::to_string(players) + (players == 1 ? " player" : " players"), "The code of the room you are in", {}));

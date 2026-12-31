@@ -105,6 +105,7 @@ namespace Silly {
             Samples samples;
             double position = 0.0;
             float gain = 1.0f;
+            double rate = Pack::kClipRate;
         };
 
         enum Path { WebRtc, Photon };
@@ -122,6 +123,7 @@ namespace Silly {
 
         std::mutex lock;
         std::vector<Voice> voices;
+        Samples spoken;
         Board board;
         int request = 0;
         std::string preparedName;
@@ -200,7 +202,7 @@ namespace Silly {
             for (std::int32_t frame = 0; frame < frames; ++frame) {
                 float value = 0.0f;
                 for (Voice& voice : voices) {
-                    value += Next(voice.samples, voice.position, Pack::kClipRate / rate, 0.0) * voice.gain;
+                    value += Next(voice.samples, voice.position, voice.rate / rate, 0.0) * voice.gain;
                 }
                 if (board.samples) value += Next(board.samples, board.heard, kBoardRate / rate, board.dance) * boardGain;
                 value = std::clamp(value, -1.0f, 1.0f);
@@ -791,6 +793,23 @@ namespace Silly {
             std::scoped_lock guard(lock);
             if (Finished()) board = {};
             return board.name.empty() || board.name == name;
+        }
+
+        void Hush() {
+            std::scoped_lock guard(lock);
+            std::erase_if(voices, [](const Voice& voice) { return voice.samples == spoken; });
+            spoken = nullptr;
+        }
+
+        void Speak(const std::vector<std::int16_t>& speech, int rate) {
+            Hush();
+            const auto track = std::make_shared<Track>(speech);
+            {
+                std::scoped_lock guard(lock);
+                spoken = track;
+                voices.push_back({track, 0.0, Options::boardVolume.Float(), static_cast<double>(rate)});
+            }
+            Wake();
         }
 
         void PlaySamples(const std::string& name, const std::vector<std::int16_t>& speech, int rate) {

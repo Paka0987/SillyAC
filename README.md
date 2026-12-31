@@ -37,7 +37,7 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Experimental | Giant Water Ball, Bot Movement, Sell From Anywhere, Increase Sell Value, Il2Cpp Dump, Dev Mode |
 | Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
-| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. The owner of the menu also has the Titanic Concert here |
+| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. The owner of the menu also has events and messages here |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Plugins | Mods made by other people, each plugin with its own page |
 | Experimental | Giant Water Ball, Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |
@@ -64,24 +64,36 @@ The **Online** page shows how many people are using the menu right now and who i
 - **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on. The owner sees their own crown by looking up, and **See My Crown** hides it from them.
 - When a newer release is out, a message tells you and **Update Available** shows at the top of the page. Open the launcher and press **Update**.
 - **Show Others I Use This Menu** hides you when it is off. You also stop seeing others and the owner's events then.
-- **Watch The Owner's Events** shows events like the Titanic Concert. Turn it off if you do not want to see them.
+- **Watch The Owner's Events** shows the owner's events and messages. Turn it off if you do not want to see them.
+- **Event Music Plays Through My Mic** lets your mic play the music of an event for the people around you.
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
 
 The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
 
-## Titanic Concert
+## Events
 
-A three minute concert on the sea that everyone with this menu sees at the same moment. Only the owner of the menu can start it, with **Titanic Concert** in **Room**. Other people do not see the switch, and the server refuses everyone else.
+Shows that everyone with this menu sees at the same moment. Only the owner of the menu can start them in **Room**. Other people do not see the switches, and the server refuses everyone else.
 
-1. The owner stands where the crowd should be, looks to where the ship should appear and turns on **Titanic Concert**. Pick a flat, open place.
-2. A 20 second countdown runs for every menu user in the room. The scenery is about 11 MB and is downloaded once, the first time you see the event.
-3. The map disappears and everyone floats on a piece of ice in front of the ship, with lyrics, fireworks and low gravity. After the show the map comes back.
+- **Titanic Concert** is a three minute concert on the sea. Everyone floats on a piece of ice in front of the ship, with lyrics and fireworks.
+- **Travis Concert** is a three minute show with a 40 meter tall Travis who dances over everyone, with stars, light pillars and a glowing floor.
 
-- People who join the room during the show join in at the right moment.
-- The song plays through the owner's mic, so stay close to the owner to hear it. It is not part of this menu: the owner puts the file in `Sounds`, with "Juice" and "Titanic" in its name.
+1. **Events Are For** picks who sees it: **This Room** or **Every Menu User** in every room.
+2. The owner stands where the crowd should be, looks to where the show should appear and turns the event on. Pick a flat, open place. In other rooms the show appears around the people there.
+3. A countdown runs, 20 seconds for a room and 45 seconds for everyone. The scenery is 5 to 11 MB and is downloaded once, the first time you see the event.
+4. The map disappears and the show starts, with low gravity. After it the map comes back.
+
+- People who join during the show join in at the right moment. An event for everyone follows you when you change rooms.
+- The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. **Event Music Plays Through My Mic** in **Online** turns yours off.
+- The Travis Concert brings its own original music. If you have the real song, put it in `Sounds` with "Travis" and "Concert" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
-- Turning **Titanic Concert** off stops it for everyone.
-- Players without the menu see nothing, but they hear the song.
+- Turning the event off stops it for everyone.
+
+## Messages from the owner
+
+The owner can send a message to **This Room**, **Every Menu User** or **One Menu User**, picked with **Messages Go To** in **Room**. Your view gets darker, the bot voice reads the message and subtitles show the words. Only you hear it, it does not go through your mic.
+
+- **Type A Message** sends what the owner types. Every `.txt` file in `Messages` gets its own **Send** button, and **Stop The Message** ends it for everyone.
+- You can still see and move. Turn off **Watch The Owner's Events** in **Online** if you do not want messages and events.
 
 ## Goop builds
 
@@ -449,7 +461,8 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | `plugins.json` | Which plugins you trust |
 | `builds/` | Saved builds from Builder Mode |
 | `goop/` | Saved goop builds |
-| `Events/` | Scenery of the owner's events, downloaded when one starts |
+| `Events/` | Scenery and music of the owner's events, downloaded when one starts |
+| `Messages/` | The owner's saved messages, `.txt` |
 | `waypoints.json` | Your waypoints and home |
 | `kit.json` | Your item kit |
 | `account.json` | Your random account for the menu server. Do not share it |
@@ -463,7 +476,7 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `src/Main.cpp` | Library entry point and update loop |
 | `src/Core` | Mod and setting registry, config, item and monster names |
-| `src/Event` | The Titanic Concert: download, scenery, lyrics and hiding the map |
+| `src/Event` | Events and messages: download, scenery, lyrics, subtitles and hiding the map |
 | `src/Game` | Game and Unity bindings, input, gun pointer, spawn safety |
 | `src/Menu` | Touch board, pages, drawing code and themes |
 | `src/Mods` | The mods |

@@ -141,6 +141,7 @@ add_library(SillyAC SHARED
         src/Event/Fetch.cpp
         src/Event/Lyrics.cpp
         src/Event/MapHide.cpp
+        src/Event/Message.cpp
         src/Event/Stage.cpp
         src/Event/Timeline.cpp
         src/Event/WordBoard.cpp

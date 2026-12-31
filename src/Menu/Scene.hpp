@@ -79,7 +79,7 @@ namespace Silly::Scene {
         std::unique_ptr<Body> body;
     };
 
-    enum class Depth { Solid, Decal, Guard };
+    enum class Depth { Solid, Decal, Guard, Front };
 
     bool SolidShapes();
 
