@@ -691,6 +691,7 @@ namespace Silly::Mods {
         CleanMic::Register();
         ItemWeight::Register();
         OwnerControl::Register();
+        MonsterGrab::Register();
         Whitelist::Register();
 
         AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", PlayerTracers, {}, [] { playerTracers.Clear(); });

@@ -35,7 +35,6 @@ namespace Silly::Concert {
         constexpr double kVoiceDelay = 0.2;
         constexpr double kOwnerGone = 10.0;
         constexpr double kWarmUp = 0.7;
-        constexpr float kStride = 8.0f;
         constexpr float kOnIce = 1.4f;
 
         struct Event {
@@ -44,13 +43,15 @@ namespace Silly::Concert {
             std::vector<std::string> song;
             const char* missing;
             double tooLate;
+            float stride;
             const char* about;
             Mod* toggle = nullptr;
         };
 
         Event events[] = {
-            {"Titanic Concert", "titanic", {"juice", "titanic"}, "Put the song in SillyAC/Sounds, its name needs Juice and Titanic", 165.0, "Starts the Titanic concert, Events Are For picks who sees it. Turn it off to stop it"},
-            {"Travis Concert", "travis", {"travis", "concert"}, nullptr, 180.0, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Titanic Concert", "titanic", {"juice", "titanic"}, "Put the song in SillyAC/Sounds, its name needs Juice and Titanic", 165.0, 8.0f, "Starts the Titanic concert, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Travis Concert", "travis", {"travis", "concert"}, nullptr, 180.0, 8.0f, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Stickman Fight", "fight", {"stickman", "fight"}, nullptr, 285.0, 4.0f, "Boreal and Cinder fight with ice and lava for 5 minutes, Events Are For picks who sees it. Turn it off to stop it"},
         };
 
         struct Rider {
@@ -323,7 +324,8 @@ namespace Silly::Concert {
             run.centre.y += std::fabs(climb) > kJump ? climb : climb * (1.0f - std::exp(-kEase * seconds));
             const Vector3 away(head.x - run.centre.x, 0.0f, head.z - run.centre.z);
             const float far = away.magnitude();
-            if (far > kStride) run.centre = run.centre + away * ((far - kStride) / far);
+            const float stride = run.event.stride;
+            if (far > stride) run.centre = run.centre + away * ((far - stride) / far);
         }
 
         void Carry(Vector3& ice, Vector3 head) {

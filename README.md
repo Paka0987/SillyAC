@@ -28,11 +28,10 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Enabled Mods / Favorite Mods | Quick access to what you use |
 | Movement | Car Mode (with a plane, a jet and a helicopter), Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
-| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Clean Mic, Long Arms, Quick Wheel, Punch Mod, money |
+| Yourself | Rig (Ghost Monkey, Invisible and more), RPC Blocker, Size Changer, Voice Changer, Clean Mic, Long Arms, Quick Wheel, Punch Mod, No Monster Grab, money |
 | Visual | ESP, Night Vision, Head Lamp, Radar, Wrist Info, Unlock All Cosmetics |
 | Visual | ESP (radar, names, boxes, tracers, Breadcrumb Trail), Night Vision, Head Lamp, Wrist Info, Performance Mode |
 | Items | Spawn Items, Item Kit, Bags, Item Abilities (Water Shapes, Water Stream, Rain, Flood, Red And Blue, Item Black Hole), Edit Items, Loot, Builder, Goop Builds, Prefabs, Item Lock, Grab Anywhere, Recall Item, Bring My Items, Item Finder |
-| Monsters | No Monster Grab, Monster Shield, Monster Alarm, Freeze Monsters, Kill All Monsters, Rainbow Monsters |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Dragon Ball (Super Saiyan, Kamehameha, Ki Blasts, Spirit Bomb, Destructo Disc, Instant Transmission), Powers Hurt Players, Projectile Gun |
 | Experimental | Giant Water Ball, Bot Movement, Sell From Anywhere, Increase Sell Value, Il2Cpp Dump, Dev Mode |
 | Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
@@ -76,15 +75,16 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 
 - **Titanic Concert** is a three minute concert on the sea. Everyone floats on a piece of ice in front of the ship, with lyrics and fireworks.
 - **Travis Concert** is a three minute show with a 40 meter tall Travis who dances over everyone, with stars, light pillars and a glowing floor.
+- **Stickman Fight** is a five minute fight between two stickmen, Boreal with ice and Cinder with lava. Halfway through, each of them opens a world of their own and the two worlds clash.
 
 1. **Events Are For** picks who sees it: **This Room** or **Every Menu User** in every room.
 2. The owner stands where the crowd should be, looks to where the show should appear and turns the event on. Pick a flat, open place. In other rooms the show appears around the people there.
-3. A countdown runs, 20 seconds for a room and 45 seconds for everyone. The scenery is 5 to 11 MB and is downloaded once, the first time you see the event.
+3. A countdown runs, 20 seconds for a room and 45 seconds for everyone. The scenery is 5 to 13 MB and is downloaded once, the first time you see the event.
 4. The map disappears and the show starts, with low gravity. After it the map comes back.
 
 - People who join during the show join in at the right moment. An event for everyone follows you when you change rooms.
 - The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. **Event Music Plays Through My Mic** in **Online** turns yours off.
-- The Travis Concert brings its own original music. If you have the real song, put it in `Sounds` with "Travis" and "Concert" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
+- The Travis Concert and the Stickman Fight bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert" or with "Stickman" and "Fight" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
 - Turning the event off stops it for everyone.
 
@@ -173,8 +173,7 @@ Every build gets a code while you are online. Others type it in **Add Build By C
 - **Money Bags** are green bags full of gold bars, gold coins, rubies, gold ore, trophies and one money gun. Sell the bag itself: it is worth 1,000,000 on its own. **Money Bag Worth** in **Bag Settings** goes from 10,000 to 5,000,000. If the machine does not take bags, a gold bar with that worth drops next to it.
 - **Bags In Bags** (Items > Bags) lets you drop a closed bag into an open one. It keeps everything inside and comes out full again. A bag that already holds a bag does not fit into another one. If another player pours it out, the small bag only keeps one thing.
 - The game does not save a bag inside a bag. When you leave, die or stash the big bag, the small bags in it are gone and their things lie directly in the big one, up to 30 in total. Try it with things you don't mind losing first.
-- **No Monster Grab** stops monsters from grabbing, carrying, eating or clinging to you, and stops the kill that comes after it. It works for the Lurkin Tiger, Dactyl, Centipede, Farmer, Giant, Slimey, Puppet, Mimic, Ringmaster, Tube Monster and Gun Blob, and for players who play as a monster. Turn it on while you are held and it frees you. Their normal hits still hurt.
-- **Spawn Monster** and **Monster Gun** show (N/A) for now. The game deletes every monster that its own spawners did not make, and the menu does not get around that.
+- **No Monster Grab** (Yourself) stops monsters from grabbing, carrying, eating or clinging to you, and stops the kill that comes after it. It works for the Lurkin Tiger, Dactyl, Centipede, Farmer, Giant, Slimey, Puppet, Mimic, Ringmaster, Tube Monster and Gun Blob, and for players who play as a monster. Turn it on while you are held and it frees you. Their normal hits still hurt.
 
 ## Item Abilities
 

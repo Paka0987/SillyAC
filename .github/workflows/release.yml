@@ -38,11 +38,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           $tags = gh release list --limit 1000 --json tagName --jq '.[].tagName'
           if ($LASTEXITCODE -ne 0) { throw 'The releases could not be read.' }
-          $last = ($tags | Where-Object { $_ -match '^build-\d+' } | ForEach-Object { [int]($_ -replace '^build-(\d+).*$', '$1') } | Measure-Object -Maximum).Maximum
-          "NUMBER=$([int]$last + 1)" >> $env:GITHUB_ENV
+          $last = [int]($tags | Where-Object { $_ -match '^build-\d+' } | ForEach-Object { [int]($_ -replace '^build-(\d+).*$', '$1') } | Measure-Object -Maximum).Maximum
+          if ("$env:MESSAGE" -match '^Hotfix') {
+            $fix = [int]($tags | Where-Object { $_ -match "^build-$last\.\d+$" } | ForEach-Object { [int]($_ -replace '^.*\.', '') } | Measure-Object -Maximum).Maximum + 1
+            $number = $last
+            $tag = "build-$last.$fix"
+          } else {
+            $number = $last + 1
+            $tag = "build-$number"
+          }
+          "NUMBER=$number" >> $env:GITHUB_ENV
+          "TAG=$tag" >> $env:GITHUB_ENV
 
       - name: Build
         shell: pwsh
@@ -93,5 +103,5 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           $title = "$env:MESSAGE".Split("`n")[0].Trim()
-          if (-not $title) { $title = "Build $env:NUMBER" }
-          gh release create "build-$env:NUMBER" libSillyAC.so launcher/SillyLauncher.apk SillyPluginTemplate.zip ExamplePlugins.zip --target $env:GITHUB_SHA --title $title --notes "Install SillyLauncher.apk on your headset, open it and press Patch or Update. It downloads libSillyAC.so by itself. The older launcher cannot download this menu, so uninstall that one. SillyPluginTemplate.zip is for making your own plugins, and ExamplePlugins.zip has three to try. Built from $env:GITHUB_SHA." --latest
+          if (-not $title) { $title = $env:TAG }
+          gh release create $env:TAG libSillyAC.so launcher/SillyLauncher.apk SillyPluginTemplate.zip ExamplePlugins.zip --target $env:GITHUB_SHA --title $title --notes "Install SillyLauncher.apk on your headset, open it and press Patch or Update. It downloads libSillyAC.so by itself. The older launcher cannot download this menu, so uninstall that one. SillyPluginTemplate.zip is for making your own plugins, and ExamplePlugins.zip has three to try. Built from $env:GITHUB_SHA." --latest
