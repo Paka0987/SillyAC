@@ -219,6 +219,8 @@ namespace Silly::Pages {
             if (!Options::showMenuUser.On()) rows.push_back(ActionRow("You are hidden", "While you are hidden you don't see other menu users either", {}));
             else if (Online::Connected() && rows.back().label.find(" m)") == std::string::npos) rows.push_back(ActionRow("No menu users in your code", "People in your code with this menu show up here", {}));
             Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kOnline; }));
+            rows.push_back(AskRow("Change Nametag Name", "Shows above your own head in game, blank to use your Meta name",
+                                   {"Nametag", Config::Note("nametag"), [](const std::string& text) { Config::SetNote("nametag", text); }}));
             rows.push_back(SettingRow(Options::showMenuUser));
             rows.push_back(SettingRow(Options::menuOnline));
             rows.push_back(SettingRow(Options::watchEvents));
