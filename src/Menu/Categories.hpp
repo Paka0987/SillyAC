@@ -36,9 +36,8 @@ namespace Silly::Category {
     inline constexpr const char* kPrefabs = "Prefabs";
     inline constexpr const char* kPrefabList = "Prefab List";
 
-    inline constexpr const char* kMonsters = "Monsters";
+    inline constexpr const char* kMonsters = "Mob Access";
     inline constexpr const char* kMonsterList = "Monster List";
-    inline constexpr const char* kMobAccess = "Mob Access";
 
     inline constexpr const char* kWeapons = "Weapons";
     inline constexpr const char* kHeldWeapons = "Held Weapons";
@@ -92,7 +91,6 @@ namespace Silly::Category {
             {kPrefabList, kPrefabs},
             {kMonsters, kTop},
             {kMonsterList, kMonsters},
-            {kMobAccess, kTop},
             {kWeapons, kTop},
             {kHeldWeapons, kWeapons},
             {kPowers, kWeapons},
@@ -136,7 +134,8 @@ namespace Silly::Category {
             "Builder Mode", "Undo Block", "Clear Build", "Save Build", "Load Build",
             "Spawn Goop Build",
             "Spawn Prefab", "Prefab Gun", "Prefab Delete Gun", "Delete Last Prefab", "Delete All Prefabs", "Unblock Crashed Spawns",
-            "Spawn Monster", "Monster Gun", "No Monster Grab", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
+            "Start Mob Access Unlock", "Cancel Mob Access Unlock", "Relock Mob Access",
+            "Spawn Monster", "Monster Gun", "Delete My Monster", "No Monster Grab", "Monster Shield", "Monster Alarm", "Freeze Monsters", "Kill All Monsters", "Rainbow Monsters",
             "Projectile Gun", "Spawn Projectiles", "Endless Revolver", "Endless Flare Gun", "Arena Guns", "Get Arena Guns",
             "Infinite Ammo", "Rapid Fire", "No Gun Cooldown", "No Shotgun Cooldown", "No Recoil", "No Laser Overheat", "Infinite Laser Range",
             "Air Strike", "Tracking Missiles", "Hollow Purple", "Item Domain",
@@ -149,7 +148,6 @@ namespace Silly::Category {
             "Silly Bot", "Voice Control", "Test Voice",
             "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User",
             "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Remove Role",
-            "Start Mob Access Unlock", "Cancel Mob Access Unlock", "Relock Mob Access", "Delete My Monster",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
     };
 
@@ -175,7 +173,6 @@ namespace Silly::Category {
             {"Flood", "Abilities"},
             {"Red And Blue", "Abilities"},
             {"Black Hole", "Abilities"},
-            {"Monster", ""},
             {"Mob Access", ""},
             {"Gun", ""},
             {"Weapons", ""},
@@ -212,8 +209,7 @@ namespace Silly::Category {
             {kLoot, "Item"},
             {kBuilder, "Builder"},
             {kPrefabs, "Spawning"},
-            {kMonsters, "Monster"},
-            {kMobAccess, "Mob Access"},
+            {kMonsters, "Mob Access"},
             {kWeapons, "Weapons"},
             {kPowers, "Power"},
             {kJutsus, "Jutsus"},

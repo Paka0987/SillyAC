@@ -457,14 +457,12 @@ namespace Silly::Pages {
         std::vector<std::string> Children(const std::string& parent) {
             const auto& mods = Registry::Mods();
             const bool favourites = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->favourite.load(); });
-            const bool monsters = std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->name == "Spawn Monster" && mod->available.load(); });
-            const bool mobAccess = MobAccess::Unlocked();
+            const bool monsterList = MobAccess::Unlocked() && std::any_of(mods.begin(), mods.end(), [](const auto& mod) { return mod->name == "Spawn Monster" && mod->available.load(); });
             std::vector<std::string> names;
             for (const Page& page : Tree()) {
                 if (page.parent != parent) continue;
                 if (page.name == kFavourites && !favourites) continue;
-                if (page.name == Category::kMonsterList && !monsters) continue;
-                if (page.name == Category::kMobAccess && !mobAccess) continue;
+                if (page.name == Category::kMonsterList && !monsterList) continue;
                 names.push_back(page.name);
             }
             return names;

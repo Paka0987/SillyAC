@@ -108,12 +108,15 @@ namespace Silly::MobAccess {
     }
 
     void Register() {
-        Registry::AddButton(Category::kMonsters, "Start Mob Access Unlock",
-                            "Press, then hold both grips and both triggers for 5 seconds to unlock Mob Access",
-                            ArmUnlock);
-        Registry::AddButton(Category::kMonsters, "Cancel Mob Access Unlock",
-                            "Stops a Mob Access unlock in progress", CancelUnlock);
-        Registry::AddButton(Category::kMonsters, "Relock Mob Access",
-                            "Locks Mob Access again and clears your one monster", Relock);
+        Mod& start = Registry::AddButton(Category::kMonsters, "Start Mob Access Unlock",
+                                         "Press, then hold both grips and both triggers for 5 seconds to unlock Mob Access",
+                                         ArmUnlock);
+        Mod& cancel = Registry::AddButton(Category::kMonsters, "Cancel Mob Access Unlock",
+                                          "Stops a Mob Access unlock in progress", CancelUnlock);
+        Mod& relock = Registry::AddButton(Category::kMonsters, "Relock Mob Access",
+                                          "Locks Mob Access again and clears your one monster", Relock);
+        start.shown = [] { return !Unlocked(); };
+        cancel.shown = [] { return Arming(); };
+        relock.shown = [] { return Unlocked(); };
     }
 }

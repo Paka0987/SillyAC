@@ -224,8 +224,8 @@ namespace Silly {
         Setting& lootNameRange = Integer("Visual", "loot_name_range", "Loot Names Range (m)", 15, 5, 60, 5);
         Setting& radarRange = Integer("Visual", "radar_range", "Radar Range (m)", 30, 10, 100, 5);
 
-        Setting& alarmRange = Integer("Monster", "alarm_range", "Alarm Range (m)", 20, 5, 60, 5);
-        Setting& shieldRange = Integer("Monster", "shield_range", "Shield Range (m)", 5, 2, 20);
+        Setting& alarmRange = Integer("Mob Access", "alarm_range", "Alarm Range (m)", 20, 5, 60, 5);
+        Setting& shieldRange = Integer("Mob Access", "shield_range", "Shield Range (m)", 5, 2, 20);
 
         Setting& lootRange = Integer("Item", "loot_range", "Nearby Loot Range (m)", 10, 3, 40);
 

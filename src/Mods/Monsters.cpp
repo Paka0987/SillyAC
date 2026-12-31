@@ -47,6 +47,31 @@ namespace Silly::Monsters {
             return method;
         }
 
+        BNM::Method<Il2CppObject*>& MobPrefab() {
+            static BNM::Method<Il2CppObject*> method = Find("PrefabGenerator").GetMethod("GetMobPrefab", 1);
+            return method;
+        }
+
+        BNM::Method<std::uint32_t>& PrefabNetId() {
+            static BNM::Method<std::uint32_t> method = BNM::Class("Fusion", "NetworkObject").GetMethod("get_Id", 0);
+            return method;
+        }
+
+        BNM::Method<void>& AllowMob() {
+            static BNM::Method<void> method = Find("MobSpawnValidator").GetMethod("AddAllowMob", 1);
+            return method;
+        }
+
+        void Whitelist(BNM::Types::byte id) {
+            if (!AllowMob().IsValid() || !MobPrefab().IsValid() || !PrefabNetId().IsValid()) return;
+            Il2CppObject* prefab = MobPrefab()(id);
+            if (!prefab) return;
+            auto* component = reinterpret_cast<::Component*>(prefab);
+            if (!component || !component->Alive()) return;
+            const std::uint32_t netId = PrefabNetId()[component]();
+            AllowMob()(netId);
+        }
+
         std::string Name(const std::string& controller) {
             constexpr std::string_view suffix = "Controller";
             if (controller == "GiantController") return "GiantThrower";
@@ -85,7 +110,11 @@ namespace Silly::Monsters {
         return !spawned.IsValid() || spawned(monster);
     }
 
-    bool CanSpawn() { return Spawner().IsValid() && Find("MobID").IsValid() && !Find("MobSpawnValidator").IsValid(); }
+    bool CanSpawn() {
+        if (!Spawner().IsValid() || !Find("MobID").IsValid()) return false;
+        if (!Find("MobSpawnValidator").IsValid()) return true;
+        return AllowMob().IsValid() && MobPrefab().IsValid() && PrefabNetId().IsValid();
+    }
 
     bool MineAlive() { return MineLive(); }
 
@@ -127,6 +156,7 @@ namespace Silly::Monsters {
         }
         if (!SpawnGuard::Begin(name)) return;
         Remember();
+        Whitelist(*id);
         void* const none = nullptr;
         const SpawnOperation operation = Spawner()(*id, position, Quaternion(0.0f, 0.0f, 0.0f, 1.0f), none, none, none);
         if (!operation.runner && !operation.value) {

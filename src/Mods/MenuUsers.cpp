@@ -21,6 +21,22 @@ namespace Silly::MenuUsers {
         constexpr std::uintptr_t kCrownLabel = 2;
         constexpr std::uintptr_t kMyCrownLabel = 3;
         constexpr float kGold[] = {1.0f, 0.8f, 0.15f};
+        constexpr float kAdminColor[] = {1.0f, 0.35f, 0.35f};
+        constexpr float kHostColor[] = {0.35f, 0.8f, 1.0f};
+        constexpr float kTesterColor[] = {0.4f, 0.95f, 0.5f};
+
+        const char* RoleText(int role) {
+            if (role == 3) return "Admin";
+            if (role == 2) return "Event Host";
+            if (role == 1) return "Beta Tester";
+            return nullptr;
+        }
+
+        std::array<float, 3> RoleColor(int role) {
+            if (role == 3) return {kAdminColor[0], kAdminColor[1], kAdminColor[2]};
+            if (role == 2) return {kHostColor[0], kHostColor[1], kHostColor[2]};
+            return {kTesterColor[0], kTesterColor[1], kTesterColor[2]};
+        }
 
         struct User {
             Ref<NetPlayer> player;
@@ -67,6 +83,7 @@ namespace Silly::MenuUsers {
         void Greet(std::uint32_t id, const std::string& name, int role) {
             if (!announced.insert(id).second) return;
             if (role == Online::kOwner) Runtime::Notify("Owner", name + " made Silly.AC and is here");
+            else if (const char* tag = RoleText(role)) Runtime::Notify(tag, name + " is here");
             else Runtime::Notify("Menu User", name + " is using Silly.AC");
         }
 
@@ -161,9 +178,19 @@ namespace Silly::MenuUsers {
 
     void Tick() {
         const auto owner = std::find_if(users.begin(), users.end(), [](const User& user) { return user.role == Online::kOwner; });
-        ::Transform* head = owner != users.end() ? HeadOf(*owner) : nullptr;
-        if (head) DrawTheirs(head->GetPosition());
+        ::Transform* ownerHead = owner != users.end() ? HeadOf(*owner) : nullptr;
+        if (ownerHead) DrawTheirs(ownerHead->GetPosition());
         if (Online::Role() == Online::kOwner && Options::showMyCrown.On()) DrawMine();
+        std::uintptr_t key = 0x10;
+        for (const User& user : users) {
+            const char* label = RoleText(user.role);
+            if (!label) continue;
+            ::Transform* head = HeadOf(user);
+            if (!head) continue;
+            const Vector3 position = head->GetPosition();
+            const float size = std::max(Vector3::Distance(player->Head()->GetPosition(), position) * 0.045f, 0.22f);
+            Labels::Draw(key++, label, position + kUp * (0.42f + size * 0.5f), size * 0.55f, RoleColor(user.role));
+        }
     }
 
     std::vector<std::pair<std::uint32_t, std::string>> InRoom() {
