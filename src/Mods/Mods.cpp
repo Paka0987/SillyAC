@@ -43,6 +43,7 @@
 #include "MenuUsers.hpp"
 #include "Missiles.hpp"
 #include "MonsterGrab.hpp"
+#include "MobAccess.hpp"
 #include "Monsters.hpp"
 #include "Motion.hpp"
 #include "Movement.hpp"
@@ -649,16 +650,22 @@ namespace Silly::Mods {
         });
         addGun(Category::kSpawnItems, "Item Gun", "Spawns the item picked in Item Settings", itemGun, kSpawnRate,
                [](const RaycastHit& hit) { SpawnPickedItem(hit.point + kUp * 0.2f); });
-        addGun(Category::kMonsters, "Monster Gun", "Spawns the monster picked in Item Settings", mobGun, kSpawnRate,
-               [](const RaycastHit& hit) { SpawnPickedMonster(hit.point); });
+        Mod& mobGunMod = AddToggle(Category::kMobAccess, "Monster Gun", "Spawns the monster picked in Item Settings, one at a time",
+                                   [] { mobGun.Tick(ItemMods::SpawnDelay(), [](const RaycastHit& hit) { SpawnPickedMonster(hit.point); }); },
+                                   {}, [] { mobGun.Hide(); }, kGunNames);
+        mobGunMod.shown = MobAccess::Unlocked;
         addGun(Category::kFun, "Effect Gun", "Plays the effect picked in Item Settings", effectGun, 0.2f,
                [](const RaycastHit& hit) { PlayEffect(Effect(), hit.point, Quaternion()); });
 
         AddButton(Category::kSpawnItems, "Spawn Item", "Spawns the picked item at your right hand",
                   [] { SpawnPickedItem(player->RightHand()->GetPosition()); });
-        AddButton(Category::kMonsters, "Spawn Monster", "Spawns the picked monster in front of you", [] {
+        Mod& spawnMobMod = AddButton(Category::kMobAccess, "Spawn Monster", "Spawns the picked monster in front of you, one at a time", [] {
             SpawnPickedMonster(player->Head()->GetPosition() + Flat(player->Head()->GetForward()) * 3.0f);
         });
+        spawnMobMod.shown = MobAccess::Unlocked;
+        Mod& deleteMineMod = AddButton(Category::kMobAccess, "Delete My Monster", "Removes the monster you spawned so you can spawn another",
+                                        [] { Monsters::DeleteMine(); });
+        deleteMineMod.shown = MobAccess::Unlocked;
         AddButton(Category::kPowers, "Hollow Purple", "Red and blue balls merge into a purple ball that shoots forward", HollowPurple::Cast)
                 .supported = HollowPurple::Supported;
         AddButton(Category::kSelf, "Give Self Money", "Adds 999999 to your own money", [] { AddMoney(999999); });
@@ -724,6 +731,7 @@ namespace Silly::Mods {
         CleanMic::Register();
         ItemWeight::Register();
         OwnerControl::Register();
+        MobAccess::Register();
 
         AddToggle(Category::kEsp, "Player Tracers", "Lines from your hand to every player", [] { Tracers(playerTracers, false); }, {}, [] { playerTracers.Clear(); });
         AddToggle(Category::kEsp, "Player Boxes", "Boxes around every player", [] { Boxes(playerBoxes, false); }, {}, [] { playerBoxes.Clear(); });
@@ -742,7 +750,7 @@ namespace Silly::Mods {
         needs({"No Slip"}, [] { return HasField("GorillaLocomotion", "defaultSlideFactor"); });
         needs({"Time Changer"}, [] { return ::Time::TimeScaleSetter().Usable(); });
         needs({"Item Gun", "Spawn Item"}, [] { return HasMethod("PrefabGenerator", "SpawnItem", 5) || HasMethod("PrefabGenerator", "SpawnItem", 4); });
-        needs({"Monster Gun", "Spawn Monster"}, Monsters::CanSpawn, Monsters::kWhyNot);
+        needs({"Monster Gun", "Spawn Monster", "Delete My Monster"}, Monsters::CanSpawn, Monsters::kWhyNot);
         needs({"Effect Gun", "Hand Effects"}, [] { return HasMethod("ParticleManager", "Play", 5); });
         needs({"Sound Button"}, [] { return HasMethod("SFXManager", "PlaySFXNetworked", 4); });
         needs({"Give Self Money"}, [] { return HasMethod("GameManager", "AddPlayerMoney", 1); });
@@ -758,6 +766,7 @@ namespace Silly::Mods {
         const std::vector<NetPlayer*> others = Others();
         MenuUsers::Update(others);
         JoinRandom::Tick();
+        MobAccess::Tick();
         BurgerBot::Update(others);
         ItemLock::Update(others.size());
         std::vector<PlayerEntry> entries;

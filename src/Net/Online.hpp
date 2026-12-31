@@ -53,5 +53,6 @@ namespace Silly::Online {
     void SetJoinable(bool on, const std::string& code);
     void JoinRandom(Found done);
     void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done);
+    void OwnerGrant(std::uint32_t net, const std::string& room, int role, Told done);
     void SetHeard(Heard listener);
 }

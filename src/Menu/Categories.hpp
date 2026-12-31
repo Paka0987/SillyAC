@@ -38,6 +38,7 @@ namespace Silly::Category {
 
     inline constexpr const char* kMonsters = "Monsters";
     inline constexpr const char* kMonsterList = "Monster List";
+    inline constexpr const char* kMobAccess = "Mob Access";
 
     inline constexpr const char* kWeapons = "Weapons";
     inline constexpr const char* kHeldWeapons = "Held Weapons";
@@ -91,6 +92,7 @@ namespace Silly::Category {
             {kPrefabList, kPrefabs},
             {kMonsters, kTop},
             {kMonsterList, kMonsters},
+            {kMobAccess, kTop},
             {kWeapons, kTop},
             {kHeldWeapons, kWeapons},
             {kPowers, kWeapons},
@@ -145,7 +147,9 @@ namespace Silly::Category {
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
-            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User", "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off",
+            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User",
+            "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Remove Role",
+            "Start Mob Access Unlock", "Cancel Mob Access Unlock", "Relock Mob Access", "Delete My Monster",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
     };
 
@@ -172,6 +176,7 @@ namespace Silly::Category {
             {"Red And Blue", "Abilities"},
             {"Black Hole", "Abilities"},
             {"Monster", ""},
+            {"Mob Access", ""},
             {"Gun", ""},
             {"Weapons", ""},
             {"Power", ""},
@@ -208,6 +213,7 @@ namespace Silly::Category {
             {kBuilder, "Builder"},
             {kPrefabs, "Spawning"},
             {kMonsters, "Monster"},
+            {kMobAccess, "Mob Access"},
             {kWeapons, "Weapons"},
             {kPowers, "Power"},
             {kJutsus, "Jutsus"},

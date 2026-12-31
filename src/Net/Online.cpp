@@ -145,12 +145,10 @@ namespace Silly::Online {
                 count = online;
                 role = mine;
             }
-            if (claimed && mine == kOwner) {
+            if (claimed) {
                 std::error_code ignored;
                 std::filesystem::remove(OwnerFile(), ignored);
-                Runtime::Notify("Owner", "You are now the owner of Silly.AC");
-            } else if (claimed) {
-                Runtime::Notify("Owner", "The server did not accept the key in owner.txt");
+                Runtime::Notify("Owner", mine == kOwner ? "You are now the owner of Silly.AC" : "The server did not accept the key in owner.txt, it was removed");
             }
             __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: connected, role %d, %d online", mine, online);
             if (greeted) return;
@@ -441,6 +439,12 @@ namespace Silly::Online {
     void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done) {
         Ask({{"t", "owner_poke"}, {"net", net}, {"room", room}, {"payload", payload}}, [done = std::move(done)](const json& answer) {
             done(Worked(answer), Worked(answer) ? "" : Problem(answer));
+        });
+    }
+
+    void OwnerGrant(std::uint32_t net, const std::string& room, int role, Told done) {
+        Ask({{"t", "owner_grant"}, {"net", net}, {"room", room}, {"role", role}}, [done = std::move(done)](const json& answer) {
+            done(Worked(answer), Worked(answer) ? Text(Part(answer, "data"), "roleName") : Problem(answer));
         });
     }
 

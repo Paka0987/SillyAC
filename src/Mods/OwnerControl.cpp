@@ -62,6 +62,24 @@ namespace Silly::OwnerControl {
             else Runtime::Notify("Owner", "Target is " + name);
         }
 
+        void Grant(int role, const char* readable) {
+            const auto [net, name] = Resolve();
+            if (!net) {
+                Runtime::Notify("Owner", "No menu user picked");
+                return;
+            }
+            const std::string room = MenuUsers::RoomKey();
+            Online::OwnerGrant(net, room, role, [name, readable](bool worked, const std::string& problem) {
+                if (worked) Runtime::Notify("Owner", std::string(readable) + " set on " + name);
+                else Runtime::Notify("Owner", problem);
+            });
+        }
+
+        void GrantPlayer() { Grant(0, "Player"); }
+        void GrantTester() { Grant(1, "Beta Tester"); }
+        void GrantHost() { Grant(2, "Event Host"); }
+        void GrantAdmin() { Grant(3, "Admin"); }
+
         void Apply(const std::string& by, const std::string& payload) {
             const std::string prefix = "set:";
             if (payload.compare(0, prefix.size(), prefix) != 0) return;
@@ -101,8 +119,16 @@ namespace Silly::OwnerControl {
         Mod& showMod = Registry::AddButton(Category::kOnline, "Owner Pick Target", "Shows the name of the menu user in the picked slot", ShowTarget);
         Mod& onMod = Registry::AddButton(Category::kOnline, "Owner Turn Mod On", "Turns the picked mod on for the picked menu user", SendOn);
         Mod& offMod = Registry::AddButton(Category::kOnline, "Owner Turn Mod Off", "Turns the picked mod off for the picked menu user", SendOff);
+        Mod& grantTester = Registry::AddButton(Category::kOnline, "Owner Grant Beta Tester", "Promotes the picked menu user to beta tester", GrantTester);
+        Mod& grantHost = Registry::AddButton(Category::kOnline, "Owner Grant Event Host", "Promotes the picked menu user to event host", GrantHost);
+        Mod& grantAdmin = Registry::AddButton(Category::kOnline, "Owner Grant Admin", "Promotes the picked menu user to admin", GrantAdmin);
+        Mod& grantPlayer = Registry::AddButton(Category::kOnline, "Owner Remove Role", "Takes any staff role back from the picked menu user", GrantPlayer);
         showMod.shown = IsOwner;
         onMod.shown = IsOwner;
         offMod.shown = IsOwner;
+        grantTester.shown = IsOwner;
+        grantHost.shown = IsOwner;
+        grantAdmin.shown = IsOwner;
+        grantPlayer.shown = IsOwner;
     }
 }

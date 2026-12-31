@@ -1,11 +1,13 @@
 #include "Monsters.hpp"
 #include "Core.hpp"
 #include "ItemMods.hpp"
+#include "MobAccess.hpp"
 #include "Prefabs.hpp"
 #include "SpawnGuard.hpp"
 
 #include <cmath>
 #include <list>
+#include <memory>
 #include <optional>
 #include <set>
 
@@ -16,7 +18,6 @@ namespace Silly::Monsters {
         constexpr double kSearchTime = 3.0;
         constexpr double kSearchDelay = 0.25;
         constexpr float kSearchRange = 4.0f;
-        constexpr int kMostAtOnce = 10;
         constexpr const char* kCrashes = "FakeGorilla";
 
         struct SpawnOperation {
@@ -32,6 +33,7 @@ namespace Silly::Monsters {
 
         std::list<Arrival> arrivals;
         std::set<void*> known;
+        std::unique_ptr<Ref<::Component>> mine;
         double nextSearch = 0.0;
 
         BNM::Class MobType() {
@@ -64,10 +66,10 @@ namespace Silly::Monsters {
             for (UnityObject* object : Objects(MobType())) known.insert(object);
         }
 
-        Vector3 Spread(int index) {
-            const float angle = static_cast<float>(index) * 2.4f;
-            const float radius = std::sqrt(static_cast<float>(index));
-            return {std::cos(angle) * radius, 0.0f, std::sin(angle) * radius};
+        bool MineLive() {
+            if (!mine) return false;
+            ::Component* object = mine->Get();
+            return object && object->Alive();
         }
     }
 
@@ -85,7 +87,38 @@ namespace Silly::Monsters {
 
     bool CanSpawn() { return Spawner().IsValid() && Find("MobID").IsValid() && !Find("MobSpawnValidator").IsValid(); }
 
+    bool MineAlive() { return MineLive(); }
+
+    void Forget() {
+        if (mine) mine->Set(nullptr);
+        mine.reset();
+        arrivals.clear();
+    }
+
+    void DeleteMine() {
+        if (!MineLive()) {
+            Runtime::Notify("Mob Access", "You have no monster to delete");
+            return;
+        }
+        Prefabs::Remove(mine->Get());
+        mine->Set(nullptr);
+        mine.reset();
+        arrivals.clear();
+    }
+
     void Spawn(const std::string& controller, Vector3 position) {
+        if (!MobAccess::Unlocked()) {
+            Runtime::Notify("Mob Access", "Locked, unlock it in Monsters first");
+            return;
+        }
+        if (MineLive()) {
+            Runtime::Notify("Mob Access", "You already have one monster, delete it first");
+            return;
+        }
+        if (!arrivals.empty()) {
+            Runtime::Notify("Mob Access", "A monster is still arriving, wait");
+            return;
+        }
         const std::string name = Name(controller);
         const auto id = Id(name);
         if (!id || name == kCrashes) {
@@ -93,21 +126,19 @@ namespace Silly::Monsters {
             return;
         }
         if (!SpawnGuard::Begin(name)) return;
-        if (arrivals.empty()) Remember();
+        Remember();
         void* const none = nullptr;
-        for (int i = 0; i < std::min(Options::spawnAmount.Int(), kMostAtOnce); ++i) {
-            const Vector3 place = position + Spread(i);
-            const SpawnOperation operation = Spawner()(*id, place, Quaternion(0.0f, 0.0f, 0.0f, 1.0f), none, none, none);
-            if (!operation.runner && !operation.value) {
-                Runtime::Notify("Could not spawn " + name, "The game does not allow it here");
-                return;
-            }
-            arrivals.push_back({place, Runtime::Now() + kSearchTime});
+        const SpawnOperation operation = Spawner()(*id, position, Quaternion(0.0f, 0.0f, 0.0f, 1.0f), none, none, none);
+        if (!operation.runner && !operation.value) {
+            Runtime::Notify("Could not spawn " + name, "The game does not allow it here");
+            return;
         }
+        arrivals.push_back({position, Runtime::Now() + kSearchTime});
     }
 
     void Tick() {
         const double now = Runtime::Now();
+        if (mine && !MineLive()) mine.reset();
         if (arrivals.empty() || now < nextSearch) return;
         nextSearch = now + kSearchDelay;
         for (UnityObject* object : Objects(MobType())) {
@@ -119,6 +150,8 @@ namespace Silly::Monsters {
                 known.insert(monster);
                 Prefabs::Track(object);
                 ItemMods::Hold(monster);
+                if (!mine) mine = std::make_unique<Ref<::Component>>();
+                mine->Set(monster);
                 arrivals.erase(arrival);
                 break;
             }
