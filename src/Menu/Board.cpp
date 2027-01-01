@@ -1,5 +1,6 @@
 #include "HandMenu.hpp"
 #include "Canvas.hpp"
+#include "Coach.hpp"
 #include "Core.hpp"
 #include "Online.hpp"
 #include "Pages.hpp"
@@ -81,6 +82,7 @@ namespace Silly::HandMenu {
             kLess = 300,
             kMore = 400,
             kKey = 500,
+            kChoice = 600,
         };
 
         enum class Phase { Closed, Opening, Open, Closing };
@@ -109,8 +111,8 @@ namespace Silly::HandMenu {
 
         std::unique_ptr<Holder> anchor;
         std::unique_ptr<Holder> pointers[2];
-        std::unique_ptr<Surface> boards[2];
-        Canvas::Mesh meshes[2];
+        std::unique_ptr<Surface> boards[3];
+        Canvas::Mesh meshes[3];
         std::vector<Widget> widgets;
         Palette::Look look;
         Finger fingers[2];
@@ -133,6 +135,7 @@ namespace Silly::HandMenu {
         double lastTick = 0.0;
         double now = 0.0;
         float shown = 0.0f;
+        float raised = 0.0f;
 
         std::string category;
         int page = 0;
@@ -152,6 +155,9 @@ namespace Silly::HandMenu {
         Pages::Ask asking;
         Caps caps = Caps::Off;
         Sound::Cue cue = Sound::Cue::Press;
+
+        std::optional<Card> card;
+        bool alone = false;
 
         float Smooth(float t) {
             t = std::clamp(t, 0.0f, 1.0f);
@@ -196,7 +202,7 @@ namespace Silly::HandMenu {
 
         void Say(const std::string& text, double seconds = 6.0) {
             hint = text;
-            hintUntil = now + seconds;
+            hintUntil = now + seconds * (card ? 3.0 : 1.0);
         }
 
         void Refresh() {
@@ -336,6 +342,65 @@ namespace Silly::HandMenu {
             paint.Box(area, 6.0f, usable ? fill : Canvas::Fade(fill, 0.4f));
             draw(usable ? (chosen ? look.onAccent : look.text) : Canvas::Fade(look.dim, 0.6f));
             if (usable) Listen(0, id, area, std::move(press), tip);
+        }
+
+        std::string Settled(const std::string& page) {
+            std::string at = page;
+            while (Pages::Parent(at) != Pages::kMain && Pages::Parent(at) != category) at = Pages::Parent(at);
+            return at;
+        }
+
+        int TabId(const std::string& name) {
+            const auto tab = std::find(tabs.begin(), tabs.end(), name);
+            if (tab == tabs.end()) return 0;
+            const int index = static_cast<int>(tab - tabs.begin());
+            const int sheet = index / TabsPerPage();
+            return sheet == tabPage ? kTab + index % TabsPerPage() : sheet > tabPage ? kTabsNext : kTabsLast;
+        }
+
+        int RowId(const std::string& name) {
+            const auto row = std::find_if(rows.begin(), rows.end(), [&](const Row& entry) { return Clean(entry) == name; });
+            if (row == rows.end()) return 0;
+            const int index = static_cast<int>(row - rows.begin());
+            const int sheet = index / kRows;
+            return sheet != page ? (sheet > page ? kPageNext : kPageLast) : (row->Steps() ? kMore : kRow) + index % kRows;
+        }
+
+        int PageId(const std::string& name) {
+            const std::string next = Settled(name);
+            if (Pages::Parent(next) == category) return RowId(Pages::Label(next));
+            return next == Pages::kSettings ? kSettings : next == Pages::kFavourites ? kFavourite : next == kEnabled ? kEnabledMods : TabId(next);
+        }
+
+        int MarkId(const Mark& mark) {
+            if (typing != Typing::None) return mark.spot == Spot::Done && !typed.empty() ? kDone : 0;
+            switch (mark.spot) {
+                case Spot::Back: return kBack;
+                case Spot::Star: return kFavourite;
+                case Spot::Enabled: return kEnabledMods;
+                case Spot::Gear: return kSettings;
+                case Spot::Glass:
+                case Spot::Done: return kFind;
+                case Spot::Power: return kLeave;
+                case Spot::Sheets: return kPageNext;
+                case Spot::MoreTabs: return kTabsNext;
+                case Spot::Page: return mark.page == category ? 0 : PageId(mark.page);
+                case Spot::Row: return mark.page == category ? RowId(mark.row) : PageId(mark.page);
+                case Spot::None: break;
+            }
+            return 0;
+        }
+
+        void PaintMark(Painter& paint, int board) {
+            constexpr double kBeat = 1.2;
+            const int id = card ? MarkId(card->mark) : 0;
+            const auto widget = std::find_if(widgets.begin(), widgets.end(), [&](const Widget& entry) { return entry.id == id && entry.board == board; });
+            if (id == 0 || widget == widgets.end()) return;
+            const float wave = 0.5f + 0.5f * static_cast<float>(std::sin(now / kBeat * 6.2831853));
+            const float grow = 2.0f + 1.6f * wave;
+            const Colour ink = Canvas::Mix(look.text, look.accent, 0.1f);
+            paint.Box(widget->area.Inset(-grow), 6.0f + grow, Canvas::Fade(ink, 0.14f + 0.2f * wave));
+            paint.Frame(widget->area.Inset(-grow), 6.0f + grow, 2.6f, Canvas::Fade(ink, 0.75f + 0.25f * wave));
         }
 
         void PaintHeader(Painter& paint) {
@@ -578,6 +643,7 @@ namespace Silly::HandMenu {
             PaintTabs(paint);
             PaintList(paint, base);
             PaintFooter(paint);
+            PaintMark(paint, 0);
         }
 
         std::string Cased(const std::string& key) {
@@ -670,6 +736,20 @@ namespace Silly::HandMenu {
             paint.Erase(erase.MidX(), erase.MidY(), 17.0f, look.text, look.row);
             Key(paint, kCancel, place(50.0f), "Cancel", false, [] { TypingEnded(false); });
             Key(paint, kDone, place(50.0f), "Done", true, [] { TypingEnded(true); });
+            PaintMark(paint, 1);
+        }
+
+        void PaintCoach() {
+            Canvas::Mesh& mesh = meshes[2];
+            mesh.Clear();
+            if (!card) return;
+            Painter paint(mesh, Pack::LoadFont());
+            paint.unit = kUnit;
+            paint.originX = kWidth * 0.5f;
+            paint.originY = Coach::kHeight * 0.5f;
+            paint.down = true;
+            const std::vector<Rect> areas = Coach::Paint(paint, *card, look, kWidth, now, [](int choice) { return Pressed(kChoice + choice); });
+            for (std::size_t i = 0; i < areas.size(); ++i) Listen(2, kChoice + static_cast<int>(i), areas[i], card->choices[i].press);
         }
 
         Vector3 FrontOf(float distance, Quaternion& rotation) {
@@ -747,12 +827,23 @@ namespace Silly::HandMenu {
 
         bool Alive() {
             const auto alive = [](const auto& object) { return object && object->Alive(); };
-            return alive(anchor) && alive(boards[0]) && alive(boards[1]) && alive(pointers[0]) && alive(pointers[1]);
+            return alive(anchor) && std::all_of(std::begin(boards), std::end(boards), alive) && alive(pointers[0]) && alive(pointers[1]);
         }
 
+        float Tall(int board) { return board == 0 ? kHeight : board == 1 ? kKeysHeight : Coach::kHeight; }
+
         Vector3 BoardPlace(int board) {
-            const float drop = board == 0 ? 0.0f : (kHeight + kKeysHeight) * 0.5f + kKeysGap;
-            return {0.0f, 0.0f, -drop * kUnit};
+            const float away = (kHeight + Tall(board)) * 0.5f + kKeysGap;
+            const float up = board == 0 ? 0.0f : board == 1 ? -away : away * raised;
+            return {0.0f, 0.0f, up * kUnit};
+        }
+
+        bool Touchable(int board) { return board == 2 ? card.has_value() : phase == Phase::Open && (board == 0 || typing != Typing::None); }
+
+        void Wake(bool on) {
+            anchor->SetActive(on);
+            pointers[0]->SetActive(on);
+            pointers[1]->SetActive(on && floating);
         }
 
         void Prepare() {
@@ -766,8 +857,8 @@ namespace Silly::HandMenu {
             for (auto& pointer : pointers) pointer = std::make_unique<Holder>(true);
             for (auto& board : boards) board = std::make_unique<Surface>(*anchor);
             Attach();
-            anchor->SetActive(false);
-            for (auto& pointer : pointers) pointer->SetActive(false);
+            Wake(false);
+            alone = false;
             if (category.empty()) {
                 category = Pages::Remembered();
                 if (category == Pages::kMain) category = Home();
@@ -800,8 +891,10 @@ namespace Silly::HandMenu {
                 shown = amount >= 1.0f || opening ? 1.0f : 0.0f;
             }
             const Quaternion facing(0.5f, 0.5f, 0.5f, 0.5f);
+            raised = opening || amount > 0.0f ? 1.0f : 0.0f;
             for (int i = 0; i < 2; ++i) boards[i]->SetLocal(BoardPlace(i), facing, scale);
-            pointers[0]->SetScale(Options::pointerSize.Float() * 0.002f * std::max(amount, kTiny));
+            boards[2]->SetLocal(BoardPlace(2), facing, {1, 1, 1});
+            pointers[0]->SetScale(Options::pointerSize.Float() * 0.002f * (card ? 1.0f : std::max(amount, kTiny)));
         }
 
         void Begin(Phase next) {
@@ -813,8 +906,7 @@ namespace Silly::HandMenu {
             if (phase == Phase::Closed && wanted) {
                 if (floating) Float();
                 else if (attachedLeft == Options::rightHanded.On()) Attach();
-                anchor->SetActive(true);
-                pointers[0]->SetActive(true);
+                Wake(true);
                 Refresh();
                 StartTransition(1);
                 for (Finger& finger : fingers) finger = {};
@@ -836,8 +928,7 @@ namespace Silly::HandMenu {
             if (t < 1.0f) return;
             Begin(opening ? Phase::Open : Phase::Closed);
             if (opening) return;
-            anchor->SetActive(false);
-            for (auto& pointer : pointers) pointer->SetActive(false);
+            Wake(card.has_value());
             typing = Typing::None;
         }
 
@@ -871,13 +962,13 @@ namespace Silly::HandMenu {
             Widget* under = nullptr;
             bool touching = false;
             bool near = false;
-            for (int board = 0; board < 2 && !touching; ++board) {
-                if (board == 1 && typing == Typing::None) break;
+            for (int board = 0; board < 3 && !touching; ++board) {
+                if (!Touchable(board)) continue;
                 const Scene::Matrix world = base * Scene::Matrix::From(BoardPlace(board), facing, {1, 1, 1});
                 Vector3 local;
                 if (!world.Inside(point, local)) continue;
                 const float size = std::sqrt(world.x.x * world.x.x + world.x.y * world.x.y + world.x.z * world.x.z);
-                const float tall = board == 0 ? kHeight : kKeysHeight;
+                const float tall = Tall(board);
                 float x = local.x / kUnit + kWidth * 0.5f;
                 float y = tall * 0.5f - local.y / kUnit;
                 const float depth = -local.z / kUnit - radius / std::max(size, 0.0001f) / kUnit;
@@ -939,7 +1030,8 @@ namespace Silly::HandMenu {
         }
 
         void Place(float delta) {
-            const bool shouldFloat = typing != Typing::None || Options::placement.Int() == 1;
+            const bool resting = phase == Phase::Closed && !wanted;
+            const bool shouldFloat = typing != Typing::None || Options::placement.Int() == 1 || resting;
             if (shouldFloat && !floating) Float();
             else if (!shouldFloat && floating) Attach();
             if (floating) FollowBody(delta);
@@ -962,28 +1054,48 @@ namespace Silly::HandMenu {
         lastTick = now;
         gripHeld = buttons.menuGrip;
         ReadMenuButton(buttons.menu);
-        if (phase == Phase::Closed && !wanted) {
+        if (phase == Phase::Closed && !wanted && !card) {
             if (anchor && !Alive()) Discard();
+            else if (anchor && alone) Wake(false);
+            alone = false;
             return;
         }
         Prepare();
-        if (phase != Phase::Closed || wanted) Place(delta);
+        Place(delta);
         for (int i = 0; i < 2; ++i) pointers[i]->SetLocal(PointerOffset(), {0, 0, 0, 1});
         pointers[1]->SetScale(0.01f);
         StepPhase();
-        if (phase == Phase::Closed) return;
+        if (phase == Phase::Closed) {
+            if (!card) return;
+            if (!alone) Wake(true);
+            alone = true;
+            Shape(0.0f, false);
+        }
         look = Palette::Current();
         for (auto& pointer : pointers) pointer->SetColour({look.accent[0], look.accent[1], look.accent[2]});
         pointers[1]->SetActive(floating);
         if (now >= nextRefresh) Refresh();
         widgets.clear();
-        PaintBoard(shown);
-        PaintKeys(shown);
-        if (phase == Phase::Open) {
+        if (phase != Phase::Closed) {
+            PaintBoard(shown);
+            PaintKeys(shown);
+        }
+        PaintCoach();
+        if (phase == Phase::Open || phase == Phase::Closed) {
             Feel(0);
             if (floating) Feel(1);
         }
-        boards[1]->SetActive(typing != Typing::None);
-        for (int i = 0; i < 2; ++i) boards[i]->Draw(meshes[i]);
+        boards[0]->SetActive(phase != Phase::Closed);
+        boards[1]->SetActive(phase != Phase::Closed && typing != Typing::None);
+        boards[2]->SetActive(card.has_value());
+        for (int i = 0; i < 3; ++i) boards[i]->Draw(meshes[i]);
     }
+
+    Screen Look() { return {phase == Phase::Open && wanted, typing != Typing::None, category, query, page, tabPage}; }
+
+    void Show(const std::string& name) {
+        if (category != name && typing == Typing::None) OpenTop(name);
+    }
+
+    void Teach(std::optional<Card> next) { card = std::move(next); }
 }

@@ -102,6 +102,7 @@ namespace Silly::Concert {
 
         std::unique_ptr<Running> now;
         bool leaving = false;
+        std::optional<bool> guarded;
         int finished = 0;
         double pressed = 0.0;
         Event* asked = nullptr;
@@ -184,6 +185,15 @@ namespace Silly::Concert {
             run.ending = true;
             if (stop && run.show.mine) StopForAll();
             if (!reason.empty()) Runtime::Notify(run.event.title, reason);
+        }
+
+        void Protect() {
+            const bool wanted = Options::protectEvents.On();
+            if (!now || !now->show.mine || now->ending || guarded == wanted) return;
+            guarded = wanted;
+            Online::ProtectShow(wanted, [](bool worked, const std::string& problem) {
+                if (!worked) Runtime::Notify("Protect My Events", problem);
+            });
         }
 
         void Listen() {
@@ -430,6 +440,7 @@ namespace Silly::Concert {
             Listen();
             if (!now) return;
             Running& run = *now;
+            Protect();
             WatchOwner(run);
             if (Over(run)) return Forget();
             if (!run.ending) {
@@ -477,6 +488,8 @@ namespace Silly::Concert {
             Online::Show show;
             show.name = event.name;
             show.everywhere = Options::eventScope.Int() == 1;
+            show.guard = Options::protectEvents.On();
+            guarded = show.guard;
             Aim(show);
             Online::PlayShow(show, [&event](bool worked, const std::string& why) { Answer(event, worked, why); });
         }

@@ -23,6 +23,9 @@ namespace Silly::Room {
     std::string Code();
     std::string Last();
     void Join(const std::string& code);
+    bool Supported();
+    void JoinOwn(const std::string& code);
+    void JoinPublic();
     void Register();
     void Tick();
 }

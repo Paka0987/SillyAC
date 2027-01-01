@@ -55,7 +55,9 @@ namespace Silly {
         std::atomic<bool> available{true};
         std::atomic<bool> enabled{false};
         std::atomic<bool> favourite{false};
+        std::atomic<bool> resting{false};
         bool remembered = true;
+        bool always = false;
 
         bool Shown() const { return !shown || shown(); }
     };
@@ -96,6 +98,8 @@ namespace Silly {
         void CheckSupport();
         bool Locked();
         void SetLocked(bool locked);
+        bool Paused();
+        void SetPaused(bool paused);
         void Tick();
         void Notify(const std::string& title, const std::string& message);
         std::vector<Toast> Toasts();
@@ -110,6 +114,7 @@ namespace Silly {
         void Load(int preset);
         void Save(int preset);
         void Flush();
+        bool FirstTime();
         void Tick();
         void ResetLook();
         std::string MenuName();
@@ -392,6 +397,7 @@ namespace Silly {
         extern Setting& eventMusic;
         extern Setting& eventScope;
         extern Setting& messageScope;
+        extern Setting& protectEvents;
         extern Setting& showMyCrown;
         extern Setting& joinable;
         extern Setting& botVoice;

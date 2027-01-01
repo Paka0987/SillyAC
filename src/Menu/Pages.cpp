@@ -74,6 +74,15 @@ namespace Silly::Pages {
             return row;
         }
 
+        Row PlayRow(std::string label, std::string tooltip, std::function<void()> play) {
+            return ActionRow(std::move(label), std::move(tooltip), [play = std::move(play)] {
+                Runtime::Post([play] {
+                    if (Runtime::Paused()) Runtime::Notify("Event", "This is paused until the event is over");
+                    else play();
+                });
+            });
+        }
+
         Row AskRow(std::string label, std::string tooltip, Ask ask) {
             Row row = ActionRow(std::move(label), std::move(tooltip), {});
             row.ask = std::move(ask);
@@ -171,9 +180,7 @@ namespace Silly::Pages {
                 const float y = entry.position[1];
                 const float z = entry.position[2];
                 const std::string mark = onlyMenuUsers && entry.menuRole < Online::kAdmin ? "" : RoleMark(entry.menuRole);
-                rows.push_back(ActionRow(entry.name + mark + distance, "Teleport yourself to this player", [x, y, z] {
-                    Runtime::Post([x, y, z] { Silly::Mods::TeleportTo(x, y, z); });
-                }));
+                rows.push_back(PlayRow(entry.name + mark + distance, "Teleport yourself to this player", [x, y, z] { Silly::Mods::TeleportTo(x, y, z); }));
             }
             return rows;
         }
@@ -184,7 +191,7 @@ namespace Silly::Pages {
             for (const Travel::Waypoint& spot : Travel::Waypoints()) {
                 char distance[24];
                 std::snprintf(distance, sizeof distance, " (%.0f m)", spot.distance);
-                rows.push_back(ActionRow(spot.name + distance, "Teleports you to this waypoint", [spot] { Runtime::Post([spot] { Travel::GoTo(spot); }); }));
+                rows.push_back(PlayRow(spot.name + distance, "Teleports you to this waypoint", [spot] { Travel::GoTo(spot); }));
             }
             Append(rows, ModsWhere([](const Mod& mod) { return mod.category == Category::kWaypoints; }));
             rows.push_back(ActionRow("Save Home Here", "Home Trip can bring you here, pick it in Teleport Settings", [] { Runtime::Post(Travel::SaveHome); }));
@@ -195,7 +202,7 @@ namespace Silly::Pages {
 
         std::vector<Row> KitRows() {
             std::vector<Row> rows;
-            rows.push_back(ActionRow("Spawn My Kit", "Spawns every item in your kit in front of you", [] { Runtime::Post(Kits::Spawn); }));
+            rows.push_back(PlayRow("Spawn My Kit", "Spawns every item in your kit in front of you", Kits::Spawn));
             rows.push_back(ActionRow("Add Held Item", "Adds what you hold to your kit, with its size and color", [] { Runtime::Post(Kits::AddHeld); }));
             const std::vector<std::string> names = Kits::Names();
             for (std::size_t i = 0; i < names.size(); ++i) {
@@ -300,7 +307,7 @@ namespace Silly::Pages {
                     ++folders[name.substr(inside.size(), slash - inside.size())];
                     continue;
                 }
-                Row row = ActionRow(name.substr(inside.size()), "Plays this sound", [name] { SoundBoard::Toggle(name); });
+                Row row = PlayRow(name.substr(inside.size()), "Plays this sound", [name] { SoundBoard::Toggle(name); });
                 row.fixed = false;
                 row.active = SoundBoard::Playing(name);
                 sounds.push_back(std::move(row));
@@ -331,7 +338,7 @@ namespace Silly::Pages {
             rows.push_back(AskRow("Search Sounds", "Type a word to find sounds on myinstants.com", {"Search sounds", view.search, OnlineSounds::Search}));
             if (!view.search.empty()) rows.push_back(ActionRow("Popular Sounds", "Leaves the search for \"" + view.search + "\"", [] { OnlineSounds::Search(""); }));
             for (const OnlineSounds::Sound& sound : view.sounds) {
-                Row row = ActionRow(sound.loading ? "Loading " + sound.name : sound.name, sound.file.empty() ? "Downloads this sound and plays it" : "Plays this sound, it is in your Online folder", [path = sound.path] { OnlineSounds::Press(path); });
+                Row row = PlayRow(sound.loading ? "Loading " + sound.name : sound.name, sound.file.empty() ? "Downloads this sound and plays it" : "Plays this sound, it is in your Online folder", [path = sound.path] { OnlineSounds::Press(path); });
                 row.fixed = false;
                 row.active = !sound.file.empty() && SoundBoard::Playing(sound.file);
                 rows.push_back(std::move(row));
@@ -373,7 +380,7 @@ namespace Silly::Pages {
         }
 
         std::vector<Row> OwnerRows() {
-            std::vector<Row> rows{SettingRow(Options::eventScope), SettingRow(Options::messageScope)};
+            std::vector<Row> rows{SettingRow(Options::eventScope), SettingRow(Options::protectEvents), SettingRow(Options::messageScope)};
             if (Options::messageScope.Int() == Message::kUser) {
                 for (const auto& [id, name] : MenuUsers::InRoom()) {
                     Row row = ActionRow("Message " + name, "Your messages go to this menu user", [id = id] { Message::Pick(id); });
@@ -583,8 +590,9 @@ namespace Silly::Pages {
         if (Runtime::Locked()) return UpdateRows();
         std::vector<Row> rows;
         const bool mixed = category != kMain && category != kSettings && category != kModSettings;
+        if (category == kSettings) Append(rows, Content(category));
         for (const std::string& name : Children(category)) rows.push_back(LinkRow(name, mixed));
-        Append(rows, Content(category));
+        if (category != kSettings) Append(rows, Content(category));
         for (const Category::Place& page : Category::kSettingsOf) {
             if (category != page.name) continue;
             Row row = LinkRow(page.parent + kSuffix, true);

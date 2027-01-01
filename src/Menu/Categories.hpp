@@ -120,7 +120,7 @@ namespace Silly::Category {
             "RPC Blocker", "Size Changer", "Voice Changer", "Clean Mic", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick", "No Monster Grab",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",
-            "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Breadcrumb Trail",
+            "Radar", "Player Names", "Player Boxes", "Player Tracers", "Loot Names", "Monster Names", "Breadcrumb Trail",
             "Item Lock", "Grab Anywhere", "Recall Item", "Bring My Items", "Item Finder",
             "Spawn Item", "Item Gun", "Item Launcher", "Picked Item Batch", "Item Rain",
             "Random Item", "Random Item Gun", "Random Item Launcher", "Random Item Batch",
@@ -147,6 +147,7 @@ namespace Silly::Category {
             "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Grant VIP", "Owner Grant Cool Person", "Owner Remove Role",
             "Whitelist Spawn Picked Item At Hand", "Whitelist Spawn Picked Prefab At Hand", "Whitelist Play Picked Effect At Hand", "Whitelist Light Fire At Hand", "Whitelist Blast At Hand", "Whitelist Splash At Hand", "Whitelist Smoke Puff At Hand", "Whitelist Smoke Burst At Hand", "Whitelist Fire Projectile From Hand",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",
+            "Start Tutorial",
     };
 
     inline constexpr const char* kMenuSettingGroups[] = {"Menu", "Color", "Animation", "Sound", "Notification", "Laser Panel"};

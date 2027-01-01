@@ -24,7 +24,7 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 
 | Category | What is inside |
 | --- | --- |
-| Settings | Mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
+| Settings | Start Tutorial, mod settings, themes, menu, color, animation, sound, notifications, laser panel, presets and credits |
 | Enabled Mods / Favorite Mods | Quick access to what you use |
 | Movement | Car Mode (with a plane, a jet and a helicopter), Flying, Speed, Climbing, Stick Walk, Jump Button, Glider, Hover, Soft Landing, Web Shooters, Noclip, Gravity Modifier |
 | Teleport | Waypoints, Players, Teleport Gun, Ender Pearl, Home Trip, Go Back, Rewind, Unstuck, Void Rescue |
@@ -55,6 +55,16 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 - **Settings** at the end of a page opens the settings for the mods on that page. All of them are also in Settings > Mod Settings.
 - **Quick Wheel** (in Yourself): hold the left stick in, point at a favorite mod and let go to switch it. Let go in the middle to cancel. The button can be changed in Settings > Menu Settings.
 - Mods marked `(N/A)` were not found in your game version.
+
+## Tutorial
+
+The first time you use the menu, Silly Bot asks if you want to learn it. **No Thanks** closes the question and it never comes back. **Yes, Teach Me** takes you to a room with a random code and starts the lesson.
+
+- Silly Bot explains one thing at a time, out loud and in writing. Only you hear it.
+- The button you have to touch glows, and the lesson goes on when you have touched it. If you need longer, Silly Bot says it again.
+- It takes about 4 minutes. **Skip** goes to the next step and **Stop** ends the lesson.
+- At the end you can stay in the room or go to a public one.
+- **Start Tutorial** in Settings starts it again whenever you want.
 
 ## Online
 
@@ -88,6 +98,17 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 - The Travis Concert and the Stickman Fight bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert" or with "Stickman" and "Fight" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
 - Turning the event off stops it for everyone.
+
+### Event protection
+
+So nobody can ruin a show, menu users who are in the same room as the owner cannot use mods while an event plays.
+
+- All their mods turn off for the time of the event, plugins too. Mods cannot be turned on until it is over, and then the same ones come back on.
+- They get 10 seconds to put their items away. After that they drop what they hold and cannot grab items until the show ends.
+- The menu says so when it starts and when it is over. Leaving the room ends it right away, and the room buttons keep working.
+- The owner is not affected. **Protect My Events** in **Room** turns it off or on, also during a show.
+- It only reaches people who have this menu, in build 38 or newer, and are connected to the menu server. It does nothing to players without the menu.
+- While a protected event plays, the menu asks the server if the owner is in your room. For that it sends the scrambled room code, also when **Show Others I Use This Menu** is off. Nobody else gets to see it.
 
 ## Messages from the owner
 
@@ -484,9 +505,9 @@ Everything is saved in `/sdcard/Android/data/<game package>/files/SillyAC/`.
 | --- | --- |
 | `src/Main.cpp` | Library entry point and update loop |
 | `src/Core` | Mod and setting registry, config, item and monster names |
-| `src/Event` | Events and messages: download, scenery, lyrics, subtitles and hiding the map |
+| `src/Event` | Events and messages: download, scenery, lyrics, subtitles, hiding the map and event protection |
 | `src/Game` | Game and Unity bindings, input, gun pointer, spawn safety |
-| `src/Menu` | Touch board, pages, drawing code and themes |
+| `src/Menu` | Touch board, pages, tutorial, drawing code and themes |
 | `src/Mods` | The mods |
 | `src/Net` | Connection to the menu server |
 | `src/Overlay` | OpenXR laser panel |

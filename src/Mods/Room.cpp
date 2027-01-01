@@ -99,8 +99,6 @@ namespace Silly::Room {
             return static_cast<Il2CppObject*>(own.Get());
         }
 
-        bool Supported() { return Program().IsValid() && Program().GetMethod("OnSubmitCommand", 1).IsValid() && Program().GetMethod("EnterRoom", 4).IsValid(); }
-
         void Enter(const std::string& code) {
             Il2CppObject* computer = Supported() ? Computer() : nullptr;
             if (!computer) {
@@ -138,11 +136,6 @@ namespace Silly::Room {
             __android_log_print(ANDROID_LOG_INFO, kTag, "room: joining a code in mode %d, existing %d", mode, existing);
             schedule(list);
             return true;
-        }
-
-        void JoinRandom() {
-            Runtime::Notify(kTitle, "Joining a random room");
-            Enter("");
         }
 
         void JoinLast() {
@@ -213,6 +206,15 @@ namespace Silly::Room {
         }
     }
 
+    bool Supported() { return Program().IsValid() && Program().GetMethod("OnSubmitCommand", 1).IsValid() && Program().GetMethod("EnterRoom", 4).IsValid(); }
+
+    void JoinOwn(const std::string& code) { Enter(Clean(code)); }
+
+    void JoinPublic() {
+        Runtime::Notify(kTitle, "Joining a random room");
+        Enter("");
+    }
+
     void Tick() {
         const double time = Runtime::Now();
         if (time < nextLook) return;
@@ -225,9 +227,13 @@ namespace Silly::Room {
     }
 
     void Register() {
-        Registry::AddButton(Category::kRoom, "Join Menu Code", "Joins SILLYAC, the room for everyone who uses this menu", [] { Join(kMenuCode); }).supported = Supported;
-        Registry::AddButton(Category::kRoom, "Join Random Room", "Leaves this room and joins a random public one", JoinRandom).supported = Supported;
-        Registry::AddButton(Category::kRoom, "Go To Last Room", "Joins the room you were in before this one", JoinLast).supported = Supported;
-        Registry::AddButton(Category::kRoom, "Leave Room", "Disconnects you from this room", Scene::Disconnect);
+        const auto travel = [](Mod& mod) {
+            mod.supported = Supported;
+            mod.always = true;
+        };
+        travel(Registry::AddButton(Category::kRoom, "Join Menu Code", "Joins SILLYAC, the room for everyone who uses this menu", [] { Join(kMenuCode); }));
+        travel(Registry::AddButton(Category::kRoom, "Join Random Room", "Leaves this room and joins a random public one", JoinPublic));
+        travel(Registry::AddButton(Category::kRoom, "Go To Last Room", "Joins the room you were in before this one", JoinLast));
+        Registry::AddButton(Category::kRoom, "Leave Room", "Disconnects you from this room", Scene::Disconnect).always = true;
     }
 }

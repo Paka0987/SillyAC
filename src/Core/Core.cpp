@@ -67,6 +67,7 @@ namespace Silly {
         }
 
         std::atomic<bool> locked{false};
+        std::atomic<bool> paused{false};
         std::mutex taskLock;
         std::vector<std::function<void()>> tasks;
         std::mutex toastLock;
@@ -413,6 +414,7 @@ namespace Silly {
         Setting& watchEvents = Toggle("Menu", "watch_events", "Watch The Owner's Events", true);
         Setting& eventMusic = Toggle("Menu", "event_music", "Event Music Plays Through My Mic", true);
         Setting& eventScope = Choice("", "event_scope", "Events Are For", 0, {"This Room", "Every Menu User"});
+        Setting& protectEvents = Toggle("", "protect_events", "Protect My Events", true);
         Setting& messageScope = Choice("", "message_scope", "Messages Go To", 0, {"This Room", "Every Menu User", "One Menu User"});
         Setting& showMyCrown = Toggle("", "show_my_crown", "See My Crown", true);
         Setting& joinable = Toggle("Online", "joinable", "Joinable", true);
@@ -507,7 +509,13 @@ namespace Silly {
         }
 
         void SetEnabled(Mod& mod, bool enabled, bool notify) {
-            if (mod.type != ModType::Togglable || mod.enabled.load() == enabled) return;
+            if (mod.type != ModType::Togglable) return;
+            if (paused.load()) {
+                mod.resting = enabled;
+                Config::MarkDirty();
+                return;
+            }
+            if (mod.enabled.load() == enabled) return;
             if (enabled) {
                 if (locked.load() || !mod.available.load()) return;
                 for (const auto& other : Registry::Mods()) {
@@ -530,6 +538,10 @@ namespace Silly {
         void Press(Mod& mod) {
             Post([&mod] {
                 if (locked.load()) return;
+                if (paused.load() && !mod.always) {
+                    Notify(mod.name, "Paused until the event is over");
+                    return;
+                }
                 if (!mod.available.load()) {
                     Notify(mod.name, mod.missing);
                     return;
@@ -560,6 +572,25 @@ namespace Silly {
         void SetLocked(bool next) {
             if (next) for (const auto& mod : Registry::Mods()) SetEnabled(*mod, false, false);
             locked = next;
+        }
+
+        bool Paused() { return paused.load(); }
+
+        void SetPaused(bool next) {
+            if (paused.load() == next) return;
+            if (next) {
+                for (const auto& mod : Registry::Mods()) {
+                    const bool on = mod->enabled.load();
+                    SetEnabled(*mod, false, false);
+                    mod->resting = on;
+                }
+                paused = true;
+                return;
+            }
+            paused = false;
+            for (const auto& mod : Registry::Mods()) {
+                if (mod->resting.exchange(false)) SetEnabled(*mod, true, false);
+            }
         }
 
         void Tick() {

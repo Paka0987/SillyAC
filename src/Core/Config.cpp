@@ -10,6 +10,7 @@ namespace Silly::Config {
     namespace {
         std::atomic<bool> dirty{false};
         bool loaded = false;
+        bool first = false;
         double nextSave = 0.0;
         std::mutex nameLock;
         constexpr const char* kMenuName = "Silly.AC";
@@ -108,7 +109,7 @@ namespace Silly::Config {
         }
         for (const auto& setting : Registry::Settings()) root["settings"][setting->key] = setting->value.load();
         for (const auto& mod : Registry::Mods()) {
-            root["mods"][mod->name] = {{"enabled", mod->remembered && mod->enabled.load()}, {"favourite", mod->favourite.load()}};
+            root["mods"][mod->name] = {{"enabled", mod->remembered && (mod->enabled.load() || mod->resting.load())}, {"favourite", mod->favourite.load()}};
         }
         std::error_code error;
         std::filesystem::create_directories(Folder(), error);
@@ -135,10 +136,13 @@ namespace Silly::Config {
         if (loaded && dirty.exchange(false)) Save(0);
     }
 
+    bool FirstTime() { return first; }
+
     void Load(int preset) {
         loaded = true;
         std::ifstream stream(File(preset));
         if (!stream) {
+            if (preset == 0) first = true;
             if (preset != 0) Runtime::Notify("Config", "Preset " + std::to_string(preset) + " is empty");
             return;
         }

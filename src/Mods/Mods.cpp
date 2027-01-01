@@ -61,6 +61,7 @@
 #include "Survival.hpp"
 #include "Tags.hpp"
 #include "Travel.hpp"
+#include "Tutorial.hpp"
 #include "VoiceChanger.hpp"
 #include "Vision.hpp"
 #include "WaterBall.hpp"
@@ -665,6 +666,7 @@ namespace Silly::Mods {
         Room::Register();
         Concert::Register();
         Message::Register();
+        Tutorial::Register();
         BlackHole::Register();
         AirStrike::Register();
         Missiles::Register();

@@ -41,6 +41,7 @@ namespace Silly::SpawnGuard {
     }
 
     bool Begin(const std::string& name) {
+        if (Runtime::Paused()) return false;
         if (Blocked(name)) {
             Runtime::Notify("Blocked", name + " crashed the game before");
             return false;

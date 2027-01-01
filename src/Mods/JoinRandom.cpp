@@ -4,6 +4,7 @@
 #include "Core.hpp"
 #include "Online.hpp"
 #include "Room.hpp"
+#include "Tutorial.hpp"
 
 #include <optional>
 #include <string>
@@ -60,7 +61,7 @@ namespace Silly::JoinRandom {
     void Register() {
         Registry::AddButton(Category::kOnline, "Join Random Menu User",
                 "Joins an open room of someone who uses this menu and has Joinable on",
-                Press);
+                Press).always = true;
     }
 
     void Tick() {
@@ -70,7 +71,7 @@ namespace Silly::JoinRandom {
         const Room::Place here = Room::Here();
         Arrive(here.code, now);
         std::optional<Online::OpenRoom> room;
-        if (Options::joinable.On() && here.open) room = Online::OpenRoom{here.code, here.mode, here.version, here.region, here.players, here.most};
+        if (Options::joinable.On() && here.open && !Tutorial::Running()) room = Online::OpenRoom{here.code, here.mode, here.version, here.region, here.players, here.most};
         Online::SetJoinable(room);
     }
 }

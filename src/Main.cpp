@@ -7,6 +7,7 @@
 #include "Game.hpp"
 #include "Experimental.hpp"
 #include "Giveaway.hpp"
+#include "Guard.hpp"
 #include "HandMenu.hpp"
 #include "Kits.hpp"
 #include "Labels.hpp"
@@ -46,6 +47,7 @@
 #include "SpawnGuard.hpp"
 #include "Swarm.hpp"
 #include "Travel.hpp"
+#include "Tutorial.hpp"
 #include "WaterPump.hpp"
 #include "Weapons.hpp"
 #include "Wings.hpp"
@@ -175,6 +177,7 @@ namespace {
             Runtime::Notify("Credits", "Menu by Silly, mods by Rain.lol");
         }
         ShareLock();
+        Guard::Tick();
         Travel::Tick();
         Emotes::Tick(handButtons.menu, newFrame);
         if (newFrame) QuickWheel::Tick();
@@ -212,6 +215,7 @@ namespace {
         Game::TickEffects();
         const double menuStart = Runtime::Now();
         if (newFrame) {
+            Tutorial::Tick();
             TickHandMenu();
             Mods::UpdatePlayers();
             NameList::Tick();

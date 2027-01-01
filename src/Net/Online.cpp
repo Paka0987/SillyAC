@@ -28,7 +28,7 @@ namespace Silly::Online {
         constexpr double kPingGap = 25.0;
         constexpr double kSilence = 70.0;
         constexpr std::size_t kOwnerKey = 156;
-        constexpr int kEvents = 2;
+        constexpr int kEvents = 3;
         constexpr double kFreshStart = 120.0;
         constexpr double kGrace = 300.0;
         constexpr double kOpenGap = 90.0;
@@ -36,6 +36,8 @@ namespace Silly::Online {
         constexpr double kCarGap = 0.8;
         constexpr std::size_t kMostCarNumbers = 40;
         constexpr std::size_t kMostCarItems = 48;
+        constexpr double kGuardGap = 10.0;
+        constexpr double kGuardGone = 15.0;
 
         using Answer = std::function<void(const json&)>;
 
@@ -80,6 +82,15 @@ namespace Silly::Online {
         int nextQuestion = 0;
         Heard heard;
         std::function<void(const std::string&)> listener;
+        struct Shield {
+            bool live = false;
+            std::string standing;
+            std::string room;
+            double ends = 0.0;
+            double doubt = 0.0;
+        };
+
+        Shield shield;
         std::optional<OpenRoom> open;
         double openAt = 0.0;
 
@@ -239,6 +250,27 @@ namespace Silly::Online {
             live = next;
         }
 
+        void TakeGuardLive(bool on) {
+            std::scoped_lock guard(lock);
+            shield.live = on;
+            if (!on) shield.room.clear();
+        }
+
+        void TakeGuard(const json& message) {
+            const double now = Runtime::Now();
+            const std::string room = Text(message, "room");
+            std::scoped_lock guard(lock);
+            shield.live = Yes(message, "live", false);
+            if (Yes(message, "on", false)) {
+                shield.room = room;
+                shield.ends = now + static_cast<double>(Number(message, "left")) / 1000.0;
+                shield.doubt = 0.0;
+            } else if (room == shield.room) {
+                if (shield.doubt == 0.0) shield.doubt = now + kGuardGone;
+                if (!shield.live || now >= shield.doubt) shield.room.clear();
+            }
+        }
+
         void Finish(const json& message) {
             Answer answer;
             {
@@ -283,6 +315,8 @@ namespace Silly::Online {
             if (kind == "welcome") Welcome(message, claimed);
             else if (kind == "room") ShowRoom(message);
             else if (kind == "show") TakeShow(message);
+            else if (kind == "guard_live") TakeGuardLive(Yes(message, "on", false));
+            else if (kind == "guard") TakeGuard(message);
             else if (kind == "car") TakeCar(message);
             else if (kind == "car_live") TakeCarLive(message);
             else if (kind == "result") Finish(message);
@@ -339,6 +373,8 @@ namespace Silly::Online {
             double nextCar = 0.0;
             std::optional<OpenRoom> toldOpen;
             double nextOpen = 0.0;
+            std::string askedRoom;
+            double nextGuard = 0.0;
             double nextPing = Runtime::Now() + kPingGap;
             while (Options::menuOnline.On()) {
                 for (const std::string& text : link.Receive()) {
@@ -376,6 +412,12 @@ namespace Silly::Online {
                         nextCar = now + kCarGap;
                         const Car mine = car.value_or(Car{});
                         messages.push_back(json({{"t", "car_set"}, {"on", car.has_value()}, {"look", mine.look}, {"items", mine.items}}).dump());
+                    }
+                    if (!shield.live) askedRoom.clear();
+                    else if (!shield.standing.empty() && (shield.standing != askedRoom || now >= nextGuard)) {
+                        askedRoom = shield.standing;
+                        nextGuard = now + kGuardGap;
+                        messages.push_back(json({{"t", "guard_ask"}, {"room", askedRoom}}).dump());
                     }
                     const std::optional<OpenRoom> here = now - openAt < kAsleep ? open : std::nullopt;
                     if (here != toldOpen || (here && now >= nextOpen)) {
@@ -524,7 +566,7 @@ namespace Silly::Online {
     }
 
     void PlayShow(const Show& show, Told done) {
-        Ask({{"t", "show_play"}, {"show", show.name}, {"everywhere", show.everywhere}, {"x", show.x}, {"y", show.y}, {"z", show.z}, {"yaw", show.yaw}},
+        Ask({{"t", "show_play"}, {"show", show.name}, {"everywhere", show.everywhere}, {"guard", show.guard}, {"x", show.x}, {"y", show.y}, {"z", show.z}, {"yaw", show.yaw}},
             [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
     }
 
@@ -572,6 +614,20 @@ namespace Silly::Online {
 
     void StopShow(Told done) {
         Ask({{"t", "show_stop"}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void ProtectShow(bool on, Told done) {
+        Ask({{"t", "show_guard"}, {"on", on}}, [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void StandIn(const std::string& room) {
+        std::scoped_lock guard(lock);
+        shield.standing = room;
+    }
+
+    bool Protected() {
+        std::scoped_lock guard(lock);
+        return !shield.room.empty() && shield.room == shield.standing && Runtime::Now() < shield.ends;
     }
 
     std::string EventText(const std::string& show, const std::string& file) { return Net::Get(kServer, "/ac/api/event/" + show + "/" + file); }

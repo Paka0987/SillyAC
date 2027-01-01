@@ -33,6 +33,7 @@ namespace Silly::Online {
         float y = 0.0f;
         float z = 0.0f;
         float yaw = 0.0f;
+        bool guard = false;
     };
 
     struct OpenRoom {
@@ -81,6 +82,9 @@ namespace Silly::Online {
     void PlayShow(const Show& show, Told done);
     void PlaceShow(const Show& show);
     void StopShow(Told done);
+    void ProtectShow(bool on, Told done);
+    void StandIn(const std::string& room);
+    bool Protected();
     std::uint32_t Me();
     std::string MyRoom();
     void SetMusic(bool on);

@@ -138,6 +138,7 @@ add_library(SillyAC SHARED
         src/Core/Core.cpp
         src/Core/Sha256.cpp
         src/Event/Concert.cpp
+        src/Event/Guard.cpp
         src/Event/Fetch.cpp
         src/Event/Lyrics.cpp
         src/Event/MapHide.cpp
@@ -159,6 +160,9 @@ add_library(SillyAC SHARED
         src/Game/SpawnGuard.cpp
         src/Game/XRInput.cpp
         src/Menu/Board.cpp
+        src/Menu/Coach.cpp
+        src/Menu/Lesson.cpp
+        src/Menu/Tutorial.cpp
         src/Menu/Canvas.cpp
         src/Menu/Palette.cpp
         src/Menu/Labels.cpp
