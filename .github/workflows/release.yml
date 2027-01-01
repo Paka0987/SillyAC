@@ -48,10 +48,12 @@ jobs:
             $number = $last
             $tag = "build-$last.$fix"
           } else {
+            $fix = 0
             $number = $last + 1
             $tag = "build-$number"
           }
           "NUMBER=$number" >> $env:GITHUB_ENV
+          "FIX=$fix" >> $env:GITHUB_ENV
           "TAG=$tag" >> $env:GITHUB_ENV
 
       - name: Build
@@ -59,7 +61,7 @@ jobs:
         run: |
           $failed = $null
           try {
-            ./build.ps1 -Number $env:NUMBER *>&1 | ForEach-Object { "$_" } | Tee-Object build.log
+            ./build.ps1 -Number $env:NUMBER -Fix $env:FIX *>&1 | ForEach-Object { "$_" } | Tee-Object build.log
             if ($LASTEXITCODE -ne 0) { $failed = "build.ps1 stopped with code $LASTEXITCODE" }
           } catch {
             $failed = "$_"

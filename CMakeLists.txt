@@ -145,6 +145,7 @@ add_library(SillyAC SHARED
         src/Event/Stage.cpp
         src/Event/Timeline.cpp
         src/Event/WordBoard.cpp
+        src/Game/NetObject.cpp
         src/Game/Drive.cpp
         src/Game/Frozen.cpp
         src/Game/GrabLock.cpp
@@ -176,7 +177,17 @@ add_library(SillyAC SHARED
         src/Mods/Builder.cpp
         src/Mods/BurgerBot.cpp
         src/Mods/CarCabin.cpp
-        src/Mods/CarInterior.cpp
+        src/Mods/BodyCraft.cpp
+        src/Mods/BodyShell.cpp
+        src/Mods/BodyTrim.cpp
+        src/Mods/CarBody.cpp
+        src/Mods/CarCrowd.cpp
+        src/Mods/CarDash.cpp
+        src/Mods/CarDoor.cpp
+        src/Mods/CarItems.cpp
+        src/Mods/CarModel.cpp
+        src/Mods/CarNote.cpp
+        src/Mods/CarParts.cpp
         src/Mods/CarMode.cpp
         src/Mods/CarNoises.cpp
         src/Mods/CarRoad.cpp
@@ -301,8 +312,9 @@ add_library(SillyAC SHARED
         extern/imgui/backends/imgui_impl_vulkan.cpp
 )
 
-set(SILLY_BUILD 0 CACHE STRING "Release number, 0 turns the update message off")
-set_source_files_properties(src/Net/Online.cpp PROPERTIES COMPILE_DEFINITIONS SILLY_BUILD=${SILLY_BUILD})
+set(SILLY_BUILD 0 CACHE STRING "Release number, 0 turns the update check off")
+set(SILLY_FIX 0 CACHE STRING "Number of the small fix, the 1 in build-37.1")
+set_source_files_properties(src/Net/Online.cpp PROPERTIES COMPILE_DEFINITIONS "SILLY_BUILD=${SILLY_BUILD};SILLY_FIX=${SILLY_FIX}")
 
 set_source_files_properties(assets/Assets.S PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/assets

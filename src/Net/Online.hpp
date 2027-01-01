@@ -8,6 +8,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace Silly::Net {
     struct Expected;
@@ -34,9 +35,33 @@ namespace Silly::Online {
         float yaw = 0.0f;
     };
 
+    struct OpenRoom {
+        std::string code;
+        int mode = -1;
+        std::string version;
+        std::string region;
+        int players = 0;
+        int most = 0;
+
+        bool operator==(const OpenRoom&) const = default;
+    };
+
+    struct Car {
+        std::vector<int> look;
+        std::vector<std::uint32_t> items;
+
+        bool operator==(const Car&) const = default;
+    };
+
+    struct SeenCar : Car {
+        std::vector<int> live;
+        double heard = 0.0;
+    };
+
     using Told = std::function<void(bool worked, const std::string& problem)>;
     using Saved = std::function<void(bool worked, const std::string& codeOrProblem)>;
     using Found = std::function<void(bool worked, const std::string& nameOrProblem, const std::string& data)>;
+    using Met = std::function<void(bool worked, const std::string& problem, const OpenRoom& room)>;
     using Heard = std::function<void(const std::string& by, const std::string& payload)>;
 
     void Tick(const std::string& room, std::uint32_t id);
@@ -44,9 +69,10 @@ namespace Silly::Online {
     int Count();
     int Role();
     std::string Status();
-    int Build();
-    int NewestBuild();
+    std::string Mine();
+    std::string Newest();
     bool Outdated();
+    bool Locked();
     std::map<std::uint32_t, int> Room();
     void SaveBuild(const std::string& name, const std::string& data, Saved done);
     void FindBuild(const std::string& code, Found done);
@@ -59,10 +85,13 @@ namespace Silly::Online {
     std::string MyRoom();
     void SetMusic(bool on);
     std::set<std::uint32_t> Music();
+    void SetCar(const std::optional<Car>& car);
+    void CarLive(const std::vector<int>& live);
+    std::map<std::uint32_t, SeenCar> Cars();
     std::string EventText(const std::string& show, const std::string& file);
     void EventFile(const std::string& show, const std::string& file, const std::filesystem::path& target, const Net::Expected& expected, const std::function<bool(std::size_t)>& progress);
-    void SetJoinable(bool on, const std::string& code);
-    void JoinRandom(Found done);
+    void SetJoinable(const std::optional<OpenRoom>& room);
+    void JoinRandom(const std::string& version, const std::string& region, Met done);
     void OwnerPoke(std::uint32_t net, const std::string& room, const std::string& payload, Told done);
     void OwnerGrant(std::uint32_t net, const std::string& room, int role, Told done);
     void SetHeard(Heard listener);

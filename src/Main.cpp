@@ -19,6 +19,7 @@
 #include "BlackHole.hpp"
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
+#include "CarCrowd.hpp"
 #include "CarMode.hpp"
 #include "Concert.hpp"
 #include "Domain.hpp"
@@ -33,6 +34,7 @@
 #include "MonsterGrab.hpp"
 #include "Music.hpp"
 #include "NameList.hpp"
+#include "Online.hpp"
 #include "Plugins.hpp"
 #include "Prop.hpp"
 #include "QuickWheel.hpp"
@@ -96,6 +98,15 @@ namespace {
         MenuState::hudWanted = wanted;
     }
 
+    void ShareLock() {
+        const bool locked = Online::Locked();
+        if (locked == Runtime::Locked()) return;
+        if (locked) Config::Flush();
+        Runtime::SetLocked(locked);
+        if (!locked) Config::Load(0);
+        Runtime::Notify("Update Needed", locked ? "Build " + Online::Newest() + " is out. Open the Silly Launcher and press Update" : "Not any more, the menu works again");
+    }
+
     void TickHandMenu() {
         if (!UsesHandMenu()) {
             HandMenu::Close();
@@ -157,15 +168,18 @@ namespace {
         if (!configLoaded) {
             configLoaded = true;
             Runtime::CheckSupport();
+            ShareLock();
             Config::Load(0);
             Plugins::Started();
             Runtime::Notify("Silly.AC", "Loaded, open with " + Options::menuButton.Text());
             Runtime::Notify("Credits", "Menu by Silly, mods by Rain.lol");
         }
+        ShareLock();
         Travel::Tick();
         Emotes::Tick(handButtons.menu, newFrame);
         if (newFrame) QuickWheel::Tick();
         CarMode::Tick(newFrame);
+        if (newFrame) CarCrowd::Tick();
         Runtime::Tick();
         Plugins::EndFrame();
         HollowPurple::Tick();

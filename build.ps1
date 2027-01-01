@@ -3,7 +3,8 @@ param(
     [string]$CMake = 'cmake',
     [string]$Ninja = 'ninja',
     [string]$BuildDir = (Join-Path $PSScriptRoot 'build'),
-    [int]$Number = $env:GITHUB_RUN_NUMBER
+    [int]$Number = $env:GITHUB_RUN_NUMBER,
+    [int]$Fix = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,7 +29,7 @@ $toolchain = Join-Path $Ndk 'build/cmake/android.toolchain.cmake'
 $strip = Join-Path $Ndk "toolchains/llvm/prebuilt/$hostTag/bin/llvm-strip"
 if ($onWindows) { $strip = "$strip.exe" }
 
-& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' "-DSILLY_BUILD=$Number"
+& $CMake -S $PSScriptRoot -B $BuildDir -G Ninja "-DCMAKE_MAKE_PROGRAM=$Ninja" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" '-DANDROID_ABI=arm64-v8a' '-DANDROID_PLATFORM=android-27' '-DANDROID_STL=c++_static' '-DCMAKE_BUILD_TYPE=Release' "-DSILLY_BUILD=$Number" "-DSILLY_FIX=$Fix"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $CMake --build $BuildDir --target SillyAC
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

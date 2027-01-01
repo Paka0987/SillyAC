@@ -15,6 +15,8 @@
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 
+#include "LaserPointer.hpp"
+
 class XrOverlay {
 private:
     double last_player_check_time_ = 0.0;
@@ -154,6 +156,7 @@ private:
 
     bool cursor_on_panel_ = false;
     ActiveHand cursor_hand_ = ActiveHand::Right;
+    LaserPointer pointer_;
     bool active_click_ = false;
     float cursor_px_ = 0.0f;
     float cursor_py_ = 0.0f;

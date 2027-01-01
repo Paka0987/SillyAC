@@ -11,8 +11,10 @@ namespace Silly::Pages {
     inline const std::string kMain = "Main";
     inline const std::string kSettings = "Settings";
     inline const std::string kThemes = "Themes";
+    inline const std::string kEnabled = "Enabled Mods";
     inline const std::string kFavourites = "Favorite Mods";
     inline const std::string kSoundBoard = "Sound Board";
+    inline const std::string kUpdate = "Update Needed";
 
     struct Ask {
         std::string title;
@@ -26,12 +28,12 @@ namespace Silly::Pages {
         std::string target;
         bool active = false;
         bool fixed = true;
-        bool aside = false;
         std::optional<Ask> ask;
         Mod* mod = nullptr;
         Setting* setting = nullptr;
         std::function<void()> click;
 
+        bool Turns() const { return !fixed && (setting || (mod && mod->available.load())); }
         bool Steps() const { return setting && setting->kind != SettingKind::Toggle; }
     };
 

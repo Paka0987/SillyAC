@@ -105,7 +105,7 @@ namespace Silly {
             Samples samples;
             double position = 0.0;
             float gain = 1.0f;
-            double rate = Pack::kClipRate;
+            double rate = Pack::kMenuRate;
         };
 
         enum Path { WebRtc, Photon };
@@ -247,7 +247,7 @@ namespace Silly {
             if (AAudioStream_requestStart(output) != AAUDIO_OK) running = false;
         }
 
-        void PlayClip(const std::string& name) {
+        void PlayClip(const std::string& name, double pitch = 1.0) {
             static const auto clips = [] {
                 std::vector<std::pair<std::string, Samples>> list;
                 for (Pack::Clip& clip : Pack::LoadClips()) {
@@ -261,7 +261,7 @@ namespace Silly {
                 if (clip != name) continue;
                 {
                     std::scoped_lock guard(lock);
-                    if (voices.size() < 16) voices.push_back({samples, 0.0, gain});
+                    if (voices.size() < 16) voices.push_back({samples, 0.0, gain, Pack::kMenuRate * pitch});
                 }
                 EnsureOutput();
                 return;
@@ -587,9 +587,14 @@ namespace Silly {
             PlayClip(clips[Options::menuSound.Int()]);
         }
 
-        void Pressed() {
+        void Pressed(Cue cue) {
             constexpr const char* clips[] = {"tick", "pop", "click", "bubble", "blip", "thud", "key", "drop", ""};
-            PlayClip(clips[Options::pressSound.Int()]);
+            constexpr const char* cues[] = {"", "On", "Off", "Forward", "Back"};
+            static std::atomic<unsigned> presses{0};
+            constexpr double pitches[] = {1.0, 1.025, 0.985, 1.012, 0.97, 1.018, 0.992};
+            const double pitch = cue == Cue::Press ? pitches[presses++ % std::size(pitches)] : 1.0;
+            const std::string clip = clips[Options::pressSound.Int()];
+            if (!clip.empty()) PlayClip(clip + cues[static_cast<int>(cue)], pitch);
         }
 
         void InstallHooks() {

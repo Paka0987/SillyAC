@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <type_traits>
@@ -18,6 +19,7 @@ namespace Silly::EngineVoice {
         constexpr double kBehind = 3840.0;
         constexpr double kCatchUp = 0.004;
         constexpr float kFade = 1.0f / 480.0f;
+        constexpr float kFollow = 0.05f;
         constexpr float kRise = 0.002f;
         constexpr float kFall = 0.03f;
         constexpr float kFullEngine = 0.16f;
@@ -34,10 +36,21 @@ namespace Silly::EngineVoice {
         constexpr float kSofterThanVoice = 5e-7f;
         constexpr float kVoiceBand = 400.0f;
 
+        constexpr float kNearby = 3.0f;
+        constexpr float kFading = 55.0f;
+        constexpr float kSilent = 95.0f;
+        constexpr float kMostPan = 0.8f;
+
+        struct Source {
+            EngineSound::State state;
+            std::shared_ptr<EngineSound::Synth> synth;
+            Ear ear;
+            double updated = -10.0;
+        };
+
         std::mutex lock;
-        EngineSound::State shared;
-        std::shared_ptr<EngineSound::Synth> current;
-        double updated = -10.0;
+        Source mine;
+        std::map<std::uint32_t, Source> others;
 
         std::atomic<float> gain{0.0f};
         std::atomic<bool> quiet{true};
@@ -66,18 +79,33 @@ namespace Silly::EngineVoice {
         float Keep(int rate) { return 1.0f / (1.0f + 6.2831853f * kVoiceBand / static_cast<float>(rate)); }
 
         struct Speaker {
-            EngineSound::State state;
-            std::shared_ptr<EngineSound::Synth> synth;
+            Source source;
             std::array<float, kPart> left{};
             std::array<float, kPart> right{};
             std::array<float, 2> before{};
-            double updated = -10.0;
             double place = 0.0;
             float level = 0.0f;
             float wanted = 0.0f;
+            Ear ear;
             Band band;
+
+            void Take(const Source& from) {
+                if (source.synth != from.synth) {
+                    left = right = {};
+                    before = {};
+                    place = kPart;
+                    level = 0.0f;
+                    ear = from.ear;
+                }
+                source = from;
+            }
+
+            void Render(bool shared);
+            std::array<float, 2> Next(double step, bool shared);
+            void Play(float* out, int frames, int channels, int rate, double now, bool shared);
         };
         Speaker speaker;
+        std::map<std::uint32_t, Speaker> crowd;
 
         struct Reader {
             double at = 0.0;
@@ -103,38 +131,62 @@ namespace Silly::EngineVoice {
         };
         std::array<Throat, kPaths> throats;
 
-        void RenderPart() {
-            speaker.before = {speaker.left.back(), speaker.right.back()};
-            speaker.synth->Render(speaker.state, speaker.left.data(), speaker.right.data(), kPart);
+        void Speaker::Render(bool shared) {
+            before = {left.back(), right.back()};
+            source.synth->Render(source.state, left.data(), right.data(), kPart);
             const std::uint64_t start = written.load(std::memory_order_relaxed);
             const float keep = Keep(kRate);
             float sum = 0.0f;
-            for (int i = 0; i < kPart; ++i) {
-                speaker.level += (speaker.wanted - speaker.level) * 0.002f;
-                float& left = speaker.left[static_cast<std::size_t>(i)];
-                float& right = speaker.right[static_cast<std::size_t>(i)];
-                left *= speaker.level;
-                right *= speaker.level;
-                const float both = (left + right) * 0.5f;
-                const float clear = speaker.band.Pass(both, keep);
+            for (std::size_t i = 0; i < kPart; ++i) {
+                level += (wanted - level) * 0.002f;
+                left[i] *= level;
+                right[i] *= level;
+                if (!shared) continue;
+                const float both = (left[i] + right[i]) * 0.5f;
+                const float clear = band.Pass(both, keep);
                 sum += clear * clear;
-                ring[(start + static_cast<std::uint64_t>(i)) % kRing].store(both, std::memory_order_relaxed);
+                ring[(start + i) % kRing].store(both, std::memory_order_relaxed);
             }
+            if (!shared) return;
             playing.store(std::max(sum / static_cast<float>(kPart), playing.load(std::memory_order_relaxed) * 0.985f), std::memory_order_relaxed);
             written.store(start + kPart, std::memory_order_release);
         }
 
-        std::array<float, 2> Next(double step) {
-            while (speaker.place >= kPart) {
-                speaker.place -= kPart;
-                RenderPart();
+        std::array<float, 2> Speaker::Next(double step, bool shared) {
+            while (place >= kPart) {
+                place -= kPart;
+                Render(shared);
             }
-            const auto index = static_cast<std::size_t>(speaker.place);
-            const auto part = static_cast<float>(speaker.place - static_cast<double>(index));
-            const float left = index > 0 ? speaker.left[index - 1] : speaker.before[0];
-            const float right = index > 0 ? speaker.right[index - 1] : speaker.before[1];
-            speaker.place += step;
-            return {left + (speaker.left[index] - left) * part, right + (speaker.right[index] - right) * part};
+            const auto index = static_cast<std::size_t>(place);
+            const auto part = static_cast<float>(place - static_cast<double>(index));
+            const float first = index > 0 ? left[index - 1] : before[0];
+            const float second = index > 0 ? right[index - 1] : before[1];
+            place += step;
+            return {first + (left[index] - first) * part, second + (right[index] - second) * part};
+        }
+
+        void Speaker::Play(float* out, int frames, int channels, int rate, double now, bool shared) {
+            wanted = now - source.updated < kStale ? 1.0f : 0.0f;
+            const double step = static_cast<double>(kRate) / rate;
+            const float follow = 1.0f - std::exp(-1.0f / (kFollow * static_cast<float>(rate)));
+            for (int frame = 0; frame < frames; ++frame, out += channels) {
+                std::array<float, 2> sides = Next(step, shared);
+                ear.left += (source.ear.left - ear.left) * follow;
+                ear.right += (source.ear.right - ear.right) * follow;
+                sides[0] *= ear.left;
+                sides[1] *= ear.right;
+                if (channels == 1) {
+                    out[0] = std::clamp(out[0] + (sides[0] + sides[1]) * 0.5f, -1.0f, 1.0f);
+                    continue;
+                }
+                for (std::size_t side = 0; side < 2; ++side) out[side] = std::clamp(out[side] + sides[side], -1.0f, 1.0f);
+            }
+        }
+
+        void Update(Source& source, const EngineSound::State& state, double now, Ear ear) {
+            source.state = state;
+            source.updated = now;
+            source.ear = ear;
         }
 
         float Part(float seconds, float time) { return 1.0f - std::exp(-seconds / time); }
@@ -274,18 +326,36 @@ namespace Silly::EngineVoice {
         }
     }
 
-    void Set(const EngineSound::State& state, float others, double now) {
+    Ear From(float right, float distance, float volume) {
+        const float fade = std::clamp((kSilent - distance) / (kSilent - kFading), 0.0f, 1.0f);
+        const float loud = volume * fade * kNearby / std::max(distance, kNearby);
+        const float pan = std::clamp(right, -1.0f, 1.0f) * kMostPan * std::clamp(distance / kNearby, 0.0f, 1.0f);
+        return {loud * std::sqrt(1.0f - pan), loud * std::sqrt(1.0f + pan)};
+    }
+
+    void Set(const EngineSound::State& state, float shared, double now, Ear ear) {
         {
             std::scoped_lock guard(lock);
-            if (!current) {
-                current = std::make_shared<EngineSound::Synth>(static_cast<std::uint32_t>(now * 1000.0) | 1u);
+            if (!mine.synth) {
+                mine.synth = std::make_shared<EngineSound::Synth>(static_cast<std::uint32_t>(now * 1000.0) | 1u);
                 quiet.store(false);
                 heard.store(false);
             }
-            shared = state;
-            updated = now;
+            Update(mine, state, now, ear);
         }
-        gain.store(others, std::memory_order_relaxed);
+        gain.store(shared, std::memory_order_relaxed);
+    }
+
+    void Other(std::uint32_t id, const EngineSound::State& state, double now, Ear ear) {
+        std::scoped_lock guard(lock);
+        Source& source = others[id];
+        if (!source.synth) source.synth = std::make_shared<EngineSound::Synth>(id | 1u);
+        Update(source, state, now, ear);
+    }
+
+    void Leave(std::uint32_t id) {
+        std::scoped_lock guard(lock);
+        others.erase(id);
     }
 
     void Stop() {
@@ -293,8 +363,7 @@ namespace Silly::EngineVoice {
         playing.store(0.0f);
         quiet.store(true);
         std::scoped_lock guard(lock);
-        current = nullptr;
-        shared = {};
+        mine = {};
     }
 
     bool Quiet() { return quiet.load(); }
@@ -311,29 +380,16 @@ namespace Silly::EngineVoice {
         {
             std::unique_lock guard(lock, std::try_to_lock);
             if (guard.owns_lock()) {
-                if (speaker.synth != current) {
-                    speaker.synth = current;
-                    speaker.left = speaker.right = {};
-                    speaker.before = {};
-                    speaker.place = kPart;
-                    speaker.level = 0.0f;
-                }
-                speaker.state = shared;
-                speaker.updated = updated;
+                speaker.Take(mine);
+                std::erase_if(crowd, [](const auto& entry) { return !others.contains(entry.first); });
+                for (const auto& [id, source] : others) crowd[id].Take(source);
             }
         }
-        if (!speaker.synth || channels <= 0 || rate <= 0) return false;
-        speaker.wanted = now - speaker.updated < kStale ? 1.0f : 0.0f;
-        const double step = static_cast<double>(kRate) / rate;
-        for (int frame = 0; frame < frames; ++frame, out += channels) {
-            const std::array<float, 2> sides = Next(step);
-            if (channels == 1) {
-                out[0] = std::clamp(out[0] + (sides[0] + sides[1]) * 0.5f, -1.0f, 1.0f);
-                continue;
-            }
-            for (int side = 0; side < 2; ++side) out[side] = std::clamp(out[side] + sides[static_cast<std::size_t>(side)], -1.0f, 1.0f);
-        }
-        quiet.store(speaker.synth->Quiet());
+        if (channels <= 0 || rate <= 0) return false;
+        for (auto& [id, other] : crowd) other.Play(out, frames, channels, rate, now, false);
+        if (!speaker.source.synth) return !crowd.empty();
+        speaker.Play(out, frames, channels, rate, now, true);
+        quiet.store(speaker.source.synth->Quiet());
         return true;
     }
 

@@ -66,6 +66,7 @@ namespace Silly {
             return names;
         }
 
+        std::atomic<bool> locked{false};
         std::mutex taskLock;
         std::vector<std::function<void()>> tasks;
         std::mutex toastLock;
@@ -362,6 +363,11 @@ namespace Silly {
         Setting& carTurnView = Toggle("Car", "car_turn_view", "Turn View With Car", true);
         Setting& carGauge = Toggle("Car", "car_gauge", "Show Gauge", true);
         Setting& carInterior = Toggle("Car", "car_interior", "Show Interior", true);
+        Setting& carBody = Toggle("Car", "car_body", "Show Car Body", true);
+        Setting& carOthers = Toggle("Car", "car_others", "Others See Your Car", true);
+        Setting& carExit = Choice("Car", "car_exit", "Get Out Button", 0, {"Left Stick Click", "Right Stick Click", "Off"});
+        Setting& carDrift = Toggle("Car", "car_drift", "Drift Mode", false);
+        Setting& carAngle = Integer("Car", "car_angle", "Drift Angle (Degrees)", 40, 15, 60, 5);
         Setting& carUnit = Choice("Car", "car_unit", "Gauge Shows", 0, {"mph", "km/h"});
         Setting& carBuzz = Decimal("Car", "car_buzz", "Wheel Vibration", 0.5f, 0, 1, 0.1f);
 
@@ -371,6 +377,8 @@ namespace Silly {
 
         Setting& engineVolume = Decimal("Engine Sound", "engine_volume", "Engine Volume", 1, 0, 2, 0.1f);
         Setting& engineShare = Choice("Engine Sound", "engine_share", "Others Hear It", 2, {"Off", "Quiet", "Normal", "Loud"});
+        Setting& engineFrom = Choice("Engine Sound", "engine_from", "It Comes From", 0, {"The Car (Menu Users)", "Your Mic (Everyone)"});
+        Setting& carsVolume = Decimal("Engine Sound", "cars_volume", "Other Cars' Volume", 1, 0, 2, 0.1f);
         Setting& engineStart = Choice("Engine Sound", "engine_start", "Start Noise", 0, {"Full Start", "Quick Start", "Off"});
         Setting& engineMuffler = Choice("Engine Sound", "engine_muffler", "Muffler", 2, {"Straight Pipe", "Sport", "Stock", "Quiet"});
         Setting& engineExhaust = Decimal("Engine Sound", "engine_exhaust", "Exhaust", 1, 0, 2, 0.1f);
@@ -427,7 +435,7 @@ namespace Silly {
         Setting& border = Integer("Laser Panel", "border", "Border Width", 3, 0, 10);
         Setting& fontScale = Decimal("Laser Panel", "font_scale", "Font Scale", 1, 0.7f, 1.5f, 0.05f);
 
-        Setting& lastCategory = Integer("", "last_category", "Last Page", -1, -1, 100);
+        Setting& lastPage = Integer("", "last_page", "Last Page", 0, 0, 1000000);
     }
 
     namespace Registry {
@@ -501,7 +509,7 @@ namespace Silly {
         void SetEnabled(Mod& mod, bool enabled, bool notify) {
             if (mod.type != ModType::Togglable || mod.enabled.load() == enabled) return;
             if (enabled) {
-                if (!mod.available.load()) return;
+                if (locked.load() || !mod.available.load()) return;
                 for (const auto& other : Registry::Mods()) {
                     if (other.get() == &mod || !other->enabled.load()) continue;
                     const auto lists = [](const Mod& owner, const std::string& name) {
@@ -521,6 +529,7 @@ namespace Silly {
 
         void Press(Mod& mod) {
             Post([&mod] {
+                if (locked.load()) return;
                 if (!mod.available.load()) {
                     Notify(mod.name, mod.missing);
                     return;
@@ -544,6 +553,13 @@ namespace Silly {
             for (const auto& mod : Registry::Mods()) {
                 if (mod->supported) mod->available = Guard(mod->name, [&mod] { mod->available = mod->supported(); }) && mod->available.load();
             }
+        }
+
+        bool Locked() { return locked.load(); }
+
+        void SetLocked(bool next) {
+            if (next) for (const auto& mod : Registry::Mods()) SetEnabled(*mod, false, false);
+            locked = next;
         }
 
         void Tick() {

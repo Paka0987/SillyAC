@@ -140,6 +140,9 @@ namespace Silly::CarCabin {
             Join(into, flat);
         }
 
+        const Skin& Looks() const { return skin; }
+        const Room& Space() const { return room; }
+
         static Frame ScreenPlace() { return Frame{{0.33f, -0.27f, 0.555f}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}}.Yaw(12.0f).Pitch(9.0f); }
 
     private:

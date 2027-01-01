@@ -6,6 +6,9 @@
 
 #include <android/log.h>
 
+#include <cstdint>
+#include <cstdio>
+#include <iterator>
 #include <mutex>
 
 namespace Silly::Room {
@@ -16,25 +19,64 @@ namespace Silly::Room {
         constexpr const char* kTag = "SillyAC";
         constexpr std::size_t kLongestCode = 16;
 
+        constexpr int kSandbox = 3;
+        constexpr const char* kModes[] = {"Adventure", "Arena", "Hardcore", "Sandbox", "Classic"};
+
         std::mutex lock;
-        std::string now;
-        std::string last;
+        Place now;
+        Place last;
         double nextLook = 0.0;
 
         BNM::Class Program() { return Find("RoomJoinComputerProgram"); }
 
-        std::string ReadCode() {
-            static BNM::Method<Il2CppObject*> app = Find("App").GetMethod("get_state", 0);
-            static BNM::Method<Il2CppObject*> session = Find("AppState").GetMethod("get_netSession", 0);
-            static BNM::Method<Il2CppObject*> code = Find("NetSessionState").GetMethod("get_roomCode", 0);
-            if (!app.IsValid() || !session.IsValid() || !code.IsValid()) return "";
-            Il2CppObject* state = app();
-            Il2CppObject* net = state ? session[state]() : nullptr;
-            Il2CppObject* holder = net ? code[net]() : nullptr;
-            if (!holder) return "";
-            BNM::Method<BNM::Structures::Mono::String*> value = BNM::Class(holder).GetMethod("get_value", 0);
-            BNM::Structures::Mono::String* text = value.IsValid() ? value[holder]() : nullptr;
+        Il2CppObject* State(Il2CppObject* owner, const char* name) {
+            if (!owner) return nullptr;
+            BNM::Method<Il2CppObject*> method = BNM::Class(owner).GetMethod(name, 0);
+            return method.IsValid() ? method[owner]() : nullptr;
+        }
+
+        template <class T>
+        T Value(Il2CppObject* owner, const char* name, T other) {
+            Il2CppObject* holder = State(owner, name);
+            if (!holder) return other;
+            BNM::Field<T> value = BNM::Class(holder).GetField("_value");
+            return value.IsValid() ? value[holder]() : other;
+        }
+
+        std::string TextOf(Il2CppObject* owner, const char* name) {
+            auto* text = Value<BNM::Structures::Mono::String*>(owner, name, nullptr);
             return text ? text->str() : "";
+        }
+
+        Il2CppObject* AppState() {
+            static BNM::Method<Il2CppObject*> state = Find("App").GetMethod("get_state", 0);
+            return state.IsValid() ? state() : nullptr;
+        }
+
+        Place Read() {
+            static const BNM::Class info = BNM::Class("Fusion", "SessionInfo");
+            static BNM::Method<Il2CppObject*> session = BNM::Class("Fusion", "NetworkRunner").GetMethod("get_SessionInfo", 0);
+            static BNM::Method<BNM::Structures::Mono::String*> region = info.GetMethod("get_Region", 0);
+            static BNM::Method<int> players = info.GetMethod("get_PlayerCount", 0);
+            static BNM::Method<int> most = info.GetMethod("get_MaxPlayers", 0);
+            static BNM::Method<bool> open = info.GetMethod("get_IsOpen", 0);
+            Il2CppObject* state = AppState();
+            Il2CppObject* net = State(state, "get_netSession");
+            Place place;
+            place.version = Hash(TextOf(state, "get_photonVersion"));
+            if (NetPlayer::Local()) place.code = TextOf(net, "get_roomCode");
+            if (place.code.empty()) return place;
+            place.mode = Value<int>(net, "get_gameMode", -1);
+            Il2CppObject* runner = NetPlayer::Runner();
+            Il2CppObject* details = runner && session.IsValid() ? session[runner]() : nullptr;
+            if (!details || !region.IsValid() || !players.IsValid() || !most.IsValid() || !open.IsValid()) return place;
+            BNM::Structures::Mono::String* where = region[details]();
+            place.region = where ? where->str() : "";
+            place.players = players[details]();
+            place.most = most[details]();
+            const bool usual = place.mode >= 0 && place.mode < static_cast<int>(std::size(kModes)) && place.mode != kSandbox;
+            place.open = usual && open[details]() && Value<bool>(net, "get_isConnected", false) && !Value<bool>(net, "get_isBOSSRoom", false);
+            return place;
         }
 
         Il2CppObject* Computer() {
@@ -76,15 +118,49 @@ namespace Silly::Room {
             submit[computer](BNM::CreateMonoString(code));
         }
 
+        bool Target(const std::string& code, int mode, bool existing) {
+            const BNM::Class properties = Find("SessionProperties");
+            const BNM::Class action = Find("SetTargetRoomAction");
+            const BNM::Class base = Find("BaseAction");
+            BNM::Method<void> schedule = Find("App").GetMethod("ScheduleAction", 1);
+            BNM::Method<void> plain = properties.GetMethod(".ctor", 0);
+            BNM::Method<void> build = action.GetMethod(".ctor", 5);
+            BNM::Field<bool> open = properties.GetField("isPublic");
+            if (!schedule.IsValid() || !plain.IsValid() || !build.IsValid() || !open.IsValid() || !base.IsValid()) return false;
+            Il2CppObject* room = properties.CreateNewInstance();
+            Il2CppObject* target = action.CreateNewInstance();
+            auto* list = base.NewArray<Il2CppObject*>(1);
+            if (!room || !target || !list) return false;
+            plain[room]();
+            if (!existing) open[room] = false;
+            build[target](BNM::CreateMonoString(code), mode, room, 0, existing);
+            list->m_Items[0] = target;
+            __android_log_print(ANDROID_LOG_INFO, kTag, "room: joining a code in mode %d, existing %d", mode, existing);
+            schedule(list);
+            return true;
+        }
+
         void JoinRandom() {
             Runtime::Notify(kTitle, "Joining a random room");
             Enter("");
         }
 
         void JoinLast() {
-            const std::string code = Last();
-            if (code.empty()) Runtime::Notify(kTitle, "You have not been in another room yet");
-            else Join(code);
+            Place to;
+            int mode = -1;
+            {
+                std::scoped_lock guard(lock);
+                to = last;
+                mode = now.mode;
+            }
+            const std::string code = Clean(to.code);
+            if (code.empty()) {
+                Runtime::Notify(kTitle, "You have not been in another room yet");
+            } else if (to.mode < 0 || to.mode == mode || !Target(code, to.mode, false)) {
+                Join(code);
+            } else {
+                Runtime::Notify(kTitle, "Joining " + code + " in " + ModeName(to.mode));
+            }
         }
     }
 
@@ -97,14 +173,32 @@ namespace Silly::Room {
         return clean.substr(0, kLongestCode);
     }
 
-    std::string Code() {
+    std::string Hash(const std::string& text) {
+        if (text.empty()) return "";
+        std::uint64_t hash = 0xcbf29ce484222325ULL;
+        for (const char letter : text) hash = (hash ^ static_cast<unsigned char>(letter)) * 0x100000001b3ULL;
+        char key[13];
+        std::snprintf(key, sizeof key, "%012llX", static_cast<unsigned long long>(hash & 0xFFFFFFFFFFFFULL));
+        return key;
+    }
+
+    Place Here() {
         std::scoped_lock guard(lock);
         return now;
     }
 
+    std::string Code() { return Here().code; }
+
     std::string Last() {
         std::scoped_lock guard(lock);
-        return last;
+        return last.code;
+    }
+
+    std::string ModeName(int mode) { return mode >= 0 && mode < static_cast<int>(std::size(kModes)) ? kModes[mode] : ""; }
+
+    bool JoinExisting(const std::string& code, int mode) {
+        const std::string clean = Clean(code);
+        return !clean.empty() && Target(clean, mode, true);
     }
 
     void Join(const std::string& code) {
@@ -123,11 +217,11 @@ namespace Silly::Room {
         const double time = Runtime::Now();
         if (time < nextLook) return;
         nextLook = time + 1.0;
-        const std::string code = NetPlayer::Local() ? ReadCode() : "";
+        Place here = Read();
         std::scoped_lock guard(lock);
-        if (code == now) return;
-        if (!now.empty()) last = now;
-        now = code;
+        const bool moved = here.code != now.code || (!here.code.empty() && here.mode != now.mode);
+        if (moved && !now.code.empty()) last = now;
+        now = std::move(here);
     }
 
     void Register() {

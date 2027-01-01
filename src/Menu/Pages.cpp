@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <iterator>
 #include <map>
@@ -29,11 +30,11 @@
 
 namespace Silly::Pages {
     namespace {
-        const std::string kEnabled = "Enabled Mods";
         const std::string kModSettings = "Mod Settings";
         const std::string kConfig = "Config";
         const std::string kCredits = "Credits";
         const std::string kSuffix = " Settings";
+        constexpr std::uint32_t kMarks = 999983u;
 
         std::string Lower(std::string text) {
             for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -207,8 +208,7 @@ namespace Silly::Pages {
         std::vector<Row> OnlineRows() {
             std::vector<Row> rows;
             if (Online::Outdated()) {
-                rows.push_back(ActionRow("Update Available: Build " + std::to_string(Online::NewestBuild()),
-                                         "You have build " + std::to_string(Online::Build()) + ". Open the Silly Launcher and press Update", {}));
+                rows.push_back(ActionRow("Update Available: Build " + Online::Newest(), "You have build " + Online::Mine() + ". Open the Silly Launcher and press Update", {}));
             }
             const int online = Online::Count();
             if (Online::Connected()) rows.push_back(ActionRow("Users Online: " + std::to_string(online), "Everyone who is playing with this menu right now", {}));
@@ -434,6 +434,7 @@ namespace Silly::Pages {
         std::vector<Row> CarRows() {
             std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kCar; });
             rows.push_back(ActionRow("Reset Wheel", "Puts the steering wheel in front of where you look", [] { Runtime::Post(CarMode::ResetWheel); }));
+            rows.push_back(ActionRow("Get Out / Get In", "Leaves the car where it is, press it again next to the car to drive on", [] { Runtime::Post(CarMode::Door); }));
             std::vector<Row> engines = PickRows(Options::carEngine, "Your own files from files/SillyAC/CarSounds in the game's folder");
             for (std::size_t i = 0; i < EngineSound::kCars; ++i) engines[i].tooltip = EngineSound::Kinds()[i].about;
             engines.resize(EngineSound::kCars + 1);
@@ -465,6 +466,17 @@ namespace Silly::Pages {
             if (std::any_of(mods.begin(), mods.end(), [&](const auto& mod) { return mod->category == name; })) return true;
             return std::any_of(std::begin(Category::kLayout), std::end(Category::kLayout),
                                [&](const Category::Place& place) { return name == place.parent && HasContent(place.name); });
+        }
+
+        std::vector<Row> UpdateRows() {
+            std::vector<Row> rows;
+            rows.push_back(ActionRow("Build " + Online::Newest() + " Is Out, You Have " + Online::Mine(), "The menu works again once it is up to date", {}));
+            rows.push_back(ActionRow("1. Close Animal Company", "The new version loads when the game starts again", {}));
+            rows.push_back(ActionRow("2. Open The Silly Launcher", "It is in your apps under Unknown Sources", {}));
+            rows.push_back(ActionRow("3. Press Update", "Then open Animal Company again", {}));
+            rows.push_back(ActionRow("Your Settings Are Safe", "The mods you had on come back after the update", {}));
+            rows.push_back(ActionRow("No Launcher? Get It On GitHub", "github.com/Paka0987/SillyAC, it is in the newest release", {}));
+            return rows;
         }
 
         struct Page {
@@ -501,6 +513,17 @@ namespace Silly::Pages {
         const std::vector<Page>& Tree() {
             static const std::vector<Page> tree = BuildTree();
             return tree;
+        }
+
+        bool Listed(const std::string& name) {
+            const auto& tree = Tree();
+            return std::any_of(tree.begin(), tree.end(), [&](const Page& page) { return page.name == name; });
+        }
+
+        int MarkOf(const std::string& name) {
+            std::uint32_t mark = 2166136261u;
+            for (const unsigned char letter : name) mark = (mark ^ letter) * 16777619u;
+            return static_cast<int>(mark % kMarks);
         }
 
         std::vector<std::string> Children(const std::string& parent) {
@@ -554,9 +577,10 @@ namespace Silly::Pages {
         }
     }
 
-    std::vector<std::string> Categories() { return Children(kMain); }
+    std::vector<std::string> Categories() { return Runtime::Locked() ? std::vector<std::string>{kUpdate} : Children(kMain); }
 
     std::vector<Row> Rows(const std::string& category) {
+        if (Runtime::Locked()) return UpdateRows();
         std::vector<Row> rows;
         const bool mixed = category != kMain && category != kSettings && category != kModSettings;
         for (const std::string& name : Children(category)) rows.push_back(LinkRow(name, mixed));
@@ -565,19 +589,20 @@ namespace Silly::Pages {
             if (category != page.name) continue;
             Row row = LinkRow(page.parent + kSuffix, true);
             row.label = "Settings >";
-            row.aside = true;
             rows.push_back(std::move(row));
         }
         return rows;
     }
 
     std::string Label(const std::string& category) {
+        if (Runtime::Locked()) return kUpdate;
         if (category == Category::kBurgerBot) return Config::BotName();
         if (IsSoundFolder(category)) return category.substr(category.rfind('/') + 1);
         return category == Category::kBurgerBot + kSuffix ? Config::BotName() + kSuffix : category;
     }
 
     std::vector<Row> Search(const std::string& query) {
+        if (Runtime::Locked()) return UpdateRows();
         const std::string wanted = Lower(query);
         std::vector<Row> rows = ModsWhere([&](const Mod& mod) { return Contains(mod.name, wanted) || Contains(mod.description, wanted); });
         for (const auto& setting : Registry::Settings()) {
@@ -592,25 +617,28 @@ namespace Silly::Pages {
     }
 
     std::string Parent(const std::string& category) {
+        if (Runtime::Locked()) return kMain;
         for (const Page& page : Tree()) if (page.name == category) return page.parent;
         return IsSoundFolder(category) ? category.substr(0, category.rfind('/')) : kMain;
     }
 
     std::string Top(std::string category) {
+        if (Runtime::Locked()) return kUpdate;
         while (category != kMain && Parent(category) != kMain) category = Parent(category);
         return category;
     }
 
     void Remember(const std::string& category) {
-        const auto& tree = Tree();
-        const auto found = std::find_if(tree.begin(), tree.end(), [&](const Page& page) { return page.name == category; });
-        if (found != tree.end()) Options::lastCategory.Set(static_cast<float>(found - tree.begin()));
-        else if (category == kMain) Options::lastCategory.Set(-1.0f);
+        if (Runtime::Locked()) return;
+        std::string page = category;
+        while (page != kMain && !Listed(page)) page = Parent(page);
+        Options::lastPage.Set(static_cast<float>(MarkOf(page)));
     }
 
     std::string Remembered() {
-        const int index = Options::lastCategory.Int();
+        if (!Options::rememberCategory.On()) return kMain;
         const auto& tree = Tree();
-        return Options::rememberCategory.On() && index >= 0 && index < static_cast<int>(tree.size()) ? tree[index].name : kMain;
+        const auto found = std::find_if(tree.begin(), tree.end(), [](const Page& page) { return MarkOf(page.name) == Options::lastPage.Int(); });
+        return found == tree.end() ? kMain : found->name;
     }
 }

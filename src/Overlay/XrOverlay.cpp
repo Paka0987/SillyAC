@@ -205,6 +205,7 @@ void XrOverlay::Shutdown() {
     right_grip_              = 0.0f;
     cursor_on_panel_         = false;
     cursor_hand_             = ActiveHand::Right;
+    pointer_                 = {};
     game_trigger_            = XR_NULL_HANDLE;
     game_grip_               = XR_NULL_HANDLE;
     game_menu_               = XR_NULL_HANDLE;
@@ -744,29 +745,20 @@ void XrOverlay::UpdateImGuiIO() {
         }
     }
 
-    if (cursor_hand_ == ActiveHand::Right) {
-        if (left_trigger_down_ && left_hit.hit) {
-            cursor_hand_ = ActiveHand::Left;
-            LOGI("Cursor ownership -> LEFT (trigger steal)");
-        }
-    } else {
-        if (right_trigger_down_ && right_hit.hit) {
-            cursor_hand_ = ActiveHand::Right;
-            LOGI("Cursor ownership -> RIGHT (trigger steal)");
-        }
-    }
+    const auto ray = [&](const RayHit& hit, float trigger) {
+        const float y = hit.panel == 0 ? hit.v * kMenuPx : kMenuPx + hit.v * kKbPx;
+        return LaserPointer::Ray{hit.hit, hit.u * static_cast<float>(swapchain_w_), y, trigger};
+    };
+    const int menu_hand = !docked_ ? LaserPointer::kNoHand : MenuState::rightHanded.load() ? 1 : 0;
+    const LaserPointer::Cursor cursor = pointer_.Update(ray(left_hit, left_trigger_value_), ray(right_hit, right_trigger_value_), menu_hand, menu_visible_);
+    cursor_hand_     = cursor.hand == 1 ? ActiveHand::Right : ActiveHand::Left;
+    cursor_on_panel_ = cursor.on;
+    active_click_    = cursor.down;
+    MenuState::cursorOnPanel = cursor.on;
 
-    const bool    use_right    = (cursor_hand_ == ActiveHand::Right);
-    const RayHit& active_hit   = use_right ? right_hit : left_hit;
-    const bool    active_trigger = use_right ? right_trigger_down_ : left_trigger_down_;
-
-    cursor_on_panel_ = active_hit.hit;
-    active_click_    = active_trigger && cursor_on_panel_ && menu_visible_;
-    MenuState::cursorOnPanel = cursor_on_panel_ && menu_visible_;
-
-    if (cursor_on_panel_) {
-        cursor_px_  = active_hit.u * (float)swapchain_w_;
-        cursor_py_  = active_hit.panel == 0 ? active_hit.v * kMenuPx : kMenuPx + active_hit.v * kKbPx;
+    if (cursor.on) {
+        cursor_px_  = cursor.x;
+        cursor_py_  = cursor.y;
         io.MousePos = ImVec2(cursor_px_, cursor_py_);
     } else {
         io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);

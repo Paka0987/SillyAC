@@ -6,9 +6,11 @@
 #include <vector>
 
 namespace Silly::Sound {
+    enum class Cue { Press, On, Off, Forward, Back };
+
     void MenuOpened();
     void MenuClosed();
-    void Pressed();
+    void Pressed(Cue cue = Cue::Press);
     void InstallHooks();
 }
 

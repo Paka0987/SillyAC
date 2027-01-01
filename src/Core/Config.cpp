@@ -9,6 +9,7 @@
 namespace Silly::Config {
     namespace {
         std::atomic<bool> dirty{false};
+        bool loaded = false;
         double nextSave = 0.0;
         std::mutex nameLock;
         constexpr const char* kMenuName = "Silly.AC";
@@ -130,7 +131,12 @@ namespace Silly::Config {
         }
     }
 
+    void Flush() {
+        if (loaded && dirty.exchange(false)) Save(0);
+    }
+
     void Load(int preset) {
+        loaded = true;
         std::ifstream stream(File(preset));
         if (!stream) {
             if (preset != 0) Runtime::Notify("Config", "Preset " + std::to_string(preset) + " is empty");
@@ -193,7 +199,7 @@ namespace Silly::Config {
 
     void Tick() {
         const double now = Runtime::Now();
-        if (!dirty.load() || now < nextSave) return;
+        if (!dirty.load() || now < nextSave || Runtime::Locked()) return;
         dirty = false;
         nextSave = now + 2.0;
         Save(0);

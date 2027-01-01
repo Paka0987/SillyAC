@@ -59,6 +59,7 @@ namespace Silly::Pack {
     };
 
     constexpr int kClipRate = 24000;
+    constexpr int kMenuRate = 48000;
 
     const Font& LoadFont();
     std::vector<Clip> LoadClips(const std::string& entry = "sounds");

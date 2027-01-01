@@ -158,7 +158,7 @@ namespace Silly::CarCabin {
         stick.Rod({-0.012f, 0.202f, -0.004f}, {0.058f, 0.196f, -0.012f}, 0.018f, 0.015f, 12, {{0.42f, 0.2f, 0.085f, 1.0f}, 0.5f, 14.0f});
         stick.Block({0.062f, 0.195f, -0.012f}, {0.008f, 0.017f, 0.017f}, 0.008f, kChrome);
         Boot({stickAt.x, stickAt.y - 0.06f, stickAt.z}, kRubber);
-        Hood(0.12f, 0.036f);
+        if (!fit.bodied) Hood(0.12f, 0.036f);
         const float middle = (room.left + room.right) * 0.5f;
         for (const float side : {-1.0f, 1.0f}) {
             Clay::Row left;
@@ -408,7 +408,7 @@ namespace Silly::CarCabin {
         body.frame = {};
         Seat(0.0f, false);
         Seat(room.mate, false);
-        Hood(0.1f, 0.0f);
+        if (!fit.bodied) Hood(0.1f, 0.0f);
         body.Block({(room.left + room.right) * 0.5f, room.dash - 0.03f, 1.6f}, {0.012f, 0.05f, 0.05f}, 0.01f, kChrome);
         SideMirrors();
         Pedals();
@@ -548,6 +548,7 @@ namespace Silly::CarCabin {
                 clear.triangles.insert(clear.triangles.end(), {first, first + 1, first + 2, first, first + 2, first + 3});
             }
         }
+        if (fit.bodied) return;
         body.frame = {{0, -0.98f, 1.2f}, {0, 0, 1}, {0, 1, 0}, {-1, 0, 0}};
         body.Torus({}, 0.23f, 0.065f, 0.0f, 2.0f * kPi, 30, 12, kRubber);
         body.Torus({}, 0.18f, 0.018f, 0.0f, 2.0f * kPi, 28, 8, dark);
@@ -648,6 +649,7 @@ namespace Silly::CarCabin {
             body.Block({side * wide, -0.747f + 0.05f * Soft(0.35f, 0.0f, share), -0.42f + 0.44f * share}, {0.006f, 0.005f, 0.006f}, 0.005f, kChrome);
         }
         body.Tube(Curve({{-0.11f, -0.72f, -0.44f}, {-0.1f, -0.36f, -0.56f}, {0.0f, -0.24f, -0.59f}, {0.1f, -0.36f, -0.56f}, {0.11f, -0.72f, -0.44f}}, 6), 0.012f, 10, kChrome);
+        if (fit.bodied) return;
         body.frame = {{0, -1.0f, 1.56f}, {0, 0, 1}, {0, 1, 0}, {-1, 0, 0}};
         body.Torus({}, 0.29f, 0.05f, 0.0f, 2.0f * kPi, 34, 12, kRubber);
         body.Torus({}, 0.25f, 0.014f, 0.0f, 2.0f * kPi, 30, 8, kChrome);

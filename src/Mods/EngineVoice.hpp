@@ -5,7 +5,15 @@
 #include <cstdint>
 
 namespace Silly::EngineVoice {
-    void Set(const EngineSound::State& state, float others, double now);
+    struct Ear {
+        float left = 1.0f;
+        float right = 1.0f;
+    };
+
+    Ear From(float right, float distance, float volume = 1.0f);
+    void Set(const EngineSound::State& state, float others, double now, Ear ear = {});
+    void Other(std::uint32_t id, const EngineSound::State& state, double now, Ear ear);
+    void Leave(std::uint32_t id);
     void Stop();
     bool Quiet();
     bool Sending();

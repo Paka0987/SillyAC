@@ -61,13 +61,14 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 The **Online** page shows how many people are using the menu right now and who in your code has it too.
 
 - **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on. The owner sees their own crown by looking up, and **See My Crown** hides it from them.
-- When a newer release is out, a message tells you and **Update Available** shows at the top of the page. Open the launcher and press **Update**.
+- **The menu only works when it is up to date.** When a newer release is out, every mod turns off and the menu only shows how to update: close the game, open the launcher and press **Update**. If the release comes out while you play, you have 5 minutes before that happens. Your settings stay, and the mods you had on come back after the update.
 - **Show Others I Use This Menu** hides you when it is off. You also stop seeing others and the owner's events then.
+- **Joinable** in Online Settings lets other menu users find your room with **Join Random Menu User**. While it is on, the server also gets your room code, region, game mode and how many players are in it.
 - **Watch The Owner's Events** shows the owner's events and messages. Turn it off if you do not want to see them.
 - **Event Music Plays Through My Mic** lets your mic play the music of an event for the people around you.
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
 
-The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
+The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. While you use Car Mode, it also sends what your car looks like, how its engine runs and which items it is made of, so they can see and hear it. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
 
 ## Events
 
@@ -261,7 +262,12 @@ In Settings > Mod Settings > Wings Settings you can pick the item, the color, th
 
 ## Car Mode
 
-**Movement > Car** lets you drive. Only you see the steering wheel and the inside of the car. Other players see your monkey glide over the ground.
+**Movement > Car** lets you drive a whole car, and other players can see it.
+
+- Other menu users see the same car as you, with its body, wheels and steering wheel, and hear its engine from where the car is.
+- Players without the menu see a car built out of game items around you.
+
+![Car bodies](docs/car-bodies.png)
 
 ![The steering wheel](docs/car-wheel.png)
 
@@ -271,13 +277,16 @@ In Settings > Mod Settings > Wings Settings you can pick the item, the color, th
 2. Put your hands on the wheel, hold the grips and turn it. One hand works too. When you let go, the wheel turns back to straight.
 3. The **right trigger** is gas. The **left trigger** brakes, and reverses when you stand still.
 4. Push the middle of the wheel with a free hand for the horn.
+5. **Click the left stick** to get out. The car stays where it is. Go back to it and click again to drive on. **Get Out / Get In** on the page does the same.
 
+- **Drift Mode** in Car Settings lets the back slide out in fast turns. Steer into a turn and stay on the gas. **Drift Angle** sets how far it slides.
+- **Others See Your Car** and **Show Car Body** in Car Settings turn the item car and the body off.
 - Pick one of ten engines on the same page. The gears, the pull and the sound change with it.
 - Every engine has its own car around you: a tuner, a sports car, a muscle car, a supercar, a race car, a rally car, a truck, two motorbikes and an electric car. The gear stick and the pedals move while you drive, and the big screen in the electric car shows your speed. **Show Interior** in Car Settings turns it off.
 - **Car Settings** has the top speed, how fast you get there, steering, tire grip, gears, and the size and place of the wheel. **Reset Wheel** puts the wheel in front of where you look.
 - **Engine Sound Settings** in Car Settings has the start noise, muffler, turbo, pops and bangs, pitch, RPM, tire sounds, horn and more.
 - While the menu is open, the car only rolls and the right trigger revs the engine, so you hear every change right away.
-- Players near you hear the engine through your mic, so the game's voice chat must be on. The engine gets quiet for them while you talk and comes back when you stop. Set **Others Hear It** to **Off** if only you want to hear it.
+- The engine sound comes from the car, and only menu users can hear that. Set **It Comes From** in Engine Sound Settings to **Your Mic** if players without the menu should hear it too. It then goes through the game's voice chat, so that must be on. The engine gets quiet for them while you talk and comes back when you stop. Set **Others Hear It** to **Off** if only you want to hear it.
 - For your own sounds, copy files named `start`, `idle`, `drive`, `stop` or `horn` (`.mp3`, `.wav`, `.ogg` or `.m4a`) to `files/SillyAC/CarSounds` in the game's folder, pick **My Files** and press **Reload Car Sounds**. A missing file is replaced by the engine you picked before. Set **My Drive File Is At (RPM)** to the engine speed in your `drive` file.
 
 ### Aircraft
@@ -421,7 +430,7 @@ You need Windows, PowerShell, CMake 3.18 or newer, Ninja and Android NDK 27 (mad
 .\build.ps1
 ```
 
-A library you build yourself has no release number, so it does not show update messages. If the NDK is not found, pass its folder:
+A library you build yourself has no release number, so it never asks for an update. If the NDK is not found, pass its folder:
 
 ```powershell
 .\build.ps1 -Ndk 'C:\path\to\ndk\27.0.12077973'

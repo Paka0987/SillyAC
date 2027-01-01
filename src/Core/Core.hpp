@@ -94,6 +94,8 @@ namespace Silly {
         void SetEnabled(Mod& mod, bool enabled, bool notify);
         void DisableAll();
         void CheckSupport();
+        bool Locked();
+        void SetLocked(bool locked);
         void Tick();
         void Notify(const std::string& title, const std::string& message);
         std::vector<Toast> Toasts();
@@ -107,6 +109,7 @@ namespace Silly {
         void MarkDirty();
         void Load(int preset);
         void Save(int preset);
+        void Flush();
         void Tick();
         void ResetLook();
         std::string MenuName();
@@ -346,10 +349,17 @@ namespace Silly {
         extern Setting& carTurnView;
         extern Setting& carGauge;
         extern Setting& carInterior;
+        extern Setting& carBody;
+        extern Setting& carOthers;
+        extern Setting& carExit;
+        extern Setting& carDrift;
+        extern Setting& carAngle;
         extern Setting& carUnit;
         extern Setting& carBuzz;
         extern Setting& engineVolume;
         extern Setting& engineShare;
+        extern Setting& engineFrom;
+        extern Setting& carsVolume;
         extern Setting& engineStart;
         extern Setting& engineMuffler;
         extern Setting& engineExhaust;
@@ -392,6 +402,6 @@ namespace Silly {
         extern Setting& botWait;
         extern Setting& botHurt;
 
-        extern Setting& lastCategory;
+        extern Setting& lastPage;
     }
 }

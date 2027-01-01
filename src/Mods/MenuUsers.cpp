@@ -5,6 +5,7 @@
 #include "LinePool.hpp"
 #include "Motion.hpp"
 #include "Online.hpp"
+#include "Room.hpp"
 
 #include <android/log.h>
 
@@ -68,13 +69,7 @@ namespace Silly::MenuUsers {
             if (!current) return "";
             Il2CppObject* info = session[current]();
             BNM::Structures::Mono::String* text = info ? name[info]() : nullptr;
-            const std::string room = text ? text->str() : "";
-            if (room.empty()) return "";
-            std::uint64_t hash = 0xcbf29ce484222325ULL;
-            for (const char letter : room) hash = (hash ^ static_cast<unsigned char>(letter)) * 0x100000001b3ULL;
-            char key[13];
-            std::snprintf(key, sizeof key, "%012llX", static_cast<unsigned long long>(hash & 0xFFFFFFFFFFFFULL));
-            return key;
+            return text ? Silly::Room::Hash(text->str()) : "";
         }
 
         std::uint32_t Id(NetPlayer* other) {

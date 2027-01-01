@@ -151,6 +151,7 @@ namespace Silly::HandMenu {
         std::string typed;
         Pages::Ask asking;
         Caps caps = Caps::Off;
+        Sound::Cue cue = Sound::Cue::Press;
 
         float Smooth(float t) {
             t = std::clamp(t, 0.0f, 1.0f);
@@ -230,6 +231,7 @@ namespace Silly::HandMenu {
             switches.clear();
             Pages::Remember(next);
             Refresh();
+            cue = back ? Sound::Cue::Back : Sound::Cue::Forward;
             StartTransition(back ? -1 : 1);
             const auto tab = std::find(tabs.begin(), tabs.end(), Pages::Top(category));
             if (tab != tabs.end()) tabPage = static_cast<int>(tab - tabs.begin()) / TabsPerPage();
@@ -258,6 +260,7 @@ namespace Silly::HandMenu {
             const int count = PageCount(rows.size(), kRows);
             if (count < 2) return;
             page = (page + step + count) % count;
+            cue = step < 0 ? Sound::Cue::Back : Sound::Cue::Forward;
             switches.clear();
             StartTransition(step);
         }
@@ -274,7 +277,10 @@ namespace Silly::HandMenu {
             else if (row.ask) {
                 asking = *row.ask;
                 OpenKeyboard(Typing::Name);
-            } else if (row.click) row.click();
+            } else if (row.click) {
+                if (row.Turns()) cue = row.active ? Sound::Cue::Off : Sound::Cue::On;
+                row.click();
+            }
         }
 
         std::string Clean(const Row& row) {
@@ -838,6 +844,7 @@ namespace Silly::HandMenu {
         void Fire(Widget& widget, int pointer, bool repeated) {
             lastPress = now;
             pressedAt[widget.id] = now;
+            cue = Sound::Cue::Press;
             if (!repeated && pointer == 0 && gripHeld && widget.favourite) {
                 widget.favourite->favourite = !widget.favourite->favourite.load();
                 Config::MarkDirty();
@@ -848,7 +855,7 @@ namespace Silly::HandMenu {
                 if (press) press();
             }
             Scene::Vibrate(PointerIsLeft(pointer), Options::haptics.Float(), repeated ? 0.03f : 0.1f);
-            Sound::Pressed();
+            Sound::Pressed(cue);
             nextRefresh = std::min(nextRefresh, now + 0.02);
         }
 

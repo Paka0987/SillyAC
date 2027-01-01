@@ -86,7 +86,11 @@ namespace Silly::CarRoad {
         return wanted;
     }
 
-    Spot Road::Drive(const Body& body, float speed, float slip, const Look& look, float seconds) {
+    Spot Road::Drive(const Body& facing, float speed, float slip, float slide, const Look& look, float seconds) {
+        constexpr float kDegrees = 57.29578f;
+        const float aside = -slide / kDegrees;
+        Body body = facing;
+        body.ahead = {facing.ahead.x * std::cos(aside) + facing.ahead.z * std::sin(aside), 0.0f, facing.ahead.z * std::cos(aside) - facing.ahead.x * std::sin(aside)};
         Hit floor;
         const float stick = body.bottom + body.seat + kStick * body.size;
         const bool found = look(body.position, kDown, stick + kDeepest, floor) && floor.upright > kWalkable;
@@ -104,7 +108,7 @@ namespace Silly::CarRoad {
         Spot next = body.velocity;
         if (ground) {
             const Spot wanted = body.ahead * speed;
-            const float grip = Follow(slip > 0.3f ? 9.0f : 40.0f, seconds);
+            const float grip = Follow(slip > 0.3f && slide == 0.0f ? 9.0f : 40.0f, seconds);
             next.x += (wanted.x - next.x) * grip;
             next.z += (wanted.z - next.z) * grip;
         } else if (known) {

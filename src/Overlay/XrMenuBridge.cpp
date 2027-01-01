@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <vector>
 
 #include <imgui.h>
@@ -15,6 +16,7 @@
 #include "Data.hpp"
 #include "MenuState.hpp"
 #include "Pages.hpp"
+#include "Sound.hpp"
 #include "XRInput.hpp"
 
 using namespace Silly;
@@ -36,14 +38,18 @@ namespace {
     };
 
     Look look;
-    std::string current = Pages::kMain;
-    std::string aside;
-    std::string asideFrom;
-    int listPage = 0;
+    struct Step {
+        std::string page;
+        float scroll = 0.0f;
+    };
+
+    std::vector<Step> trail;
+    float listScroll = 0.0f;
+    float wantedScroll = 0.0f;
     double pageOpened = 0.0;
-    double menuOpened = 0.0;
     bool wasVisible = false;
-    std::string search;
+    std::string query;
+    std::optional<Sound::Cue> cue;
     std::string nameDraft;
     Pages::Ask asking;
     Typing typing = Typing::None;
@@ -124,6 +130,7 @@ namespace {
     }
 
     void Feedback(ImGuiID id) {
+        cue = Sound::Cue::Press;
         pressedId = id;
         pressedAt = ImGui::GetTime();
         const float strength = Options::haptics.Float();
@@ -132,12 +139,59 @@ namespace {
         Runtime::Post([hand, strength] { XRInput::SendHapticImpulse(hand, strength, 0.05f); });
     }
 
-    void Open(const std::string& category) {
-        if (category == aside && Pages::Parent(category) == current) aside.clear();
-        current = category;
-        listPage = 0;
+    std::vector<std::string> Tabs() {
+        std::vector<std::string> names = Pages::Categories();
+        if (Runtime::Locked()) return names;
+        if (std::find(names.begin(), names.end(), Pages::kFavourites) == names.end()) {
+            const auto enabled = std::find(names.begin(), names.end(), Pages::kEnabled);
+            names.insert(enabled == names.end() ? enabled : enabled + 1, Pages::kFavourites);
+        }
+        return names;
+    }
+
+    const std::string& Current() { return trail.back().page; }
+
+    void Arrive(float scroll, Sound::Cue sound) {
+        cue = sound;
+        wantedScroll = scroll;
         pageOpened = ImGui::GetTime();
-        Pages::Remember(category);
+        Pages::Remember(Current());
+    }
+
+    void OpenTab(const std::string& category) {
+        query.clear();
+        if (typing == Typing::Search) typing = Typing::None;
+        trail = {{category}};
+        Arrive(0.0f, Sound::Cue::Forward);
+    }
+
+    void Open(const std::string& category) {
+        trail.back().scroll = listScroll;
+        const auto known = std::find_if(trail.begin(), trail.end(), [&](const Step& step) { return step.page == category; });
+        trail.erase(known, trail.end());
+        trail.push_back({category});
+        Arrive(0.0f, Sound::Cue::Forward);
+    }
+
+    void GoBack() {
+        if (!query.empty()) {
+            query.clear();
+            cue = Sound::Cue::Back;
+            wantedScroll = 0.0f;
+            pageOpened = ImGui::GetTime();
+            return;
+        }
+        if (trail.size() < 2) return;
+        trail.pop_back();
+        Arrive(trail.back().scroll, Sound::Cue::Back);
+    }
+
+    void Return(std::string page) {
+        trail.clear();
+        for (; page != Pages::kMain; page = Pages::Parent(page)) trail.insert(trail.begin(), {page});
+        if (trail.empty()) trail = {{Tabs().front()}};
+        wantedScroll = 0.0f;
+        pageOpened = ImGui::GetTime();
     }
 
     void AskName(const Pages::Ask& ask) {
@@ -146,40 +200,31 @@ namespace {
         typing = Typing::Name;
     }
 
-    void OpenAside(const std::string& category) {
-        aside = category;
-        asideFrom = current;
-        Open(category);
-    }
-
-    std::string Back() { return current == aside ? asideFrom : Pages::Parent(current); }
-
-    void Prepare(std::vector<Row>& rows) {
-        for (Row& row : rows) {
-            if (row.aside) row.click = [target = row.target] { OpenAside(target); };
-            else if (!row.target.empty()) row.click = [target = row.target] { Open(target); };
-            else if (row.ask) row.click = [ask = *row.ask] { AskName(ask); };
-        }
-    }
-
     std::vector<Row> CurrentRows() {
-        std::vector<Row> rows = search.empty() ? Pages::Rows(current) : Pages::Search(search);
-        if (search.empty() && Back() != Pages::kMain) {
-            Row back;
-            back.label = "< " + Pages::Label(Back());
-            back.target = Back();
-            rows.insert(rows.begin(), std::move(back));
+        std::vector<Row> rows = query.empty() ? Pages::Rows(Current()) : Pages::Search(query);
+        for (Row& row : rows) {
+            if (!row.target.empty()) row.click = [target = row.target] { Open(target); };
+            else if (row.ask) row.click = [ask = *row.ask] { AskName(ask); };
+            else if (row.click && row.Turns()) row.click = [click = row.click, next = row.active ? Sound::Cue::Off : Sound::Cue::On] {
+                cue = next;
+                click();
+            };
         }
-        Prepare(rows);
         return rows;
     }
 
     std::string PageTitle() {
-        if (!search.empty()) return "Search: " + search;
-        return current == Pages::kMain ? "Home" : Pages::Label(current);
+        if (Runtime::Locked()) return Pages::kUpdate;
+        if (!query.empty()) return "Search: " + query;
+        std::string title;
+        for (const Step& step : trail) title += (title.empty() ? "" : "  >  ") + Pages::Label(step.page);
+        return title;
     }
 
-    std::string Tab() { return Pages::Top(current); }
+    std::string EmptyText() {
+        if (!query.empty()) return "Nothing found";
+        return Current() == Pages::kFavourites ? "Tap the star next to a mod to keep it here" : "Nothing here yet";
+    }
 
     std::string Title() { return Config::MenuName(); }
 
@@ -281,7 +326,7 @@ namespace {
     }
 
     void DrawRow(Row& row, int index, ImVec2 low, ImVec2 high) {
-        const Entrance entrance = Enter(index);
+        const Entrance entrance = Enter(std::min(index, 12));
         if (!entrance.visible) return;
         const ImVec2 centre((low.x + high.x) * 0.5f + entrance.slide, (low.y + high.y) * 0.5f);
         const ImVec2 half((high.x - low.x) * 0.5f * entrance.scale, (high.y - low.y) * 0.5f * entrance.scale);
@@ -319,7 +364,7 @@ namespace {
     void DrawTip(ImVec2 low, ImVec2 high) {
         std::string text;
         if (typing == Typing::Name) text = asking.title + ": " + nameDraft + "_";
-        else if (typing == Typing::Search) text = "Search: " + search + "_";
+        else if (typing == Typing::Search) text = "Search: " + query + "_";
         else if (Options::tooltips.On()) text = hoveredTip;
         if (text.empty() && Options::showFps.On()) {
             char fps[24];
@@ -336,8 +381,9 @@ namespace {
         ImGui::SetNextWindowPos(ImVec2((screenWidth - width) * 0.5f, 10.0f));
         ImGui::SetNextWindowSize(ImVec2(width, kMenuHeight - 20.0f));
         ImGui::Begin("SillyAC", nullptr, kPanelFlags);
-        const ImVec2 low = ImGui::GetWindowPos();
     }
+
+    std::string Fixed(const std::string& label) { return label + "###row"; }
 
     void DrawWidget(Row& row, int index) {
         ImGui::PushID(index);
@@ -345,7 +391,7 @@ namespace {
             Setting& setting = *row.setting;
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
             if (setting.kind == SettingKind::Choice) {
-                if (ImGui::BeginCombo(row.label.c_str(), setting.Text().c_str())) {
+                if (ImGui::BeginCombo(Fixed(row.label).c_str(), setting.Text().c_str())) {
                     for (int i = 0; i < static_cast<int>(setting.options.size()); ++i) {
                         ImGui::PushID(i);
                         if (ImGui::Selectable(setting.options[i].c_str(), i == setting.Int())) {
@@ -359,15 +405,15 @@ namespace {
             } else {
                 float value = setting.Float();
                 const char* format = setting.kind == SettingKind::Integer ? "%.0f" : setting.step < 0.01f ? "%.3f" : "%.2f";
-                if (ImGui::SliderFloat(row.label.c_str(), &value, setting.minimum, setting.maximum, format)) setting.Set(value);
+                if (ImGui::SliderFloat(Fixed(row.label).c_str(), &value, setting.minimum, setting.maximum, format)) setting.Set(value);
             }
         } else if (!row.fixed) {
             bool value = row.active;
-            if (ImGui::Checkbox(row.label.c_str(), &value)) {
+            if (ImGui::Checkbox(Fixed(row.label).c_str(), &value)) {
                 Feedback(ImGui::GetItemID());
                 row.click();
             }
-        } else if (ImGui::Button(row.label.c_str(), ImVec2(ImGui::GetContentRegionAvail().x - 60.0f, 0.0f)) && row.click) {
+        } else if (ImGui::Button(Fixed(row.label).c_str(), ImVec2(ImGui::GetContentRegionAvail().x - 60.0f, 0.0f)) && row.click) {
             Feedback(ImGui::GetItemID());
             row.click();
         }
@@ -398,38 +444,76 @@ namespace {
         DrawTip(ImVec2(origin.x + 20.0f, bottom - 40.0f), ImVec2(origin.x + ImGui::GetWindowWidth() - 20.0f, bottom));
     }
 
+    void DrawPath(float height) {
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float width = ImGui::GetContentRegionAvail().x;
+        const bool searching = !query.empty();
+        const float side = 150.0f;
+        if (searching || trail.size() > 1) {
+            if (DrawButton("back", at, ImVec2(at.x + side, at.y + height), searching ? "Clear" : "< Back", false, 1.0f, false)) GoBack();
+        }
+        ShadowText(ImGui::GetWindowDrawList(), ImVec2(at.x + side + 10.0f, at.y), ImVec2(at.x + width - side - 10.0f, at.y + height), PageTitle(), look.text, true);
+        ImGui::SetCursorScreenPos(at);
+        ImGui::Dummy(ImVec2(width, height));
+    }
+
+    void DrawRows(const std::function<void(Row&, int)>& draw) {
+        if (wantedScroll >= 0.0f) ImGui::SetNextWindowScroll(ImVec2(-1.0f, wantedScroll));
+        wantedScroll = -1.0f;
+        ImGui::BeginChild("rows", ImVec2(0.0f, -46.0f));
+        listScroll = ImGui::GetScrollY();
+        ImGui::PushID(query.empty() ? Current().c_str() : "search");
+        std::vector<Row> rows = CurrentRows();
+        for (int i = 0; i < static_cast<int>(rows.size()); ++i) draw(rows[i], i);
+        if (rows.empty()) ImGui::TextDisabled("%s", EmptyText().c_str());
+        ImGui::PopID();
+        ImGui::EndChild();
+    }
+
+    bool DrawTab(const std::string& name, ImVec2 low, ImVec2 high) {
+        ImGui::PushID(name.c_str());
+        const bool pressed = DrawButton("tab", low, high, Pages::Label(name), query.empty() && name == trail.front().page, 1.0f, false);
+        ImGui::PopID();
+        return pressed;
+    }
+
+    void DrawTabs() {
+        constexpr float kTall = 46.0f;
+        constexpr float kGap = 6.0f;
+        const std::vector<std::string> names = Tabs();
+        const float room = ImGui::GetContentRegionAvail().x;
+        std::vector<float> sizes;
+        float total = 0.0f;
+        for (const std::string& name : names) {
+            sizes.push_back(std::min(ImGui::CalcTextSize(Pages::Label(name).c_str()).x + 34.0f, room * 0.5f));
+            total += sizes.back() + kGap;
+        }
+        const float limit = std::min(room, total / std::ceil(total / room) * 1.12f);
+        std::string pressed;
+        for (std::size_t first = 0; first < names.size();) {
+            std::size_t last = first;
+            float used = 0.0f;
+            while (last < names.size() && (last == first || used + sizes[last] <= limit)) used += sizes[last++] + kGap;
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            const float spare = (room - used + kGap) / static_cast<float>(last - first);
+            float x = at.x;
+            for (; first < last; ++first) {
+                const float wide = sizes[first] + spare;
+                if (DrawTab(names[first], ImVec2(x, at.y), ImVec2(x + wide, at.y + kTall))) pressed = names[first];
+                x += wide + kGap;
+            }
+            ImGui::SetCursorScreenPos(at);
+            ImGui::Dummy(ImVec2(room, kTall - 3.0f));
+        }
+        if (!pressed.empty()) OpenTab(pressed);
+    }
+
     void DrawTabsLayout(float width) {
         BeginPanel(1160.0f, width);
         DrawHeader();
-        const std::vector<std::string> pages = Pages::Categories();
-        const auto body = [&] {
-            ImGui::BeginChild("list", ImVec2(0.0f, -46.0f));
-            std::vector<Row> rows = CurrentRows();
-            for (int i = 0; i < static_cast<int>(rows.size()); ++i) DrawWidget(rows[i], i);
-            if (rows.empty()) ImGui::TextDisabled("Nothing here yet");
-            ImGui::EndChild();
-        };
-        if (!search.empty()) {
-            body();
-        } else if (ImGui::BeginTabBar("tabs", ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_TabListPopupButton)) {
-            static std::string selected;
-            const std::string tab = Tab();
-            const std::string wanted = tab == Pages::kMain ? pages.front() : tab;
-            for (const std::string& page : pages) {
-                const bool force = selected != wanted && page == wanted;
-                if (!ImGui::BeginTabItem(page.c_str(), nullptr, force ? ImGuiTabItemFlags_SetSelected : 0)) continue;
-                if (selected == wanted && page != tab) {
-                    Open(page);
-                    selected = page;
-                } else if (page == wanted) {
-                    selected = wanted;
-                    if (tab != wanted) Open(wanted);
-                }
-                body();
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
+        DrawTabs();
+        DrawPath(44.0f);
+        DrawRows(DrawWidget);
         DrawFooter();
         ImGui::End();
     }
@@ -437,39 +521,37 @@ namespace {
     void DrawSidebarLayout(float width) {
         BeginPanel(1160.0f, width);
         DrawHeader();
-        const std::vector<std::string> pages = Pages::Categories();
-        if (current == Pages::kMain) Open(pages.front());
+        const std::vector<std::string> names = Tabs();
+        std::string pressed;
         ImGui::BeginChild("side", ImVec2(330.0f, -46.0f));
-        for (int i = 0; i < static_cast<int>(pages.size()); ++i) {
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            ImGui::PushID(i);
-            if (DrawButton("side", at, ImVec2(at.x + ImGui::GetContentRegionAvail().x, at.y + 50.0f), pages[i], search.empty() && pages[i] == Tab(), 1.0f, false)) {
-                search.clear();
-                Open(pages[i]);
-            }
-            ImGui::PopID();
+        const float pitch = std::clamp(ImGui::GetContentRegionAvail().y / static_cast<float>(names.size()), 40.0f, 58.0f);
+        const ImVec2 top = ImGui::GetCursorScreenPos();
+        const float wide = ImGui::GetContentRegionAvail().x;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            const float y = top.y + pitch * static_cast<float>(i);
+            if (DrawTab(names[i], ImVec2(top.x, y), ImVec2(top.x + wide, y + pitch - 5.0f))) pressed = names[i];
         }
         ImGui::EndChild();
         ImGui::SameLine();
-        ImGui::BeginChild("rows", ImVec2(0.0f, -46.0f));
-        std::vector<Row> rows = CurrentRows();
-        for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
+        ImGui::BeginGroup();
+        DrawPath(50.0f);
+        DrawRows([](Row& row, int index) {
             const ImVec2 at = ImGui::GetCursorScreenPos();
             const float rowWidth = ImGui::GetContentRegionAvail().x;
-            DrawRow(rows[i], std::min(i, 12), at, ImVec2(at.x + rowWidth, at.y + 58.0f));
+            DrawRow(row, index, at, ImVec2(at.x + rowWidth, at.y + 58.0f));
             ImGui::SetCursorScreenPos(at);
             ImGui::Dummy(ImVec2(rowWidth, 58.0f));
-        }
-        if (rows.empty()) ImGui::TextDisabled("Nothing here yet");
-        ImGui::EndChild();
+        });
+        ImGui::EndGroup();
         DrawFooter();
         ImGui::End();
+        if (!pressed.empty()) OpenTab(pressed);
     }
 
     void Type(char key) {
-        std::string& target = typing == Typing::Name ? nameDraft : search;
+        std::string& target = typing == Typing::Name ? nameDraft : query;
         if (target.size() < 32) target += key;
-        if (typing == Typing::Search) listPage = 0;
+        if (typing == Typing::Search) wantedScroll = 0.0f;
     }
 
     void DrawKeyboard(float width) {
@@ -501,7 +583,7 @@ namespace {
             const float y = origin.y + 12.0f + slot * tall;
             return DrawButton(label, ImVec2(side, y), ImVec2(edge, y + tall - 6.0f), label, active, 1.0f, repeat);
         };
-        std::string& target = typing == Typing::Name ? nameDraft : search;
+        std::string& target = typing == Typing::Name ? nameDraft : query;
         if (special(0, "Delete", false, true) && !target.empty()) target.pop_back();
         if (special(1, "Shift", upper, false)) upper = !upper;
         if (special(2, "Clear", false, false)) target.clear();
@@ -603,19 +685,22 @@ namespace XrMenuBridge {
             return;
         }
         XrOverlay::Get().SetDocked(Options::docked.On());
+        if (trail.empty()) Return(Pages::Remembered());
         if (Options::layout.Int() == 1) DrawSidebarLayout(width);
         else DrawTabsLayout(width);
         XrOverlay::Get().SetKeyboardWanted(typing != Typing::None);
         if (typing != Typing::None) DrawKeyboard(width);
         DrawToasts(width);
+        if (cue) Runtime::Post([sound = *cue] { Sound::Pressed(sound); });
+        cue.reset();
     }
 
     void SetOverlayVisible(bool visible) {
         if (visible && !wasVisible) {
-            menuOpened = ImGui::GetTime();
-            current = Pages::Remembered();
-            pageOpened = menuOpened;
+            query.clear();
+            Return(Pages::Remembered());
         }
+        if (visible != wasVisible) Runtime::Post(visible ? Sound::MenuOpened : Sound::MenuClosed);
         if (!visible && wasVisible) typing = Typing::None;
         wasVisible = visible;
     }

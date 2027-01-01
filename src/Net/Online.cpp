@@ -29,12 +29,29 @@ namespace Silly::Online {
         constexpr double kSilence = 70.0;
         constexpr std::size_t kOwnerKey = 156;
         constexpr int kEvents = 2;
+        constexpr double kFreshStart = 120.0;
+        constexpr double kGrace = 300.0;
+        constexpr double kOpenGap = 90.0;
+        constexpr double kAsleep = 15.0;
+        constexpr double kCarGap = 0.8;
+        constexpr std::size_t kMostCarNumbers = 40;
+        constexpr std::size_t kMostCarItems = 48;
 
         using Answer = std::function<void(const json&)>;
 
         struct Refused : std::runtime_error {
             using std::runtime_error::runtime_error;
         };
+
+        struct Release {
+            int build = 0;
+            int fix = 0;
+
+            auto operator<=>(const Release&) const = default;
+            std::string Text() const { return std::to_string(build) + (fix > 0 ? "." + std::to_string(fix) : ""); }
+        };
+
+        constexpr Release kMine{SILLY_BUILD, SILLY_FIX};
 
         struct Place {
             std::string room;
@@ -49,21 +66,22 @@ namespace Silly::Online {
         bool connected = false;
         int count = 0;
         int role = 0;
-        int newest = 0;
+        Release newest;
+        double lockAt = 0.0;
         Place wanted;
         std::map<std::uint32_t, int> members;
         std::set<std::uint32_t> players;
         bool music = false;
+        std::optional<Car> car;
+        std::map<std::uint32_t, SeenCar> cars;
         std::optional<Show> live;
         std::deque<std::string> outbox;
         std::map<int, Answer> waiting;
         int nextQuestion = 0;
         Heard heard;
         std::function<void(const std::string&)> listener;
-        bool wantJoinOn = false;
-        std::string wantJoinCode;
-        bool joinOnSent = false;
-        std::string joinCodeSent;
+        std::optional<OpenRoom> open;
+        double openAt = 0.0;
 
         std::string Text(const json& from, const char* key) {
             return from.is_object() && from.contains(key) && from[key].is_string() ? from[key].get<std::string>() : "";
@@ -79,6 +97,15 @@ namespace Silly::Online {
 
         json Part(const json& from, const char* key) { return from.is_object() && from.contains(key) ? from[key] : json(); }
 
+        template <typename T>
+        std::vector<T> Numbers(const json& from, const char* key, std::size_t most) {
+            std::vector<T> numbers;
+            const json list = Part(from, key);
+            if (!list.is_array() || list.size() > most) return numbers;
+            for (const json& number : list) numbers.push_back(number.is_number_integer() ? static_cast<T>(number.get<std::int64_t>()) : T{});
+            return numbers;
+        }
+
         bool Worked(const json& answer) { return answer.is_object() && answer.contains("ok") && answer["ok"] == true; }
 
         std::string Problem(const json& answer) {
@@ -87,6 +114,7 @@ namespace Silly::Online {
         }
 
         std::filesystem::path AccountFile() { return Config::Folder() / "account.json"; }
+        std::filesystem::path NewestFile() { return Config::Folder() / "newest.json"; }
         std::filesystem::path OwnerFile() { return Config::Folder() / "owner.txt"; }
 
         void SetStatus(const std::string& text) {
@@ -174,6 +202,28 @@ namespace Silly::Online {
             if (Text(message, "room") != wanted.room) return;
             members = std::move(next);
             players = std::move(able);
+            std::erase_if(cars, [](const auto& entry) { return !members.contains(entry.first); });
+        }
+
+        void TakeCar(const json& message) {
+            const auto by = static_cast<std::uint32_t>(Number(message, "by"));
+            std::scoped_lock guard(lock);
+            if (by == 0 || by == wanted.id || !members.contains(by)) return;
+            if (!Yes(message, "on", false)) {
+                cars.erase(by);
+                return;
+            }
+            SeenCar& seen = cars[by];
+            seen.look = Numbers<int>(message, "look", kMostCarNumbers);
+            seen.items = Numbers<std::uint32_t>(message, "items", kMostCarItems);
+        }
+
+        void TakeCarLive(const json& message) {
+            std::scoped_lock guard(lock);
+            const auto found = cars.find(static_cast<std::uint32_t>(Number(message, "by")));
+            if (found == cars.end()) return;
+            found->second.live = Numbers<int>(message, "live", kMostCarNumbers);
+            found->second.heard = Runtime::Now();
         }
 
         void TakeShow(const json& message) {
@@ -201,13 +251,25 @@ namespace Silly::Online {
             Runtime::Post([answer = std::move(answer), message] { answer(message); });
         }
 
-        void ShowNewest(int build) {
+        Release ReadRelease(const json& from) { return {static_cast<int>(Number(from, "n")), static_cast<int>(Number(from, "f"))}; }
+
+        void ReadNewest() {
+            std::ifstream stream(NewestFile());
+            const Release known = stream ? ReadRelease(json::parse(stream, nullptr, false)) : Release{};
+            std::scoped_lock guard(lock);
+            if (newest.build == 0) newest = known;
+        }
+
+        void ShowNewest(const Release& next) {
+            const bool now = Locked() || Runtime::Now() < kFreshStart;
             {
                 std::scoped_lock guard(lock);
-                if (build <= newest) return;
-                newest = build;
+                if (next.build <= 0 || next == newest) return;
+                newest = next;
+                lockAt = now ? 0.0 : Runtime::Now() + kGrace;
             }
-            if (Outdated()) Runtime::Notify("Update Available", "Build " + std::to_string(build) + " is out, you have " + std::to_string(Build()) + ". Open the launcher and press Update");
+            std::ofstream(NewestFile(), std::ios::trunc) << json{{"n", next.build}, {"f", next.fix}}.dump();
+            if (Outdated() && !now) Runtime::Notify("Update Available", "Build " + next.Text() + " is out. The menu locks in 5 minutes, update it in the launcher");
         }
 
         void TakeMessage(std::string text) {
@@ -221,9 +283,11 @@ namespace Silly::Online {
             if (kind == "welcome") Welcome(message, claimed);
             else if (kind == "room") ShowRoom(message);
             else if (kind == "show") TakeShow(message);
+            else if (kind == "car") TakeCar(message);
+            else if (kind == "car_live") TakeCarLive(message);
             else if (kind == "result") Finish(message);
             else if (kind == "message") TakeMessage(Text(message, "text"));
-            else if (kind == "build") ShowNewest(static_cast<int>(Number(message, "n")));
+            else if (kind == "build") ShowNewest(ReadRelease(message));
             else if (kind == "banned") throw Refused("Banned: " + Text(message, "reason"));
             else if (kind == "role") {
                 std::scoped_lock guard(lock);
@@ -254,9 +318,8 @@ namespace Silly::Online {
                 count = 0;
                 members.clear();
                 players.clear();
+                cars.clear();
                 outbox.clear();
-                joinOnSent = false;
-                joinCodeSent.clear();
                 lost.swap(waiting);
             }
             for (auto& [id, answer] : lost) Runtime::Post([answer = std::move(answer)] { answer(json::object({{"error", "The connection was lost"}})); });
@@ -272,6 +335,10 @@ namespace Silly::Online {
             bool claimed = !key.empty();
             Place told;
             bool toldMusic = false;
+            std::optional<Car> toldCar;
+            double nextCar = 0.0;
+            std::optional<OpenRoom> toldOpen;
+            double nextOpen = 0.0;
             double nextPing = Runtime::Now() + kPingGap;
             while (Options::menuOnline.On()) {
                 for (const std::string& text : link.Receive()) {
@@ -294,7 +361,9 @@ namespace Silly::Online {
                     const bool moved = !(wanted == told);
                     if (moved) {
                         told = wanted;
+                        toldCar.reset();
                         members.clear();
+                        cars.clear();
                         messages.push_front(json({{"t", "room"}, {"room", told.room}, {"id", told.id}}).dump());
                         __android_log_print(ANDROID_LOG_INFO, "SillyAC", "online: %s", told.room.empty() ? "not in a room" : "told the server which room this is");
                     }
@@ -302,10 +371,19 @@ namespace Silly::Online {
                         toldMusic = music;
                         messages.push_back(json({{"t", "show_music"}, {"on", music}}).dump());
                     }
-                    if (wantJoinOn != joinOnSent || wantJoinCode != joinCodeSent) {
-                        joinOnSent = wantJoinOn;
-                        joinCodeSent = wantJoinCode;
-                        messages.push_back(json({{"t", "join_set"}, {"on", wantJoinOn}, {"code", wantJoinCode}}).dump());
+                    if (car != toldCar && now >= nextCar && !told.room.empty()) {
+                        toldCar = car;
+                        nextCar = now + kCarGap;
+                        const Car mine = car.value_or(Car{});
+                        messages.push_back(json({{"t", "car_set"}, {"on", car.has_value()}, {"look", mine.look}, {"items", mine.items}}).dump());
+                    }
+                    const std::optional<OpenRoom> here = now - openAt < kAsleep ? open : std::nullopt;
+                    if (here != toldOpen || (here && now >= nextOpen)) {
+                        toldOpen = here;
+                        nextOpen = now + kOpenGap;
+                        const OpenRoom room = here.value_or(OpenRoom{});
+                        messages.push_back(json({{"t", "join_set"}, {"on", here.has_value()}, {"code", room.code}, {"mode", room.mode}, {"ver", room.version}, {"region", room.region}, {"players", room.players}, {"most", room.most}})
+                                               .dump(-1, ' ', false, json::error_handler_t::replace));
                     }
                 }
                 for (const std::string& message : messages) link.Send(message);
@@ -394,14 +472,27 @@ namespace Silly::Online {
         return status;
     }
 
-    int Build() { return SILLY_BUILD; }
+    std::string Mine() { return kMine.Text(); }
 
-    int NewestBuild() {
+    std::string Newest() {
         std::scoped_lock guard(lock);
-        return newest;
+        return newest.Text();
     }
 
-    bool Outdated() { return Build() > 0 && NewestBuild() > Build(); }
+    bool Outdated() {
+        std::scoped_lock guard(lock);
+        return kMine.build > 0 && newest > kMine;
+    }
+
+    bool Locked() {
+        static const bool read = [] {
+            ReadNewest();
+            return true;
+        }();
+        if (!read || !Outdated()) return false;
+        std::scoped_lock guard(lock);
+        return Runtime::Now() >= lockAt;
+    }
 
     std::map<std::uint32_t, int> Room() {
         std::scoped_lock guard(lock);
@@ -458,6 +549,22 @@ namespace Silly::Online {
         music = on;
     }
 
+    void SetCar(const std::optional<Car>& next) {
+        std::scoped_lock guard(lock);
+        if (car != next) car = next;
+    }
+
+    void CarLive(const std::vector<int>& numbers) {
+        std::scoped_lock guard(lock);
+        const bool heardBy = std::any_of(members.begin(), members.end(), [](const auto& member) { return member.first != wanted.id; });
+        if (connected && car && heardBy) outbox.push_back(json({{"t", "car_live"}, {"live", numbers}}).dump());
+    }
+
+    std::map<std::uint32_t, SeenCar> Cars() {
+        std::scoped_lock guard(lock);
+        return cars;
+    }
+
     std::set<std::uint32_t> Music() {
         std::scoped_lock guard(lock);
         return players;
@@ -473,18 +580,21 @@ namespace Silly::Online {
         Net::Download(kServer, "/ac/api/event/" + show + "/" + file, target, expected, progress);
     }
 
-    void SetJoinable(bool on, const std::string& code) {
+    void SetJoinable(const std::optional<OpenRoom>& room) {
         std::scoped_lock guard(lock);
-        wantJoinOn = on;
-        wantJoinCode = code;
-        changed.notify_all();
+        open = room;
+        openAt = Runtime::Now();
     }
 
-    void JoinRandom(Found done) {
-        Ask({{"t", "join_random"}}, [done = std::move(done)](const json& answer) {
+    void JoinRandom(const std::string& version, const std::string& region, Met done) {
+        Ask({{"t", "join_random"}, {"ver", version}, {"region", region}}, [done = std::move(done)](const json& answer) {
             const json data = Part(answer, "data");
-            if (Worked(answer)) done(true, Text(data, "name"), Text(data, "code"));
-            else done(false, Problem(answer), "");
+            if (!Worked(answer)) return done(false, Problem(answer), {});
+            OpenRoom room;
+            room.code = Text(data, "code");
+            if (data.contains("mode")) room.mode = static_cast<int>(Number(data, "mode"));
+            room.players = static_cast<int>(Number(data, "players"));
+            done(true, "", room);
         });
     }
 
