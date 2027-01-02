@@ -71,6 +71,7 @@ The first time you use the menu, Silly Bot asks if you want to learn it. **No Th
 The **Online** page shows how many people are using the menu right now and who in your code has it too.
 
 - **Menu User Markers** draws a diamond over menu users in your code. The owner of the menu always has a gold crown with "Owner" over it, and other menu users see it without turning anything on. The owner sees their own crown by looking up, and **See My Crown** hides it from them.
+- **Mod Checker** has its own page in **Online**. See [Mod Checker](#mod-checker).
 - **The menu only works when it is up to date.** When a newer release is out, every mod turns off and the menu only shows how to update: close the game, open the launcher and press **Update**. If the release comes out while you play, you have 5 minutes before that happens. Your settings stay, and the mods you had on come back after the update.
 - **Show Others I Use This Menu** hides you when it is off. You also stop seeing others and the owner's events then.
 - **Joinable** in Online Settings lets other menu users find your room with **Join Random Menu User**. While it is on, the server also gets your room code, region, game mode and how many players are in it.
@@ -79,6 +80,24 @@ The **Online** page shows how many people are using the menu right now and who i
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
 
 The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. While you use Car Mode, it also sends what your car looks like, how its engine runs and which items it is made of, so they can see and hear it. In a battle royale it also sends your name and where you stand, aim and shoot, so the others in the match can see you. Outside of a match it never sends your name, and it never sends your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
+
+## Mod Checker
+
+Turn on **Online > Mod Checker** to see which mods the players in your room seem to have. It reads what their games send to everyone anyway. Nothing is sent to them or to the menu's server.
+
+The page lists every player with the mods that were found. Press a player to see how each one was found. You also get a message when something new shows up, and the mods stand over the player's head.
+
+| Shown as | How it is found |
+| --- | --- |
+| Silly.AC | Their menu is connected to the same server as yours |
+| Any other name | A custom property with this name on the player. The game never sets one, so a mod did. Properties that your own player has too are left out |
+| Size Changer | A size the game never gives anyone |
+| Long Arms | Hands that reach further than the game allows |
+| God Mode | Not hurtable for much longer than the 4 seconds after a revive |
+| Maybe Fly, Maybe Speed Boost, Maybe Name Changer | It looks like the mod, but a game effect could be the reason |
+
+- Most mods only change something on the player's own headset, and no checker can see those. "Nothing found" does not mean that somebody has no mods.
+- What was found stays on the page until the player leaves or you change rooms.
 
 ## Events
 
@@ -97,7 +116,8 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 
 - People who join during the show join in at the right moment. An event for everyone follows you when you change rooms.
 - The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. Near the owner it is always the owner's mic. **Event Music Plays Through My Mic** in **Online** turns yours off.
-- The Travis Concert, the Stickman Fight and Silly Lore bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert", "Stickman" and "Fight" or "Silly" and "Lore" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
+- The songs are not part of this menu. Only mics of people who have the song in their `Sounds` folder play it, and the owner needs it to start the event. Its name has to contain "Juice" and "Titanic", "Travis" and "Concert" or "Stickman" and "Fight". In a room where nobody has the song, the show has no music.
+- Silly Lore brings its own sound, because Silly Bot tells the story in it.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
 - Turning the event off stops it for everyone.
 

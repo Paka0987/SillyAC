@@ -168,6 +168,7 @@ add_library(SillyAC SHARED
         src/Game/Hurt.cpp
         src/Game/NameList.cpp
         src/Game/Orb.cpp
+        src/Game/PhotonCard.cpp
         src/Game/Pose.cpp
         src/Game/Prop.cpp
         src/Game/SpawnGuard.cpp
@@ -261,6 +262,7 @@ add_library(SillyAC SHARED
         src/Mods/Loot.cpp
         src/Mods/MenuUsers.cpp
         src/Mods/Missiles.cpp
+        src/Mods/ModChecker.cpp
         src/Mods/Mods.cpp
         src/Mods/MonsterGrab.cpp
         src/Mods/Monsters.cpp

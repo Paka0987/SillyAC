@@ -54,8 +54,8 @@ namespace Silly::Concert {
 
         Event events[] = {
             {"Titanic Concert", "titanic", {"juice", "titanic"}, "Put the song in SillyAC/Sounds, its name needs Juice and Titanic", 165.0, 8.0f, "Starts the Titanic concert, Events Are For picks who sees it. Turn it off to stop it"},
-            {"Travis Concert", "travis", {"travis", "concert"}, nullptr, 180.0, 8.0f, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
-            {"Stickman Fight", "fight", {"stickman", "fight"}, nullptr, 285.0, 4.0f, "Boreal and Cinder fight with ice and lava for 5 minutes, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Travis Concert", "travis", {"travis", "concert"}, "Put the song in SillyAC/Sounds, its name needs Travis and Concert", 180.0, 8.0f, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Stickman Fight", "fight", {"stickman", "fight"}, "Put the song in SillyAC/Sounds, its name needs Stickman and Fight", 285.0, 4.0f, "Boreal and Cinder fight with ice and lava for 5 minutes, Events Are For picks who sees it. Turn it off to stop it"},
             {"Silly Lore", "lore", {"silly", "lore"}, nullptr, 235.0, 2.0f, "The story of Silly and this menu, told by Silly Bot, Events Are For picks who sees it. Turn it off to stop it"},
         };
 
@@ -319,7 +319,7 @@ namespace Silly::Concert {
                 }
                 if (!run.fetch.Done(run.files)) return;
                 run.fetched = true;
-                if (run.song.empty()) run.song = run.files.song.string();
+                if (run.song.empty() && !run.event.missing) run.song = run.files.song.string();
                 const bool sings = !run.song.empty() && Options::eventMusic.On();
                 Runtime::Notify(run.event.title, sings ? "Your mic plays the music. Turn that or events off in Online" : "Not now? Turn off Watch The Owner's Events in Online");
                 run.stage = std::make_unique<Stage>(run.files.scenery);

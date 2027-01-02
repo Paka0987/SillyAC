@@ -8,6 +8,7 @@
 #include "Kits.hpp"
 #include "MenuUsers.hpp"
 #include "Message.hpp"
+#include "ModChecker.hpp"
 #include "Mods.hpp"
 #include "Whitelist.hpp"
 #include "Music.hpp"
@@ -431,6 +432,27 @@ namespace Silly::Pages {
             return rows;
         }
 
+        std::vector<Row> CheckerRows() {
+            std::vector<Row> rows = ModsWhere([](const Mod& mod) { return mod.category == Category::kChecker; });
+            if (!ModChecker::Running()) {
+                rows.push_back(ActionRow("Turn it on to check everyone", "Other players can't tell that you are checking", {}));
+                return rows;
+            }
+            const std::vector<ModChecker::Person> people = ModChecker::People();
+            for (const ModChecker::Person& person : people) {
+                const char* about = person.signs.empty() ? "No signs so far, but many mods can't be seen from outside" : "Press to see how each mod was found";
+                Row row = ActionRow(person.name + ": " + person.Summary(), about, [id = person.id] { ModChecker::Open(id); });
+                row.fixed = false;
+                row.active = ModChecker::Opened() == person.id;
+                const bool open = row.active;
+                rows.push_back(std::move(row));
+                if (!open) continue;
+                for (const ModChecker::Sign& sign : person.signs) rows.push_back(ActionRow(sign.Label(), sign.proof, {}));
+            }
+            if (people.empty()) rows.push_back(ActionRow("Nobody else is here", "Players in your room show up here", {}));
+            return rows;
+        }
+
         std::vector<Row> PluginRows() {
             std::vector<Row> rows;
             const auto plugins = Plugins::All();
@@ -479,7 +501,7 @@ namespace Silly::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kHost, Category::kRock, Category::kCar, Category::kAircraft, Category::kWhitelist}) {
+            for (const char* page : {Category::kItemList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kHost, Category::kChecker, Category::kRock, Category::kCar, Category::kAircraft, Category::kWhitelist}) {
                 if (name == page) return true;
             }
             return false;
@@ -581,6 +603,7 @@ namespace Silly::Pages {
             if (category == Category::kPlugins) return PluginRows();
             if (category == Category::kRoom) return RoomRows();
             if (category == Category::kHost) return HostRows();
+            if (category == Category::kChecker) return CheckerRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows("");
             if (IsSoundFolder(category)) return SoundRows(category.substr(kSoundBoard.size() + 1) + "/");

@@ -129,6 +129,7 @@ namespace Silly::Game {
     std::optional<float> BodySize();
     bool SetBodySize(float value);
     bool Raycast(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance, int layers);
+    bool Blocked(Vector3 origin, Vector3 direction, float distance);
     bool FindWall(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance);
     Color Hue(float hue, float alpha = 1.0f);
     Color ThemeColour(float alpha = 1.0f);

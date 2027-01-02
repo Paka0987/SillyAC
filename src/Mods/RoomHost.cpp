@@ -82,14 +82,8 @@ namespace Silly::RoomHost {
         }
 
         void SendNow(Il2CppObject* runner) {
-            static BNM::Field<Il2CppObject*> cloud = RunnerType().GetField("_cloudServices");
-            static BNM::Field<Il2CppObject*> talker = BNM::Class("Fusion", "CloudServices").GetField("_communicator");
-            static BNM::Method<Il2CppObject*> client = BNM::Class("Fusion", "CloudCommunicator").GetMethod("get_Client", 0);
             static BNM::Method<bool> send = BNM::Class("Photon.Realtime", "RealtimeClient").GetMethod("SendOutgoingCommands", 0);
-            if (!cloud.IsValid() || !talker.IsValid() || !client.IsValid() || !send.IsValid()) return;
-            Il2CppObject* services = cloud[runner]();
-            Il2CppObject* line = services ? talker[services]() : nullptr;
-            Il2CppObject* peer = line ? client[line]() : nullptr;
+            Il2CppObject* peer = send.IsValid() ? Client(runner) : nullptr;
             if (peer) send[peer]();
         }
 
@@ -172,6 +166,16 @@ namespace Silly::RoomHost {
     int NumberOf(NetPlayer* person) {
         static BNM::Method<std::int32_t> method = NetPlayer::Type().GetMethod("get_playerRef", 0);
         return method.IsValid() ? method[person]() : 0;
+    }
+
+    Il2CppObject* Client(Il2CppObject* runner) {
+        static BNM::Field<Il2CppObject*> cloud = RunnerType().GetField("_cloudServices");
+        static BNM::Field<Il2CppObject*> talker = BNM::Class("Fusion", "CloudServices").GetField("_communicator");
+        static BNM::Method<Il2CppObject*> client = BNM::Class("Fusion", "CloudCommunicator").GetMethod("get_Client", 0);
+        if (!cloud.IsValid() || !talker.IsValid() || !client.IsValid()) return nullptr;
+        Il2CppObject* services = cloud[runner]();
+        Il2CppObject* line = services ? talker[services]() : nullptr;
+        return line ? client[line]() : nullptr;
     }
 
     bool Asking(int number) {

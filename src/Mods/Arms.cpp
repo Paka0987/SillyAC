@@ -109,6 +109,11 @@ namespace Silly::Arms {
         Fit(limbs[1], armature, kRightHand, right[view](), longer);
     }
 
+    float Natural() {
+        if (owner && owner == player) return reach;
+        return player && HasField("GorillaLocomotion", kReach) ? player->Get(kReach) : 0.0f;
+    }
+
     void Register() {
         Registry::AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Yourself Settings", Update, {}, Restore).supported = [] {
             return oldPose && HasField("GorillaLocomotion", kReach) && HasField("GorillaLocomotion", kHead);

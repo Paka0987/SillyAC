@@ -46,6 +46,7 @@
 #include "MenuUsers.hpp"
 #include "Message.hpp"
 #include "Missiles.hpp"
+#include "ModChecker.hpp"
 #include "MonsterGrab.hpp"
 #include "Monsters.hpp"
 #include "Motion.hpp"
@@ -680,6 +681,7 @@ namespace Silly::Mods {
         BotWalk::Register();
         Dumper::Register();
         MenuUsers::Register();
+        ModChecker::Register();
         JoinRandom::Register();
         VoiceChanger::Register();
         CleanMic::Register();

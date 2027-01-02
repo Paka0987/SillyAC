@@ -304,10 +304,24 @@ namespace Silly::Game {
         return method(origin, direction, &hit, distance, layers);
     }
 
-    bool FindWall(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance) {
-        static BNM::Method<bool> solid = BNM::Class("UnityEngine", "Physics")
-                .GetMethod("Raycast", {"origin", "direction", "hitInfo", "maxDistance", "layerMask", "queryTriggerInteraction"});
+    namespace {
         constexpr int kIgnoreTriggers = 1;
+
+        BNM::Method<bool>& SolidRay() {
+            static BNM::Method<bool> method = BNM::Class("UnityEngine", "Physics")
+                    .GetMethod("Raycast", {"origin", "direction", "hitInfo", "maxDistance", "layerMask", "queryTriggerInteraction"});
+            return method;
+        }
+    }
+
+    bool Blocked(Vector3 origin, Vector3 direction, float distance) {
+        RaycastHit hit;
+        BNM::Method<bool>& solid = SolidRay();
+        return solid.IsValid() ? solid(origin, direction, &hit, distance, kMapLayers, kIgnoreTriggers) : Raycast(origin, direction, hit, distance, kMapLayers);
+    }
+
+    bool FindWall(Vector3 origin, Vector3 direction, RaycastHit& hit, float distance) {
+        BNM::Method<bool>& solid = SolidRay();
         constexpr int kMostSkips = 12;
         constexpr float kSkip = 0.05f;
         float travelled = 0.0f;

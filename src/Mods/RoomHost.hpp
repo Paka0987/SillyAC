@@ -16,6 +16,7 @@ namespace Silly::RoomHost {
 
     Status Now();
     int NumberOf(Game::NetPlayer* person);
+    Game::Il2CppObject* Client(Game::Il2CppObject* runner);
     bool Asking(int number);
     void Give(int number, const std::string& name);
     void Register();
