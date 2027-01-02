@@ -17,6 +17,7 @@
 #include "Plugins.hpp"
 #include "RockStudio.hpp"
 #include "Room.hpp"
+#include "RoomHost.hpp"
 #include "Sound.hpp"
 #include "Travel.hpp"
 
@@ -403,6 +404,7 @@ namespace Silly::Pages {
             for (Row& row : rows) {
                 if (row.mod->name == "Join Menu Code") row.label = std::string("Join ") + Room::kMenuCode;
                 if (row.mod->name == "Go To Last Room" && !Room::Last().empty()) row.label = "Go Back To " + Room::Last();
+                if (row.mod->name == "Lock Room" && row.mod->available.load() && !RoomHost::Now().open) row.label = "Unlock Room";
             }
             const auto join = [](const std::string& text) { Runtime::Post([text] { Room::Join(text); }); };
             rows.insert(rows.begin() + std::min<std::ptrdiff_t>(1, static_cast<std::ptrdiff_t>(rows.size())), AskRow("Join A Code", "Type the code of any room", {"Room code", "", join}));
@@ -410,6 +412,22 @@ namespace Silly::Pages {
             const std::string code = Room::Code();
             const std::size_t players = Runtime::Players().size() + 1;
             rows.push_back(ActionRow(code.empty() ? "You are not in a room" : "You are in " + code + " with " + std::to_string(players) + (players == 1 ? " player" : " players"), "The code of the room you are in", {}));
+            return rows;
+        }
+
+        std::vector<Row> HostRows() {
+            const RoomHost::Status room = RoomHost::Now();
+            std::vector<Row> rows;
+            rows.push_back(ActionRow(room.code.empty() ? "You are not in a room" : room.Who(), "Only the host can lock the room or pick the next host", {}));
+            if (!room.mine) return rows;
+            for (const PlayerEntry& entry : Runtime::Players()) {
+                if (entry.number == 0) continue;
+                const std::string label = RoomHost::Asking(entry.number) ? "Press again for " + entry.name : "Make " + entry.name + " Host";
+                rows.push_back(ActionRow(label, "Hands your host role to this player, only they can give it back", [number = entry.number, name = entry.name] {
+                    Runtime::Post([number, name] { RoomHost::Give(number, name); });
+                }));
+            }
+            if (rows.size() == 1) rows.push_back(ActionRow("Nobody else is here", "Players in your room show up here", {}));
             return rows;
         }
 
@@ -461,7 +479,7 @@ namespace Silly::Pages {
         }
 
         bool IsPage(const std::string& name) {
-            for (const char* page : {Category::kItemList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kRock, Category::kCar, Category::kAircraft, Category::kWhitelist}) {
+            for (const char* page : {Category::kItemList, Category::kPrefabList, Category::kWaypoints, Category::kKit, Category::kPlayers, Category::kSoundBoard, Category::kOnlineSounds, Category::kMusic, Category::kBurgerBot, Category::kOnline, Category::kGoop, Category::kPlugins, Category::kRoom, Category::kHost, Category::kRock, Category::kCar, Category::kAircraft, Category::kWhitelist}) {
                 if (name == page) return true;
             }
             return false;
@@ -558,6 +576,7 @@ namespace Silly::Pages {
             if (category == Category::kGoop) return GoopRows();
             if (category == Category::kPlugins) return PluginRows();
             if (category == Category::kRoom) return RoomRows();
+            if (category == Category::kHost) return HostRows();
             if (category == Category::kBurgerBot) return BurgerBotRows();
             if (category == Category::kSoundBoard) return SoundRows("");
             if (IsSoundFolder(category)) return SoundRows(category.substr(kSoundBoard.size() + 1) + "/");

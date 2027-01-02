@@ -36,7 +36,7 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Experimental | Giant Water Ball, Bot Movement, Sell From Anywhere, Increase Sell Value, Il2Cpp Dump, Dev Mode |
 | Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
-| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. The owner of the menu also has events and messages here |
+| Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. As the host you can also lock the room so nobody new gets in, or grant the host to someone else. The owner of the menu also has events and messages here |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
 | Plugins | Mods made by other people, each plugin with its own page |
 | Experimental | Giant Water Ball, Bot Movement, Il2Cpp Dump, Increase Sell Value, Sell From Anywhere, item bags. Not tried in the game yet |

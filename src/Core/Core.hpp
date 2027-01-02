@@ -67,6 +67,7 @@ namespace Silly {
         float distance;
         float position[3];
         int menuRole = -1;
+        int number = 0;
     };
 
     struct Toast {

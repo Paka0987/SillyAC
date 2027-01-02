@@ -63,12 +63,14 @@ namespace Silly::Game {
         bool Contact(bool left, Vector3& normal);
         Vector3 Gravity();
         void SetGravity(Vector3 value);
+        Vector3 Pull();
         float Scale();
         void SetScale(float value);
         void Teleport(Vector3 position);
         void Turn(float degrees);
         bool Climbing();
         bool ViewLocked();
+        bool Held();
         std::optional<BodyBox> Measure();
     };
 

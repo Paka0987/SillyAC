@@ -141,6 +141,11 @@ namespace Silly::Game {
         method[this](value);
     }
 
+    Vector3 Player::Pull() {
+        static BNM::Method<Vector3> method = PlayerType().GetMethod("get_appliedGravity", 0);
+        return method.IsValid() ? method[this]() : Gravity();
+    }
+
     float Player::Scale() {
         static BNM::Method<float> method = PlayerType().GetMethod("get_playerScale", 0);
         return method.IsValid() ? method[this]() : 1.0f;
@@ -216,6 +221,11 @@ namespace Silly::Game {
     bool Player::ViewLocked() {
         static BNM::Method<bool> method = PlayerType().GetMethod("get_isDeathViewLocked", 0);
         return method.IsValid() && method[this]();
+    }
+
+    bool Player::Held() {
+        static BNM::Method<bool> loading = BNM::Class("AnimalCompany.GameGen", "LocalRegionStreamer").GetMethod("get_isHoldingPlayer", 0);
+        return ViewLocked() || (loading.IsValid() && loading());
     }
 
     std::optional<BodyBox> Player::Measure() {

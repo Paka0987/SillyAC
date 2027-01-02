@@ -17,6 +17,7 @@
 #include "MenuState.hpp"
 #include "Mods.hpp"
 #include "AirStrike.hpp"
+#include "Arms.hpp"
 #include "BlackHole.hpp"
 #include "Builder.hpp"
 #include "BurgerBot.hpp"
@@ -42,6 +43,7 @@
 #include "RedBlue.hpp"
 #include "RockPrinter.hpp"
 #include "Room.hpp"
+#include "RoomHost.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
 #include "SpawnGuard.hpp"
@@ -195,6 +197,7 @@ namespace {
         Wings::Tick();
         Music::Tick();
         Room::Tick();
+        RoomHost::Tick();
         Builder::Tick();
         RockPrinter::Tick();
         BlackHole::Tick();
@@ -234,6 +237,8 @@ namespace {
         Weapons::InstallHooks();
         Protection::InstallHooks();
         MonsterGrab::InstallHooks();
+        RoomHost::InstallHooks();
+        Arms::InstallHooks();
         Holding::InstallHooks();
         Sound::InstallHooks();
         Speech::InstallHooks();

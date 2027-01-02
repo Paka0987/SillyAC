@@ -238,6 +238,7 @@ add_library(SillyAC SHARED
         src/Mods/JoinRandom.cpp
         src/Mods/OwnerControl.cpp
         src/Mods/AntiMute.cpp
+        src/Mods/Arms.cpp
         src/Mods/InstantTransmission.cpp
         src/Mods/Kamehameha.cpp
         src/Mods/KiBlasts.cpp
@@ -275,6 +276,7 @@ add_library(SillyAC SHARED
         src/Mods/Rig.cpp
         src/Mods/Rockets.cpp
         src/Mods/Room.cpp
+        src/Mods/RoomHost.cpp
         src/Mods/RobotVoice.cpp
         src/Mods/Size.cpp
         src/Mods/Sound.cpp

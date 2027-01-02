@@ -122,6 +122,6 @@ namespace Silly::Size {
 
     void Register() {
         Registry::AddToggle(Category::kSelf, kTitle, "Makes you small or big. Hold left grip and use the left stick, or set Player Size in Yourself Settings",
-                            Update, Start, Restore, {"Long Arms"});
+                            Update, Start, Restore);
     }
 }

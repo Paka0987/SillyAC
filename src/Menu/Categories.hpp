@@ -15,6 +15,7 @@ namespace Silly::Category {
     inline constexpr const char* kPlayers = "Players";
 
     inline constexpr const char* kRoom = "Room";
+    inline constexpr const char* kHost = "Grant Host";
     inline constexpr const char* kOnline = "Online";
 
     inline constexpr const char* kSelf = "Yourself";
@@ -101,6 +102,7 @@ namespace Silly::Category {
             {kMusic, kFun},
             {kRock, kFun},
             {kRoom, kTop},
+            {kHost, kRoom},
             {kBurgerBot, kTop},
             {kWhitelist, kTop},
             {kOnline, kTop},
@@ -116,7 +118,7 @@ namespace Silly::Category {
             "Car Mode",
             "Teleport Gun", "Ender Pearl", "Home Trip", "Go Back", "Rewind", "Unstuck", "Void Rescue",
             "Show Waypoints", "Menu User Markers",
-            "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room", "Titanic Concert", "Travis Concert", "Stickman Fight", "Silly Lore",
+            "Join Menu Code", "Join Random Room", "Go To Last Room", "Leave Room", "Lock Room", "Titanic Concert", "Travis Concert", "Stickman Fight", "Silly Lore",
             "RPC Blocker", "Size Changer", "Voice Changer", "Clean Mic", "Long Arms", "Quick Wheel", "Punch Mod", "Give Self Money",
             "Ghost Monkey", "Invisible", "Rig Gun", "Grab Rig", "Fake Lag", "Spin Bot", "Head Trick", "No Monster Grab",
             "Night Vision", "Head Lamp", "Wrist Info", "Performance Mode",

@@ -37,6 +37,7 @@
 #include "OwnerControl.hpp"
 #include "Whitelist.hpp"
 #include "AntiMute.hpp"
+#include "Arms.hpp"
 #include "Jutsus.hpp"
 #include "Kits.hpp"
 #include "LinePool.hpp"
@@ -57,6 +58,7 @@
 #include "RedBlue.hpp"
 #include "Rig.hpp"
 #include "RockPrinter.hpp"
+#include "RoomHost.hpp"
 #include "Size.hpp"
 #include "Survival.hpp"
 #include "Tags.hpp"
@@ -125,18 +127,22 @@ namespace Silly::Mods {
         ScaledFields speedFields({"maxJumpSpeed", "jumpMultiplier"});
         ScaledFields gripFields({"maxJumpSpeed", "jumpMultiplier"});
         ScaledFields slipFields({"defaultSlideFactor"});
-        ScaledFields armFields({"baseMaxArmLength"});
         GravityHold gravityHold;
         GravityHold spiderHold;
 
+        float Push(float stick) {
+            constexpr float kDeadZone = 0.15f;
+            return std::copysign(std::max(std::fabs(stick) - kDeadZone, 0.0f) / (1.0f - kDeadZone), stick);
+        }
+
         void JoystickFly() {
+            if (player->Held()) return;
             ::Transform* body = player->Body()->GetTransform();
-            float vertical = input.rightY;
+            float vertical = Push(input.rightY);
             if (Options::flyBob.On()) vertical += std::sin(static_cast<float>(Runtime::Now()) * 2.0f) * 0.05f;
-            const Vector3 target = (Flat(body->GetRight()) * input.leftX + Flat(body->GetForward()) * input.leftY + kUp * vertical)
+            const Vector3 target = (Flat(body->GetRight()) * Push(input.leftX) + Flat(body->GetForward()) * Push(input.leftY) + kUp * vertical)
                     * Options::flySpeed.Float();
-            ::Rigidbody* rigid = player->Rigid();
-            rigid->SetVelocity(Vector3::Lerp(rigid->GetVelocity(), target, 1.0f - std::exp(-10.0f * DeltaTime())));
+            SetVelocity(Vector3::Lerp(Velocity(), target, Follow(10.0f)) - player->Pull() * DeltaTime());
         }
 
         void VeloFly() {
@@ -269,25 +275,6 @@ namespace Silly::Mods {
                 }
                 previous = touching;
             }
-        }
-
-        Player* scaledOwner = nullptr;
-        Vector3 originalScale;
-
-        void LongArms() {
-            ::Transform* transform = player->GetTransform();
-            if (scaledOwner != player) {
-                scaledOwner = player;
-                originalScale = transform->GetLocalScale();
-            }
-            transform->SetLocalScale(originalScale * Options::armLength.Float());
-            if (HasField("GorillaLocomotion", "baseMaxArmLength")) armFields.Apply(Options::armLength.Float());
-        }
-
-        void RestoreArms() {
-            if (scaledOwner && scaledOwner == player) player->GetTransform()->SetLocalScale(originalScale);
-            scaledOwner = nullptr;
-            armFields.Restore();
         }
 
         Vector3 lastHands[2];
@@ -603,7 +590,7 @@ namespace Silly::Mods {
         AddToggle(Category::kClimbing, "Wall Assist", "Hold grip on a wall to be pulled towards it", WallAssist);
         AddToggle(Category::kSpeed, "Pull Mod", "Hold grip while pushing off to go further", PullMod);
         AddToggle(Category::kClimbing, "No Slip", "Your hands never slide", [] { slipFields.Apply(0.0f); }, {}, [] { slipFields.Restore(); });
-        AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Yourself Settings", LongArms, {}, RestoreArms, {"Size Changer"});
+        Arms::Register();
         Size::Register();
         AddToggle(Category::kSpeed, "Time Changer", "Uses the time scale from Movement Settings",
                   [] { ::Time::SetTimeScale(Options::timeScale.Float()); }, {}, [] { ::Time::SetTimeScale(1.0f); });
@@ -664,6 +651,7 @@ namespace Silly::Mods {
         CarMode::Register();
         Music::Register();
         Room::Register();
+        RoomHost::Register();
         Concert::Register();
         Message::Register();
         Tutorial::Register();
@@ -731,7 +719,7 @@ namespace Silly::Mods {
             ::Transform* head = other->Part("head");
             if (!head || !head->Alive()) continue;
             const Vector3 position = head->GetPosition();
-            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}, MenuUsers::Role(other)});
+            entries.push_back({other->DisplayName(), Vector3::Distance(origin, position), {position.x, position.y, position.z}, MenuUsers::Role(other), RoomHost::NumberOf(other)});
         }
         Runtime::SetPlayers(std::move(entries));
     }
