@@ -70,13 +70,11 @@ namespace Silly::Royale {
 
     ::Transform* Armory::Hand(NetPlayer* owner, bool left) {
         static BNM::Method<Il2CppObject*> hand = NetPlayer::Type().GetMethod("GetHandInteractor", 1);
-        static BNM::Method<Il2CppObject*> anchor = Find("HandInteractor").GetMethod("get_itemAnchor", 0);
-        static BNM::Field<::Transform*> place = Find("AttachedItemAnchor").GetField("pickupLocation");
-        if (!owner || !owner->Alive() || !hand.IsValid() || !anchor.IsValid() || !place.IsValid()) return nullptr;
+        static BNM::Method<::Component*> anchor = Find("HandInteractor").GetMethod("get_itemAnchor", 0);
+        if (!owner || !owner->Alive() || !hand.IsValid() || !anchor.IsValid()) return nullptr;
         Il2CppObject* interactor = hand[owner](left ? 0 : 1);
-        Il2CppObject* slot = interactor ? anchor[interactor]() : nullptr;
-        ::Transform* spot = slot ? place[slot].Get() : nullptr;
-        return spot && spot->Alive() ? spot : nullptr;
+        ::Component* slot = interactor ? anchor[interactor]() : nullptr;
+        return slot && slot->Alive() ? slot->GetTransform() : nullptr;
     }
 
     Armory::~Armory() {

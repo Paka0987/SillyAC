@@ -122,6 +122,7 @@ The owner turns on **Battle Royale** in **Room**, for this room or for every men
 4. Stay inside the jelly ring. It gets smaller, and the jelly hurts.
 5. The last one left wins. After that everyone goes back to the place they came from.
 
+- A match takes up to 10 minutes, or about 7 with four or fewer players.
 - All other mods are off until the match is over. Only the emotes work.
 - Nobody really dies and nobody loses items. The weapons look and sound like the game's, but they only hit inside the match.
 - When you are out, you watch the rest from above.
