@@ -9,6 +9,7 @@
 #include "SpawnPace.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 
 namespace Silly::Prefabs {
@@ -117,6 +118,20 @@ namespace Silly::Prefabs {
             return forward.sqrMagnitude() > 0.0001f ? Quaternion::LookRotation(Vector3::Normalize(forward)) : Quaternion();
         }
 
+        Il2CppObject* FromTable(const std::string& name) {
+            static const BNM::Class type("Fusion", "NetworkPrefabTable");
+            static BNM::Method<Il2CppObject*> config = BNM::Class("Fusion", "NetworkRunner").GetMethod("get_Config", 0);
+            static BNM::Field<Il2CppObject*> tables = BNM::Class("Fusion", "NetworkProjectConfig").GetField("PrefabTable");
+            static BNM::Method<std::uint32_t> find = type.GetMethod("GetId", {"nameOrPath"});
+            static BNM::Method<Il2CppObject*> load = type.GetMethod("Load", 2);
+            Il2CppObject* runner = NetPlayer::Runner();
+            if (!runner || !config.IsValid() || !tables.IsValid() || !find.IsValid() || !load.IsValid()) return nullptr;
+            Il2CppObject* settings = config[runner]();
+            Il2CppObject* table = settings ? tables[settings]() : nullptr;
+            const std::uint32_t id = table ? find[table](BNM::CreateMonoString(name)) : 0;
+            return id ? load[table](id, true) : nullptr;
+        }
+
         const std::string& Picked() { return Data::prefabs[Options::prefab.Int()]; }
     }
 
@@ -176,6 +191,11 @@ namespace Silly::Prefabs {
         static BNM::Method<Il2CppObject*> spawn = Find("PrefabGenerator").GetMethod("SpawnNetworkObject", 3);
         Il2CppObject* sheet = getInstance();
         Il2CppObject* prefab = sheet ? getByName[sheet](BNM::CreateMonoString(name)) : nullptr;
+        if (!prefab && !NetPlayer::Runner()) {
+            Runtime::Notify("Could not spawn " + name, "Join a room first");
+            return nullptr;
+        }
+        if (!prefab) prefab = FromTable(name);
         if (!prefab) {
             Runtime::Notify("Not found", name);
             return nullptr;

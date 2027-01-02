@@ -1,4 +1,5 @@
 #include "Emotes.hpp"
+#include "Arms.hpp"
 #include "BotWalk.hpp"
 #include "CarMode.hpp"
 #include "Categories.hpp"
@@ -14,6 +15,8 @@
 
 #include "XrHands.hpp"
 #include "XrHook.hpp"
+
+#include <android/log.h>
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +45,7 @@ namespace Silly::Emotes {
         constexpr double kPageDelay = 0.25;
         constexpr double kReleaseGrace = 0.2;
         constexpr int kValues = Pack::Motion::kValues;
+        constexpr int kTransforms = 2;
 
         struct Frame {
             Vector3 head;
@@ -447,6 +451,11 @@ namespace Silly::Emotes {
             static inline void (*original)(::Component*, void*) = nullptr;
 
             static void Run(::Component* view, void* method) {
+                Draw(view, method);
+                if constexpr (Index == kTransforms) Arms::Stretch(view);
+            }
+
+            static void Draw(::Component* view, void* method) {
                 const bool active = motion >= 0 && weight > 0.0f && Options::emoteHead.On() && player && player->Alive();
                 ::Transform* camera = active && viewDepth == 0 ? ViewCamera(view) : nullptr;
                 if (!camera) {
@@ -490,6 +499,7 @@ namespace Silly::Emotes {
             static void Install(const char* name) {
                 const auto method = Find("PlayerView").GetMethod(name, 0);
                 if (method.IsValid()) BNM::BasicHook(method, Run, original);
+                if (!original) __android_log_print(ANDROID_LOG_WARN, "SillyAC", "emotes: no hook on PlayerView.%s", name);
             }
         };
 
@@ -640,7 +650,7 @@ namespace Silly::Emotes {
         if (Find("PlayerView").IsValid()) {
             ViewHook<0>::Install("Update");
             ViewHook<1>::Install("LateUpdate");
-            ViewHook<2>::Install("UpdateTransforms");
+            ViewHook<kTransforms>::Install("UpdateTransforms");
         }
         if (!PoseLayout().Ready()) return;
         const auto direct = NetPlayer::Type().GetMethod("UpdateFromInput", 1);

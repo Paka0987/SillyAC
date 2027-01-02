@@ -566,7 +566,11 @@ namespace Silly::Pages {
         std::vector<Row> Content(const std::string& category) {
             if (category == kFavourites) return ModsWhere([](const Mod& mod) { return mod.favourite.load(); });
             if (category == kEnabled) return ModsWhere([](const Mod& mod) { return mod.enabled.load(); });
-            if (category == Category::kItemList) return PickRows(Options::item, "Picks this for Spawn Item");
+            if (category == Category::kItemList) {
+                std::vector<Row> rows = PickRows(Options::item, "Picks this for Spawn Item");
+                std::stable_sort(rows.begin(), rows.end(), [](const Row& left, const Row& right) { return left.label < right.label; });
+                return rows;
+            }
             if (category == Category::kPrefabList) return PickRows(Options::prefab, "Picks this for the prefab mods");
             if (category == kThemes) return PickRows(Options::theme, "Uses this theme");
             if (category == Category::kWaypoints) return WaypointRows();

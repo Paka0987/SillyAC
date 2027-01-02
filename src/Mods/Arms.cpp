@@ -1,7 +1,7 @@
 #include "Arms.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
-#include "Hook.hpp"
+#include "Game.hpp"
 
 #include <algorithm>
 
@@ -33,7 +33,6 @@ namespace Silly::Arms {
         float reach = 0.0f;
 
         void (*oldPose)(void*, Vector3, Quaternion, int, void*) = nullptr;
-        void (*oldTransforms)(void*, void*) = nullptr;
 
         Vector3 Lengthen(::Component* driver, Vector3 position) {
             ::Transform* eyes = head.Get();
@@ -73,25 +72,6 @@ namespace Silly::Arms {
             hand->SetLocalPosition(limb.handRest * stretch);
         }
 
-        void NewTransforms(void* view, void* method) {
-            oldTransforms(view, method);
-            if (length <= 1.0f && !limbs[0].stretched && !limbs[1].stretched) return;
-            static const BNM::Class type = Find("PlayerView");
-            static BNM::Field<bool> own = type.GetField("_isLocalPlayer");
-            static BNM::Field<int> mode = type.GetField("_mode");
-            static BNM::Field<::Component*> avatars = type.GetField("_avatarView");
-            static BNM::Field<::Transform*> left = type.GetField("_handTargetLeft");
-            static BNM::Field<::Transform*> right = type.GetField("_handTargetRight");
-            static BNM::Method<::Component*> skeleton = BNM::Class("AnimalCompany.AvatarSystem", "AvatarView").GetMethod("get_armature", 0);
-            if (!own.IsValid() || !mode.IsValid() || !avatars.IsValid() || !left.IsValid() || !right.IsValid() || !skeleton.IsValid() || !own[view]()) return;
-            ::Component* avatar = avatars[view]();
-            ::Component* armature = avatar && avatar->Alive() ? skeleton[avatar]() : nullptr;
-            if (!armature || !armature->Alive()) return;
-            const bool longer = length > 1.0f && mode[view]() == kTracking;
-            Fit(limbs[0], armature, kLeftHand, left[view](), longer);
-            Fit(limbs[1], armature, kRightHand, right[view](), longer);
-        }
-
         void Update() {
             if (owner != player) {
                 owner = player;
@@ -111,6 +91,24 @@ namespace Silly::Arms {
         }
     }
 
+    void Stretch(void* view) {
+        if (length <= 1.0f && !limbs[0].stretched && !limbs[1].stretched) return;
+        static const BNM::Class type = Find("PlayerView");
+        static BNM::Field<bool> own = type.GetField("_isLocalPlayer");
+        static BNM::Field<int> mode = type.GetField("_mode");
+        static BNM::Field<::Component*> avatars = type.GetField("_avatarView");
+        static BNM::Field<::Transform*> left = type.GetField("_handTargetLeft");
+        static BNM::Field<::Transform*> right = type.GetField("_handTargetRight");
+        static BNM::Method<::Component*> skeleton = BNM::Class("AnimalCompany.AvatarSystem", "AvatarView").GetMethod("get_armature", 0);
+        if (!own.IsValid() || !mode.IsValid() || !avatars.IsValid() || !left.IsValid() || !right.IsValid() || !skeleton.IsValid() || !own[view]()) return;
+        ::Component* avatar = avatars[view]();
+        ::Component* armature = avatar && avatar->Alive() ? skeleton[avatar]() : nullptr;
+        if (!armature || !armature->Alive()) return;
+        const bool longer = length > 1.0f && mode[view]() == kTracking;
+        Fit(limbs[0], armature, kLeftHand, left[view](), longer);
+        Fit(limbs[1], armature, kRightHand, right[view](), longer);
+    }
+
     void Register() {
         Registry::AddToggle(Category::kSelf, "Long Arms", "Uses the arm length from Yourself Settings", Update, {}, Restore).supported = [] {
             return oldPose && HasField("GorillaLocomotion", kReach) && HasField("GorillaLocomotion", kHead);
@@ -121,6 +119,5 @@ namespace Silly::Arms {
         const BNM::Class driver("UnityEngine.SpatialTracking", "TrackedPoseDriver");
         const auto pose = driver.IsValid() ? driver.GetMethod("SetLocalTransform", 3) : BNM::MethodBase();
         if (pose.IsValid()) BNM::BasicHook(pose, NewPose, oldPose);
-        Hook("PlayerView", "UpdateTransforms", 0, NewTransforms, oldTransforms);
     }
 }

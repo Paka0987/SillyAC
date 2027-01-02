@@ -522,7 +522,7 @@ namespace Silly::BotBrain {
     }
 
     bool Harmful(const std::string& id) {
-        for (const char* part : {"grenade", "bomb", "dynamite", "c4", "landmine", "tripwire", "seamine", "boomfish", "explosive", "flashbang", "flamethrower"}) {
+        for (const char* part : {"grenade", "bomb", "dynamite", "c4", "landmine", "tripwire", "seamine", "boomfish", "explosive", "flashbang", "flamethrower", "molotov"}) {
             if (id.find(part) != std::string::npos) return true;
         }
         return false;
