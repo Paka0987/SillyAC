@@ -261,6 +261,11 @@ namespace Silly {
         extern Setting& cleanMicNoise;
         extern Setting& cleanMicLevel;
         extern Setting& allowPushes;
+        extern Setting& petKind;
+        extern Setting& petRarity;
+        extern Setting& petColour;
+        extern Setting& petEyes;
+        extern Setting& petSize;
         extern Setting& wingItem;
         extern Setting& wingColour;
         extern Setting& wingFeathers;

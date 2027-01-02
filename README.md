@@ -34,7 +34,7 @@ The pictures are rendered on a PC from the menu's own code, not taken in a heads
 | Items | Spawn Items, Item Kit, Bags, Item Abilities (Water Shapes, Water Stream, Rain, Flood, Red And Blue, Item Black Hole), Edit Items, Loot, Builder, Goop Builds, Prefabs, Item Lock, Grab Anywhere, Recall Item, Bring My Items, Item Finder |
 | Weapons | Held Weapons (ammo, fire rate, recoil), Endless Revolver, Endless Flare Gun, Arena Guns, Powers (Air Strike, Tracking Missiles, Hollow Purple, Item Domain), Jutsus (Rasengan, Chidori, Fireball, Water Dragon, Shadow Clones, Susanoo, Planetary Devastation and more), Dragon Ball (Super Saiyan, Kamehameha, Ki Blasts, Spirit Bomb, Destructo Disc, Instant Transmission), Powers Hurt Players, Projectile Gun |
 | Experimental | Giant Water Ball, Bot Movement, Sell From Anywhere, Increase Sell Value, Il2Cpp Dump, Dev Mode |
-| Fun | Item Wings, Emotes, Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
+| Fun | Item Wings, Emotes, Pets (any pet follows you, only on your screen), Sound Board with Online Sounds, Music (theremin, ukulele and songs), Rock Printer, Hand Effects, Effect Gun, Sound Button |
 | Silly Bot | A talking bot that listens to voice chat and spawns items or teleports you when asked, and Voice Control for your own mods |
 | Room | Join SILLYAC (the room for everyone with this menu), join any code, a random room or your last room, and leave. As the host you can also lock the room so nobody new gets in, or grant the host to someone else. The owner of the menu also has events and messages here |
 | Online | How many menu users are online, who in your code uses the menu, and update messages |
@@ -91,11 +91,11 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 
 1. **Events Are For** picks who sees it: **This Room** or **Every Menu User** in every room.
 2. The owner stands where the crowd should be, looks to where the show should appear and turns the event on. Pick a flat, open place. In other rooms the show appears around the people there.
-3. A countdown runs, 20 seconds for a room and 45 seconds for everyone. The scenery is 5 to 13 MB and is downloaded once, the first time you see the event.
+3. Everybody who will see the show gets a countdown in front of them, 20 seconds for a room and 45 seconds for everyone, with a tick for the last five. The scenery is 5 to 13 MB and is downloaded once, the first time you see the event.
 4. The map disappears and the show starts, with low gravity. After it the map comes back.
 
 - People who join during the show join in at the right moment. An event for everyone follows you when you change rooms.
-- The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. **Event Music Plays Through My Mic** in **Online** turns yours off.
+- The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. Near the owner it is always the owner's mic. **Event Music Plays Through My Mic** in **Online** turns yours off.
 - The Travis Concert, the Stickman Fight and Silly Lore bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert", "Stickman" and "Fight" or "Silly" and "Lore" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
 - Turning the event off stops it for everyone.
@@ -437,6 +437,8 @@ You need a rooted Quest and Animal Company installed.
 The menu tells you when a newer release is out. Press **Update** then. A game update removes the patch, so press **Patch** again after one. **Unpatch** puts the game's own file back and keeps your menu settings. Other mods in the game's `nativemods` folder are left alone.
 
 **Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. New sounds play the next time you open the emote wheel.
+
+Every emote has a sound there. 30 of them are original tunes made for this menu in the length of the dance: they are not the song the emote is named after.
 
 To use your own sound for an emote, name the file after the emote, like `floss.mp3`, and put it in `EmoteSounds`. Emotes look there first, then in `Sounds`. Emote sounds that an older version put in `Sounds` are moved to `EmoteSounds` for you.
 

@@ -13,6 +13,7 @@
 #include "Concert.hpp"
 #include "Domain.hpp"
 #include "Room.hpp"
+#include "PetShow.hpp"
 #include "Wings.hpp"
 #include "Dumper.hpp"
 #include "Emotes.hpp"
@@ -647,6 +648,7 @@ namespace Silly::Mods {
         RedBlue::Register();
         Projectiles::Register();
         Domain::Register();
+        PetShow::Register();
         Wings::Register();
         CarMode::Register();
         Music::Register();

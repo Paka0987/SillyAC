@@ -46,6 +46,7 @@ namespace Silly::Category {
 
     inline constexpr const char* kFun = "Fun";
     inline constexpr const char* kEmotes = "Emotes";
+    inline constexpr const char* kPets = "Pets";
     inline constexpr const char* kSoundBoard = "Sound Board";
     inline constexpr const char* kOnlineSounds = "Online Sounds";
     inline constexpr const char* kMusic = "Music";
@@ -97,6 +98,7 @@ namespace Silly::Category {
             {kDragonBall, kWeapons},
             {kFun, kTop},
             {kEmotes, kFun},
+            {kPets, kFun},
             {kSoundBoard, kFun},
             {kOnlineSounds, kSoundBoard},
             {kMusic, kFun},
@@ -141,7 +143,7 @@ namespace Silly::Category {
             "Rasengan", "Rasenshuriken", "Chidori", "Fireball Jutsu", "Water Dragon", "Shadow Clones", "Substitution", "Almighty Push", "Susanoo", "Planetary Devastation",
             "Super Saiyan", "Kamehameha", "Ki Blasts", "Spirit Bomb", "Destructo Disc", "Instant Transmission",
             "Item Wings", "Hand Effects", "Effect Gun", "Sound Button", "Laser Pointer",
-            "Emote Wheel", "Stop Emote", "Emote Sounds",
+            "Emote Wheel", "Stop Emote", "Emote Sounds", "Show Any Pet",
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
@@ -184,6 +186,7 @@ namespace Silly::Category {
             {"Dragon Ball", ""},
             {"Wings", ""},
             {"Emotes", ""},
+            {"Pet", ""},
             {"Music", ""},
             {"Rock Printer", ""},
             {"Silly Bot", ""},
@@ -216,6 +219,7 @@ namespace Silly::Category {
             {kDragonBall, "Dragon Ball"},
             {kFun, "Wings"},
             {kEmotes, "Emotes"},
+            {kPets, "Pet"},
             {kMusic, "Music"},
             {kRock, "Rock Printer"},
             {kOnline, "Online"},

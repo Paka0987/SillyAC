@@ -138,6 +138,7 @@ add_library(SillyAC SHARED
         src/Core/Core.cpp
         src/Core/Sha256.cpp
         src/Event/Concert.cpp
+        src/Event/Countdown.cpp
         src/Event/Guard.cpp
         src/Event/Fetch.cpp
         src/Event/Lyrics.cpp
@@ -257,6 +258,7 @@ add_library(SillyAC SHARED
         src/Mods/Music.cpp
         src/Mods/OnlineSounds.cpp
         src/Mods/Others.cpp
+        src/Mods/PetShow.cpp
         src/Mods/Planet.cpp
         src/Mods/RockPlan.cpp
         src/Mods/RockPrinter.cpp

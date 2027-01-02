@@ -267,6 +267,12 @@ namespace Silly {
         Setting& cleanMicLevel = Toggle("Yourself", "clean_mic_level", "Clean Mic Evens Out My Volume", true);
         Setting& allowPushes = Toggle("Yourself", "allow_pushes", "Heart Guns Can Push Me", false);
 
+        Setting& petKind = Choice("Pet", "pet_kind", "Pet", 0, {"Cutie", "Angry Cutie", "Gobbler", "Festive Gobbler", "Festive Green Gobbler", "Festive Red Cutie", "Festive Green Cutie", "Festive Red Gobbler"});
+        Setting& petRarity = Choice("Pet", "pet_rarity", "Pet Rarity", 5, {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"});
+        Setting& petColour = Integer("Pet", "pet_color", "Pet Color", 1, 1, 8);
+        Setting& petEyes = Choice("Pet", "pet_eyes", "Pet Eyes", 0, {"Normal", "Star", "Sparkle", "Heart", "Moon", "Double"});
+        Setting& petSize = Decimal("Pet", "pet_size", "Pet Size", 1.0f, 0.5f, 4.0f, 0.25f);
+
         Setting& wingItem = Choice("Wings", "wing_item", "Wing Item", 0, {"Glow Sticks", "Bones", "Planks", "Metal Rods", "Umbrellas", "Picked Item"});
         Setting& wingColour = Choice("Wings", "wing_color", "Wing Color", 1, {"Normal", "Rainbow", "Blue", "Pink", "Gold", "Red", "Item Settings"});
         Setting& wingFeathers = Integer("Wings", "wing_feathers", "Feathers Per Wing", 8, 4, 14);

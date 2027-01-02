@@ -1,6 +1,7 @@
 #include "Concert.hpp"
 #include "Categories.hpp"
 #include "Core.hpp"
+#include "Countdown.hpp"
 #include "Fetch.hpp"
 #include "Hook.hpp"
 #include "MapHide.hpp"
@@ -20,11 +21,13 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Silly::Concert {
@@ -68,6 +71,8 @@ namespace Silly::Concert {
             Fetch::Files files;
             std::unique_ptr<Stage> stage;
             std::unique_ptr<WordBoard> words;
+            std::unique_ptr<Countdown> countdown;
+            double counted = 0.0;
             MapHide map;
             std::string song;
             bool fetched = false;
@@ -176,6 +181,7 @@ namespace Silly::Concert {
             }
             const double left = -Time(*now);
             __android_log_print(ANDROID_LOG_INFO, kTag, "concert: %s, %s, %s, %.1f s to go", event.name, show.mine ? "mine" : "from the owner", show.everywhere ? "every room" : "this room", left);
+            if (left > Countdown::kShortest) now->countdown = std::make_unique<Countdown>(event.title, left);
             const std::string wait = "Starts in " + std::to_string(static_cast<int>(std::lround(left))) + " seconds";
             const std::string where = show.everywhere ? " for every menu user" : show.mine ? "" : ", stay close to the owner to hear it";
             Runtime::Notify(event.title, left < 1.0 ? "Already running, you join in a moment" : wait + where);
@@ -257,10 +263,19 @@ namespace Silly::Concert {
             const float reach = run.singing ? kNear : kFar;
             std::map<std::uint32_t, Vector3> heads = MenuUsers::Heads();
             heads[me] = player->Head()->GetPosition();
+            const std::map<std::uint32_t, int> roles = Online::Room();
+            const auto place = [&](std::uint32_t id) {
+                const auto role = roles.find(id);
+                const bool owner = id == me ? Online::Role() == Online::kOwner : role != roles.end() && role->second == Online::kOwner;
+                return std::pair(!owner, id);
+            };
+            const std::set<std::uint32_t> wanting = Online::Music();
+            std::vector<std::uint32_t> order(wanting.begin(), wanting.end());
+            std::sort(order.begin(), order.end(), [&](std::uint32_t left, std::uint32_t right) { return place(left) < place(right); });
             std::vector<Vector3> singers;
-            for (const std::uint32_t id : Online::Music()) {
+            for (const std::uint32_t id : order) {
                 const auto head = heads.find(id);
-                if (head == heads.end() || id >= me) continue;
+                if (head == heads.end() || place(id) >= place(me)) continue;
                 if (std::none_of(singers.begin(), singers.end(), [&](const Vector3& other) { return Vector3::Distance(other, head->second) < reach; })) singers.push_back(head->second);
             }
             return std::none_of(singers.begin(), singers.end(), [&](const Vector3& other) { return Vector3::Distance(other, heads[me]) < reach; });
@@ -273,7 +288,10 @@ namespace Silly::Concert {
             Online::SetMusic(able);
             const bool wanted = able && Chosen(run);
             if (wanted == run.singing) run.doubt = time;
-            else if (!able || time - run.doubt > kSure) run.singing = wanted;
+            else if (!able || time - run.doubt > kSure) {
+                run.singing = wanted;
+                __android_log_print(ANDROID_LOG_INFO, kTag, "concert: %s", wanted ? ("my mic plays " + std::filesystem::path(run.song).filename().string()).c_str() : "another mic plays the music");
+            }
             if (run.song.empty()) return;
             if (SoundBoard::Playing(run.song)) {
                 run.busy = false;
@@ -431,6 +449,16 @@ namespace Silly::Concert {
             run.words->Draw(run.centre + board, Scene::Euler(0.0f, run.show.yaw, 0.0f), time, run.visible && time >= times.wordsFrom && time < times.wordsTo, seconds);
         }
 
+        void Count(Running& run) {
+            if (!run.countdown) return;
+            const double left = -Time(run);
+            if (run.ending || left < -Countdown::kStay) return run.countdown.reset();
+            const double clock = Runtime::Now();
+            const auto seconds = static_cast<float>(std::clamp(clock - run.counted, 0.0, 0.1));
+            run.counted = clock;
+            run.countdown->Draw(left, player->Head()->GetPosition(), player->Head()->GetForward(), seconds);
+        }
+
         bool Over(const Running& run) {
             if (run.ending) return !run.visible && run.flash <= 0.0f;
             return run.stage && run.warm > 0.0 && !run.visible && Time(run) >= run.stage->Times().end;
@@ -449,6 +477,8 @@ namespace Silly::Concert {
                 Settle(run);
             }
             Sing(run);
+            const bool still = Runtime::Now() - framed > 0.2;
+            if (still) Count(run);
             if (!run.stage) return;
             run.map.Step();
             if (run.warm == 0.0) return;
@@ -457,7 +487,7 @@ namespace Silly::Concert {
                 run.looked = true;
                 run.map.Look();
             }
-            if (Runtime::Now() - framed > 0.2) ShowFrame(run);
+            if (still) ShowFrame(run);
             Lighten(run, run.stage->Times().gravity);
             Buzz(run, time);
         }
@@ -466,9 +496,12 @@ namespace Silly::Concert {
             oldFrame(self, method);
             if (self != player || !Here()) return;
             Message::Frame();
-            if (!now || now->warm == 0.0) return;
+            if (!now) return;
             framed = Runtime::Now();
-            Safely([] { ShowFrame(*now); });
+            Safely([] {
+                Count(*now);
+                if (now->warm > 0.0) ShowFrame(*now);
+            });
         }
 
         void Answer(Event& event, bool worked, const std::string& problem) {
