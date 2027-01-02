@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Silly.AC</title>
+<meta name="description" content="Try the Silly.AC mod menu for Animal Company in 3D. Spin it, open its pages, flip its switches and try every theme.">
+<meta name="theme-color" content="#0f1220">
+<meta property="og:title" content="Silly.AC">
+<meta property="og:description" content="Try the Animal Company mod menu in 3D. Spin it, open its pages and flip its switches.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header id="top">
+<div class="brand">
+<img src="icon.svg" alt="" width="40" height="40">
+<div>
+<h1>Silly.AC</h1>
+<p>Animal Company mod menu for Quest</p>
+</div>
+</div>
+<nav>
+<button id="sound" type="button" aria-pressed="true">Sound on</button>
+<a href="https://github.com/Paka0987/SillyAC">GitHub</a>
+<a class="main" href="https://github.com/Paka0987/SillyAC/releases/latest">Download</a>
+</nav>
+</header>
+<main>
+<ul id="enabled" aria-label="Enabled mods"></ul>
+<div id="scene">
+<div id="rig"><p id="loading">Loading the menu</p></div>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+</main>
+<footer id="bottom">
+<div class="themes" role="group" aria-label="Theme">
+<button id="before" type="button" aria-label="Theme before">&#8249;</button>
+<span id="theme">Midnight</span>
+<button id="after" type="button" aria-label="Next theme">&#8250;</button>
+</div>
+<p id="help">Drag to spin it. Click to use it. Right-click a mod to favorite it.</p>
+<button id="reset" type="button">Reset view</button>
+</footer>
+</body>
+</html>
