@@ -1,6 +1,8 @@
 #include "CarCrowd.hpp"
 #include "CarDash.hpp"
+#include "CarItems.hpp"
 #include "CarParts.hpp"
+#include "CarPlace.hpp"
 #include "CarWheel.hpp"
 #include "Core.hpp"
 #include "Game.hpp"
@@ -29,9 +31,14 @@ namespace Silly::CarCrowd {
         constexpr float kCabin = 14.0f;
         constexpr std::size_t kMostCars = 3;
         constexpr float kWheelTurn = 5.0f;
+        constexpr float kLoose = 0.1f;
+        constexpr float kLooseSize = 0.35f;
+        constexpr float kLooseSpeed = 0.03f;
+        constexpr float kDegrees = 57.29578f;
 
         struct Piece {
             Ref<::Component> object;
+            Ref<::Transform> place;
             NetObject::Veil veil;
             std::uint32_t id = 0;
         };
@@ -46,7 +53,7 @@ namespace Silly::CarCrowd {
             CarModel model;
             CarDash dash;
             std::list<Piece> pieces;
-            Ref<::Transform> anchor;
+            std::optional<CarPlace::Spot> spot;
             Scene::Pose seat;
             double changed = -10.0;
             double nextFind = 0.0;
@@ -82,8 +89,7 @@ namespace Silly::CarCrowd {
                 if (guest.seen.items != seen.items) {
                     Uncover(guest);
                     guest.pieces.clear();
-                    for (const std::uint32_t id : seen.items) guest.pieces.emplace_back().id = id;
-                    guest.anchor.Set(nullptr);
+                    for (const std::uint32_t id : seen.items) guest.pieces.emplace_back().id = !guest.pieces.empty() && id == seen.items.front() ? 0 : id;
                     guest.nextFind = 0.0;
                 }
             }
@@ -102,22 +108,43 @@ namespace Silly::CarCrowd {
             if (now < guest.nextFind) return;
             guest.nextFind = now + kFindGap;
             for (Piece& piece : guest.pieces) {
-                if (piece.object.Get()) continue;
-                piece.object.Set(NetObject::Find(piece.id));
+                if (piece.id == 0 || piece.place.Get()) continue;
+                ::Component* found = NetObject::Find(piece.id);
+                ::Component* body = found ? found->GetComponentInChildren(::Rigidbody::GetType(), true) : nullptr;
+                piece.object.Set(found);
+                piece.place.Set(body && body->Alive() ? body->GetTransform() : nullptr);
             }
-            if (guest.anchor.Get() || guest.pieces.empty()) return;
-            ::Component* first = guest.pieces.front().object.Get();
-            ::Component* body = first ? first->GetComponentInChildren(::Rigidbody::GetType(), true) : nullptr;
-            if (body && body->Alive()) guest.anchor.Set(body->GetTransform());
         }
 
         bool Locate(Guest& guest) {
-            ::Transform* anchor = guest.anchor.Get();
-            if (!anchor || guest.plan.pieces.empty()) return false;
-            const CarParts::Piece& piece = guest.plan.pieces.front();
-            guest.seat.rotation = anchor->GetRotation() * Back({piece.turn[0], piece.turn[1], piece.turn[2], piece.turn[3]});
-            guest.seat.scale = guest.look.size;
-            guest.seat.position = anchor->GetPosition() - Scene::Turn(guest.seat.rotation, Vector3(piece.at[0], piece.at[1], piece.at[2]) * guest.seat.scale);
+            static std::vector<CarPlace::Mark> marks;
+            marks.clear();
+            const float size = guest.look.size;
+            ::Transform* first = nullptr;
+            const CarParts::Piece* plan = guest.plan.pieces.data();
+            const CarParts::Piece* end = plan + guest.plan.pieces.size();
+            const CarParts::Piece* known = nullptr;
+            for (const Piece& piece : guest.pieces) {
+                if (plan == end) break;
+                const CarParts::Piece& wanted = *plan++;
+                ::Transform* place = wanted.rotor ? nullptr : piece.place.Get();
+                if (!place) continue;
+                const Vector3 seen = place->GetPosition();
+                if (!std::isfinite(seen.x + seen.y + seen.z)) continue;
+                marks.push_back({Vector3(wanted.at[0], wanted.at[1], wanted.at[2]) * size, seen, &wanted == guest.plan.pieces.data()});
+                if (first) continue;
+                first = place;
+                known = &wanted;
+            }
+            if (!first) return false;
+            const float loose = kLoose + kLooseSize * size + kLooseSpeed * std::fabs(guest.now.moves.speed);
+            std::optional<CarPlace::Spot> spot = CarPlace::Find(marks, loose, CarItems::kAside, guest.spot);
+            if (!spot) {
+                const float yaw = guest.spot ? guest.spot->yaw : CarPlace::Heading(first->GetRotation() * Back({known->turn[0], known->turn[1], known->turn[2], known->turn[3]}));
+                spot = CarPlace::Spot{marks.front().seen - Scene::Turn(Scene::Euler(0.0f, yaw * kDegrees, 0.0f), marks.front().at), yaw};
+            }
+            guest.spot = spot;
+            guest.seat = {spot->position, Scene::Euler(0.0f, spot->yaw * kDegrees, 0.0f), size};
             guest.distance = Vector3::Distance(guest.seat.position, player->Head()->GetPosition());
             return true;
         }

@@ -52,6 +52,7 @@ namespace Silly::Concert {
             {"Titanic Concert", "titanic", {"juice", "titanic"}, "Put the song in SillyAC/Sounds, its name needs Juice and Titanic", 165.0, 8.0f, "Starts the Titanic concert, Events Are For picks who sees it. Turn it off to stop it"},
             {"Travis Concert", "travis", {"travis", "concert"}, nullptr, 180.0, 8.0f, "A 40 meter tall Travis dances over everyone, Events Are For picks who sees it. Turn it off to stop it"},
             {"Stickman Fight", "fight", {"stickman", "fight"}, nullptr, 285.0, 4.0f, "Boreal and Cinder fight with ice and lava for 5 minutes, Events Are For picks who sees it. Turn it off to stop it"},
+            {"Silly Lore", "lore", {"silly", "lore"}, nullptr, 235.0, 2.0f, "The story of Silly and this menu, told by Silly Bot, Events Are For picks who sees it. Turn it off to stop it"},
         };
 
         struct Rider {

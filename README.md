@@ -87,6 +87,7 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 - **Titanic Concert** is a three minute concert on the sea. Everyone floats on a piece of ice in front of the ship, with lyrics and fireworks.
 - **Travis Concert** is a three minute show with a 40 meter tall Travis who dances over everyone, with stars, light pillars and a glowing floor.
 - **Stickman Fight** is a five minute fight between two stickmen, Boreal with ice and Cinder with lava. Halfway through, each of them opens a world of their own and the two worlds clash.
+- **Silly Lore** is the four minute story of Silly and this menu, told by Silly Bot. Silly builds the menu, loses it, builds it again and has to fight Blue Star.
 
 1. **Events Are For** picks who sees it: **This Room** or **Every Menu User** in every room.
 2. The owner stands where the crowd should be, looks to where the show should appear and turns the event on. Pick a flat, open place. In other rooms the show appears around the people there.
@@ -95,7 +96,7 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 
 - People who join during the show join in at the right moment. An event for everyone follows you when you change rooms.
 - The music plays through the mics of the menu users, one per group of people who stand together, so players without the menu hear it too. **Event Music Plays Through My Mic** in **Online** turns yours off.
-- The Travis Concert and the Stickman Fight bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert" or with "Stickman" and "Fight" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
+- The Travis Concert, the Stickman Fight and Silly Lore bring their own original music. To use your own, put it in `Sounds` with "Travis" and "Concert", "Stickman" and "Fight" or "Silly" and "Lore" in its name. The Titanic song is not part of this menu: put it in `Sounds` with "Juice" and "Titanic" in its name.
 - The map is only hidden. You can still bump into its walls, and you stay near the place where you stood.
 - Turning the event off stops it for everyone.
 

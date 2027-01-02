@@ -192,7 +192,7 @@ namespace Silly {
         ::Transform* place = nodes[0];
         place->SetPosition(centre);
         place->SetRotation(Scene::Euler(0.0f, yaw, 0.0f));
-        SetGlobal(id, {std::sin(yaw * kRadians), std::cos(yaw * kRadians), 0.0f, 0.0f});
+        SetGlobal(id, {std::sin(yaw * kRadians), std::cos(yaw * kRadians), centre.y, 0.0f});
     }
 
     void Stage::Float(int index, std::optional<Vector3> place) {

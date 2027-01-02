@@ -191,7 +191,10 @@ namespace Silly::CarMode {
             if (!seat.set) Sit(head);
             const Vector3 moved = head.position - seat.head;
             const bool gone = std::hypot(moved.x, moved.z) > kWalkedAway || std::fabs(moved.y) > kStoodUp;
-            if (gone && !steering.Held()) Sit(head);
+            if (gone && !steering.Held()) {
+                seat.head = head.position;
+                steering.LetGo();
+            }
             Pose wheel = WheelPlace(SeatPose());
             wheel.scale = 1.0f;
             std::array<CarWheel::Hand, 2> hands;

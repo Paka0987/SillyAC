@@ -192,6 +192,7 @@ add_library(SillyAC SHARED
         src/Mods/CarModel.cpp
         src/Mods/CarNote.cpp
         src/Mods/CarParts.cpp
+        src/Mods/CarPlace.cpp
         src/Mods/CarMode.cpp
         src/Mods/CarNoises.cpp
         src/Mods/CarRoad.cpp

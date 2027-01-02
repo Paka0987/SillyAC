@@ -14,7 +14,6 @@ namespace Silly::CarItems {
     namespace {
         constexpr float kClose = 0.9f;
         constexpr float kWarning = 0.12f;
-        constexpr float kAside = 3.5f;
         constexpr float kMoving = 1.5f;
         constexpr float kAround = 7.0f;
 
@@ -93,7 +92,7 @@ namespace Silly::CarItems {
     std::vector<std::uint32_t> Ids() {
         std::vector<std::uint32_t> ids;
         if (items.empty() || items.front()->id == 0) return ids;
-        for (const auto& item : items) if (item->id != 0) ids.push_back(item->id);
+        for (const auto& item : items) ids.push_back(item->id != 0 ? item->id : items.front()->id);
         return ids;
     }
 }
