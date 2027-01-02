@@ -438,7 +438,7 @@ The menu tells you when a newer release is out. Press **Update** then. A game up
 
 **Import** only downloads sounds you don't have yet. Your own sounds stay, but a file with the same name as one in `Emote-Sounds` and a different size is replaced. New sounds play the next time you open the emote wheel.
 
-Every emote has a sound there. 30 of them are original tunes made for this menu in the length of the dance: they are not the song the emote is named after.
+Not every emote has a sound there. An emote without one is silent until you add your own.
 
 To use your own sound for an emote, name the file after the emote, like `floss.mp3`, and put it in `EmoteSounds`. Emotes look there first, then in `Sounds`. Emote sounds that an older version put in `Sounds` are moved to `EmoteSounds` for you.
 
