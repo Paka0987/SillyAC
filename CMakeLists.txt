@@ -137,6 +137,7 @@ add_library(SillyAC SHARED
         src/Core/Config.cpp
         src/Core/Core.cpp
         src/Core/Sha256.cpp
+        src/Event/Bundle.cpp
         src/Event/Concert.cpp
         src/Event/Countdown.cpp
         src/Event/Guard.cpp
@@ -144,6 +145,17 @@ add_library(SillyAC SHARED
         src/Event/Lyrics.cpp
         src/Event/MapHide.cpp
         src/Event/Message.cpp
+        src/Event/Royale.cpp
+        src/Event/RoyaleArmory.cpp
+        src/Event/RoyaleBoard.cpp
+        src/Event/RoyaleDrops.cpp
+        src/Event/RoyaleEyes.cpp
+        src/Event/RoyaleField.cpp
+        src/Event/RoyaleFight.cpp
+        src/Event/RoyaleKit.cpp
+        src/Event/RoyalePeople.cpp
+        src/Event/RoyaleShots.cpp
+        src/Event/RoyaleTrip.cpp
         src/Event/Stage.cpp
         src/Event/Timeline.cpp
         src/Event/WordBoard.cpp
@@ -305,6 +317,7 @@ add_library(SillyAC SHARED
         src/Mods/Wings.cpp
         src/Net/Link.cpp
         src/Net/Online.cpp
+        src/Net/RoyaleWire.cpp
         src/Net/Socket.cpp
         src/Plugins/PluginGame.cpp
         src/Plugins/Plugins.cpp

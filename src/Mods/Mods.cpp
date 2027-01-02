@@ -60,6 +60,7 @@
 #include "Rig.hpp"
 #include "RockPrinter.hpp"
 #include "RoomHost.hpp"
+#include "Royale.hpp"
 #include "Size.hpp"
 #include "Survival.hpp"
 #include "Tags.hpp"
@@ -655,6 +656,7 @@ namespace Silly::Mods {
         Room::Register();
         RoomHost::Register();
         Concert::Register();
+        Royale::Register();
         Message::Register();
         Tutorial::Register();
         BlackHole::Register();

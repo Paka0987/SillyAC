@@ -663,7 +663,10 @@ namespace Silly::Emotes {
         const auto supported = [] { return XrHook::IsInstalled(); };
         wheelMod = &Registry::AddToggle(Category::kEmotes, "Emote Wheel", "Hold right B, point at an emote and let go", [] {}, WarnAboutButton, Stop);
         wheelMod->supported = supported;
-        Registry::AddButton(Category::kEmotes, "Stop Emote", "Ends the emote you are doing", Stop).supported = supported;
-        Registry::AddButton(Category::kEmotes, "Emote Sounds", "Shows how many have one. Name your files after the emote", [] { EmoteSounds::ShowFolder(Names); });
+        wheelMod->spared = true;
+        Mod& stop = Registry::AddButton(Category::kEmotes, "Stop Emote", "Ends the emote you are doing", Stop);
+        stop.supported = supported;
+        stop.spared = true;
+        Registry::AddButton(Category::kEmotes, "Emote Sounds", "Shows how many have one. Name your files after the emote", [] { EmoteSounds::ShowFolder(Names); }).spared = true;
     }
 }

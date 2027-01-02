@@ -381,7 +381,7 @@ namespace Silly::Pages {
         }
 
         std::vector<Row> OwnerRows() {
-            std::vector<Row> rows{SettingRow(Options::eventScope), SettingRow(Options::protectEvents), SettingRow(Options::messageScope)};
+            std::vector<Row> rows{SettingRow(Options::eventScope), SettingRow(Options::protectEvents), SettingRow(Options::royalePlay), SettingRow(Options::messageScope)};
             if (Options::messageScope.Int() == Message::kUser) {
                 for (const auto& [id, name] : MenuUsers::InRoom()) {
                     Row row = ActionRow("Message " + name, "Your messages go to this menu user", [id = id] { Message::Pick(id); });

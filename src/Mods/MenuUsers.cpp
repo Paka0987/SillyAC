@@ -5,6 +5,7 @@
 #include "LinePool.hpp"
 #include "Motion.hpp"
 #include "Online.hpp"
+#include "Royale.hpp"
 #include "Room.hpp"
 
 #include <android/log.h>
@@ -233,6 +234,7 @@ namespace Silly::MenuUsers {
     }
 
     void Tick() {
+        if (Royale::Inside()) return ApplyNametag();
         const auto owner = std::find_if(users.begin(), users.end(), [](const User& user) { return user.role == Online::kOwner; });
         ::Transform* ownerHead = owner != users.end() ? HeadOf(*owner) : nullptr;
         if (ownerHead) DrawTheirs(ownerHead->GetPosition());
@@ -269,6 +271,8 @@ namespace Silly::MenuUsers {
     }
 
     std::string RoomKey() { return RoomKeyLocal(); }
+
+    std::uint32_t NumberOf(NetPlayer* other) { return Id(other); }
 
     int Role(NetPlayer* other) {
         const auto found = std::find_if(users.begin(), users.end(), [other](const User& user) { return user.player.Get() == other; });

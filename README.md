@@ -78,7 +78,7 @@ The **Online** page shows how many people are using the menu right now and who i
 - **Event Music Plays Through My Mic** lets your mic play the music of an event for the people around you.
 - **Connect To Menu Server** turns all of this off, and nothing is sent anymore.
 
-The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. While you use Car Mode, it also sends what your car looks like, how its engine runs and which items it is made of, so they can see and hear it. It never sends your name, your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
+The menu connects to `astro-online.astro-online.workers.dev`. It sends a random account number, the menu version, and a scrambled code of the room you are in with your player number in it, so menu users in the same room can find each other. While you use Car Mode, it also sends what your car looks like, how its engine runs and which items it is made of, so they can see and hear it. In a battle royale it also sends your name and where you stand, aim and shoot, so the others in the match can see you. Outside of a match it never sends your name, and it never sends your voice or your game account. Goop builds are uploaded when you save one while you are online. The server sees your IP address like every website does and keeps only a scrambled form of it to stop spam.
 
 ## Events
 
@@ -88,6 +88,7 @@ Shows that everyone with this menu sees at the same moment. Only the owner of th
 - **Travis Concert** is a three minute show with a 40 meter tall Travis who dances over everyone, with stars, light pillars and a glowing floor.
 - **Stickman Fight** is a five minute fight between two stickmen, Boreal with ice and Cinder with lava. Halfway through, each of them opens a world of their own and the two worlds clash.
 - **Silly Lore** is the four minute story of Silly and this menu, told by Silly Bot. Silly builds the menu, loses it, builds it again and has to fight Blue Star.
+- **Battle Royale** drops everyone onto a giant island in the void, and the last monkey left wins. See [Battle Royale](#battle-royale).
 
 1. **Events Are For** picks who sees it: **This Room** or **Every Menu User** in every room.
 2. The owner stands where the crowd should be, looks to where the show should appear and turns the event on. Pick a flat, open place. In other rooms the show appears around the people there.
@@ -110,6 +111,23 @@ So nobody can ruin a show, menu users who are in the same room as the owner cann
 - The owner is not affected. **Protect My Events** in **Room** turns it off or on, also during a show.
 - It only reaches people who have this menu, in build 38 or newer, and are connected to the menu server. It does nothing to players without the menu.
 - While a protected event plays, the menu asks the server if the owner is in your room. For that it sends the scrambled room code, also when **Show Others I Use This Menu** is off. Nobody else gets to see it.
+
+## Battle Royale
+
+The owner turns on **Battle Royale** in **Room**, for this room or for every menu user, like the other events. You get 30 seconds in a room and 50 seconds for everyone, so put your items away. The map is 13 MB and is downloaded once.
+
+1. You ride the Silly Bus over the island. Walk out the back or squeeze both triggers to jump. Look where you want to go, look down to dive, and steer with your left stick.
+2. Touch a chest to open it. Inside are the game's own weapons, shields and food. The color and size of a weapon show how rare it is: **Plain**, **Fresh**, **Shiny**, **Fancy** and **Golden**, from small to big.
+3. Trigger shoots. Grip picks up a weapon or reloads, and the trigger of your other hand changes between your two weapons. The map is on that hand too.
+4. Stay inside the jelly ring. It gets smaller, and the jelly hurts.
+5. The last one left wins. After that everyone goes back to the place they came from.
+
+- All other mods are off until the match is over. Only the emotes work.
+- Nobody really dies and nobody loses items. The weapons look and sound like the game's, but they only hit inside the match.
+- When you are out, you watch the rest from above.
+- The owner watches from a flying throne, or plays along with **Play In My Battle Royale**.
+- **Sit Out** in **Room** keeps you out of the match, or brings you back from it.
+- Up to 60 people can play. If only one person plays, five training dummies fill the island.
 
 ## Messages from the owner
 

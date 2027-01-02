@@ -44,6 +44,7 @@
 #include "RockPrinter.hpp"
 #include "Room.hpp"
 #include "RoomHost.hpp"
+#include "Royale.hpp"
 #include "Protection.hpp"
 #include "Socket.hpp"
 #include "SpawnGuard.hpp"
@@ -214,6 +215,7 @@ namespace {
         Experimental::Tick();
         MenuUsers::Tick();
         Concert::Tick();
+        Royale::Tick();
         Labels::Tick();
         Game::TickEffects();
         const double menuStart = Runtime::Now();

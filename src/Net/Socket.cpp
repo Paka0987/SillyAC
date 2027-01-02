@@ -158,6 +158,12 @@ namespace Silly::Net {
         Run(env, "java/io/OutputStream", body->output, "flush", "()V");
     }
 
+    void Socket::SetWait(int milliseconds) {
+        JNIEnv* env = Env();
+        const Frame frame(env);
+        Run(env, "java/net/Socket", body->socket, "setSoTimeout", "(I)V", static_cast<jint>(milliseconds));
+    }
+
     bool Socket::Read(std::string& into) {
         JNIEnv* env = Env();
         const Frame frame(env);

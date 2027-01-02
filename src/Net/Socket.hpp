@@ -23,6 +23,7 @@ namespace Silly::Net {
 
         void Write(const std::string& bytes);
         bool Read(std::string& into);
+        void SetWait(int milliseconds);
 
     private:
         struct Body;

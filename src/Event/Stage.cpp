@@ -4,92 +4,28 @@
 
 #include <algorithm>
 #include <cmath>
-#include <set>
 #include <stdexcept>
 #include <string>
 
 namespace Silly {
     using namespace Game;
-    using BNM::Structures::Mono::Array;
-    using BNM::Structures::Unity::Vector4;
 
     namespace {
         constexpr float kRadians = 0.01745329f;
-
-        BNM::Class Engine(const char* name) { return BNM::Class("UnityEngine", name); }
-
-        BNM::Method<Il2CppObject*>& Opener() {
-            static BNM::Method<Il2CppObject*> method = Engine("AssetBundle").GetMethod("LoadFromFileAsync", 1);
-            return method;
-        }
-
-        BNM::Method<Il2CppObject*>& Loader() {
-            static BNM::Method<Il2CppObject*> method = Engine("AssetBundle").GetMethod("LoadAssetAsync", 2);
-            return method;
-        }
-
-        BNM::Method<::AssetBundle*>& Opened() {
-            static BNM::Method<::AssetBundle*> method = Engine("AssetBundleCreateRequest").GetMethod("get_assetBundle", 0);
-            return method;
-        }
-
-        BNM::Method<UnityObject*>& Loaded() {
-            static BNM::Method<UnityObject*> method = Engine("AssetBundleRequest").GetMethod("get_asset", 0);
-            return method;
-        }
-
-        BNM::Method<Array<BNM::Types::byte>*>& Bytes() {
-            static BNM::Method<Array<BNM::Types::byte>*> method = Engine("TextAsset").GetMethod("get_bytes", 0);
-            return method;
-        }
-
-        bool Done(const Pin& request) {
-            static BNM::Method<bool> method = Engine("AsyncOperation").GetMethod("get_isDone", 0);
-            return request.Get() && method[request.Get()]();
-        }
-
-        void SetGlobal(int id, const Vector4& value) {
-            static BNM::Method<void> method = Engine("Shader").GetMethod("SetGlobalVector", {"nameID", "value"});
-            method(id, value);
-        }
-
-        int Id(const char* name) {
-            static BNM::Method<int> method = Engine("Shader").GetMethod("PropertyToID", 1);
-            return method(BNM::CreateMonoString(name));
-        }
-
-        template <typename T>
-        std::vector<T*> Children(::GameObject* made, BNM::MonoType* type, Pin& held) {
-            static BNM::Method<Array<T*>*> method = ::GameObject::GetClass().GetMethod("GetComponentsInChildren", {"type", "includeInactive"});
-            Array<T*>* found = method[made](type, true);
-            held.Set(found);
-            if (!found) return {};
-            const auto list = found->ToVector();
-            return {list.begin(), list.end()};
-        }
 
         void SetShape(::SkinnedMeshRenderer* face, int shape, float weight) {
             static const EngineCall<void(int, float)> set("SkinnedMeshRenderer", "SetBlendShapeWeight");
             set(face, shape, weight);
         }
-
-        void Close(::AssetBundle* bundle) {
-            static BNM::Method<void> method = Engine("AssetBundle").GetMethod("Unload", 1);
-            if (bundle && bundle->Alive()) method[bundle](true);
-        }
     }
 
-    bool Stage::Supported() { return Opener().IsValid() && Loader().IsValid() && Opened().IsValid() && Loaded().IsValid() && Bytes().IsValid(); }
-
-    Stage::Stage(const std::filesystem::path& file) { opening.Set(Opener()(BNM::CreateMonoString(file.string()))); }
+    Stage::Stage(const std::filesystem::path& file) : bundle(file, "timeline") {}
 
     Stage::~Stage() {
         try {
             if (times) Light(0.0f, false, 0.0f);
             if (::GameObject* made = root.Get()) made->SetActive(false);
             root.Destroy();
-            if (!bundle.Get() && opening.Get()) bundle.Set(Opened()[opening.Get()]());
-            Close(bundle.Get());
         } catch (...) {
             Runtime::Notify("Event", "The scenery could not be cleared, restart the game");
         }
@@ -97,30 +33,16 @@ namespace Silly {
 
     bool Stage::Load() {
         if (times) return true;
-        if (!bundle.Get()) {
-            if (!Done(opening)) return false;
-            ::AssetBundle* opened = Opened()[opening.Get()]();
-            if (!opened || !opened->Alive()) throw std::runtime_error("The event file could not be opened");
-            bundle.Set(opened);
-            loading.Set(Loader()[opened](BNM::CreateMonoString("show"), ::GameObject::GetType()));
-            reading.Set(Loader()[opened](BNM::CreateMonoString("timeline"), Engine("TextAsset").GetMonoType()));
-            return false;
-        }
-        if (!Done(loading) || !Done(reading)) return false;
+        if (!bundle.Load()) return false;
         Build();
         return true;
     }
 
     void Stage::Build() {
-        UnityObject* original = Loaded()[loading.Get()]();
-        UnityObject* text = Loaded()[reading.Get()]();
-        if (!original || !original->Alive() || !text || !text->Alive()) throw std::runtime_error("The event file is damaged");
-        Array<BNM::Types::byte>* bytes = Bytes()[text]();
-        auto next = std::make_unique<Timeline>(std::string(reinterpret_cast<const char*>(bytes->GetData()), static_cast<std::size_t>(bytes->GetSize())));
-        auto* made = reinterpret_cast<::GameObject*>(::GameObject::Instantiate(original));
+        auto next = std::make_unique<Timeline>(bundle.Words());
+        ::GameObject* made = bundle.Make();
         root.Set(made);
-        ::GameObject::DontDestroyOnLoad(made);
-        CheckShaders(made);
+        Bundle::Check(made);
         nodes = Children<::Transform>(made, ::Transform::GetType(), held);
         std::uint32_t names = Timeline::kNoNames;
         for (std::size_t i = 1; i < nodes.size(); ++i) {
@@ -147,19 +69,6 @@ namespace Silly {
         Light(0.0f, false, 0.0f);
     }
 
-    void Stage::CheckShaders(::GameObject* made) {
-        static const EngineCall<::Material*()> material("Renderer", "get_sharedMaterial");
-        static const EngineCall<bool()> usable("Shader", "get_isSupported");
-        Pin renderers;
-        std::set<::Shader*> checked;
-        for (::Renderer* renderer : Children<::Renderer>(made, ::Renderer::GetType(), renderers)) {
-            ::Material* painted = material(renderer);
-            ::Shader* shader = painted && painted->Alive() ? painted->GetShader() : nullptr;
-            if (!checked.insert(shader).second) continue;
-            if (!shader || !usable(shader)) throw std::runtime_error("This headset can't show the event");
-        }
-    }
-
     void Stage::Switch(Part& part, bool on) {
         ::GameObject* object = part.object.Get();
         if (part.on == on || !object) return;
@@ -184,7 +93,7 @@ namespace Silly {
     }
 
     void Stage::Place(Vector3 next, float yaw) {
-        static const int id = Id("_SillyStage");
+        static const int id = Shaders::Id("_SillyStage");
         if (placed && next == centre && yaw == turn) return;
         placed = true;
         centre = next;
@@ -192,7 +101,7 @@ namespace Silly {
         ::Transform* place = nodes[0];
         place->SetPosition(centre);
         place->SetRotation(Scene::Euler(0.0f, yaw, 0.0f));
-        SetGlobal(id, {std::sin(yaw * kRadians), std::cos(yaw * kRadians), centre.y, 0.0f});
+        Shaders::Set(id, {std::sin(yaw * kRadians), std::cos(yaw * kRadians), centre.y, 0.0f});
     }
 
     void Stage::Float(int index, std::optional<Vector3> place) {
@@ -212,7 +121,7 @@ namespace Silly {
     }
 
     void Stage::Light(float time, bool visible, float flash) {
-        static const int id = Id("_SillyShow");
-        SetGlobal(id, {time, visible ? 1.0f : 0.0f, Scene::Linear() ? 1.0f : 0.0f, flash});
+        static const int id = Shaders::Id("_SillyShow");
+        Shaders::Set(id, {time, visible ? 1.0f : 0.0f, Scene::Linear() ? 1.0f : 0.0f, flash});
     }
 }

@@ -33,6 +33,7 @@ namespace Silly::Net {
         void Send(const std::string& text);
         void Ping();
         std::vector<std::string> Receive();
+        void SetWait(int milliseconds) { socket.SetWait(milliseconds); }
         double LastHeard() const { return heard; }
 
     private:

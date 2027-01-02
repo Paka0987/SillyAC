@@ -85,6 +85,9 @@ namespace Silly::Online {
     void ProtectShow(bool on, Told done);
     void StandIn(const std::string& room);
     bool Protected();
+    void Tell(const std::string& message);
+    void Question(const std::string& message, Told done);
+    void SetHurry(bool on);
     std::uint32_t Me();
     std::string MyRoom();
     void SetMusic(bool on);

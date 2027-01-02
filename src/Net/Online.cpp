@@ -1,12 +1,13 @@
 #include "Online.hpp"
 #include "Core.hpp"
+#include "JsonRead.hpp"
 #include "Link.hpp"
-
-#include <json.hpp>
+#include "RoyaleParse.hpp"
 
 #include <android/log.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -17,7 +18,7 @@
 #include <thread>
 
 namespace Silly::Online {
-    using nlohmann::json;
+    using namespace Json;
 
     namespace {
         constexpr Net::Address kServer{"astro-online.astro-online.workers.dev", 443, true};
@@ -28,7 +29,7 @@ namespace Silly::Online {
         constexpr double kPingGap = 25.0;
         constexpr double kSilence = 70.0;
         constexpr std::size_t kOwnerKey = 156;
-        constexpr int kEvents = 3;
+        constexpr int kEvents = 4;
         constexpr double kFreshStart = 120.0;
         constexpr double kGrace = 300.0;
         constexpr double kOpenGap = 90.0;
@@ -38,6 +39,8 @@ namespace Silly::Online {
         constexpr std::size_t kMostCarItems = 48;
         constexpr double kGuardGap = 10.0;
         constexpr double kGuardGone = 15.0;
+        constexpr int kCalmWait = 250;
+        constexpr int kQuickWait = 40;
 
         using Answer = std::function<void(const json&)>;
 
@@ -93,29 +96,7 @@ namespace Silly::Online {
         Shield shield;
         std::optional<OpenRoom> open;
         double openAt = 0.0;
-
-        std::string Text(const json& from, const char* key) {
-            return from.is_object() && from.contains(key) && from[key].is_string() ? from[key].get<std::string>() : "";
-        }
-
-        std::int64_t Number(const json& from, const char* key) {
-            return from.is_object() && from.contains(key) && from[key].is_number_integer() ? from[key].get<std::int64_t>() : 0;
-        }
-
-        float Real(const json& from, const char* key) { return from.is_object() && from.contains(key) && from[key].is_number() ? from[key].get<float>() : 0.0f; }
-
-        bool Yes(const json& from, const char* key, bool other) { return from.is_object() && from.contains(key) && from[key].is_boolean() ? from[key].get<bool>() : other; }
-
-        json Part(const json& from, const char* key) { return from.is_object() && from.contains(key) ? from[key] : json(); }
-
-        template <typename T>
-        std::vector<T> Numbers(const json& from, const char* key, std::size_t most) {
-            std::vector<T> numbers;
-            const json list = Part(from, key);
-            if (!list.is_array() || list.size() > most) return numbers;
-            for (const json& number : list) numbers.push_back(number.is_number_integer() ? static_cast<T>(number.get<std::int64_t>()) : T{});
-            return numbers;
-        }
+        std::atomic<bool> hurry{false};
 
         bool Worked(const json& answer) { return answer.is_object() && answer.contains("ok") && answer["ok"] == true; }
 
@@ -319,6 +300,7 @@ namespace Silly::Online {
             else if (kind == "guard") TakeGuard(message);
             else if (kind == "car") TakeCar(message);
             else if (kind == "car_live") TakeCarLive(message);
+            else if (kind.starts_with("rb")) RoyaleWire::Take(message);
             else if (kind == "result") Finish(message);
             else if (kind == "message") TakeMessage(Text(message, "text"));
             else if (kind == "build") ShowNewest(ReadRelease(message));
@@ -376,7 +358,12 @@ namespace Silly::Online {
             std::string askedRoom;
             double nextGuard = 0.0;
             double nextPing = Runtime::Now() + kPingGap;
+            bool quick = false;
             while (Options::menuOnline.On()) {
+                if (quick != hurry.load()) {
+                    quick = !quick;
+                    link.SetWait(quick ? kQuickWait : kCalmWait);
+                }
                 for (const std::string& text : link.Receive()) {
                     Handle(text, claimed);
                     if (!Connected()) continue;
@@ -575,6 +562,17 @@ namespace Silly::Online {
         std::scoped_lock guard(lock);
         if (connected) outbox.push_back(spot.dump());
     }
+
+    void Tell(const std::string& message) {
+        std::scoped_lock guard(lock);
+        if (connected) outbox.push_back(message);
+    }
+
+    void Question(const std::string& message, Told done) {
+        Ask(json::parse(message), [done = std::move(done)](const json& answer) { done(Worked(answer), Worked(answer) ? "" : Problem(answer)); });
+    }
+
+    void SetHurry(bool on) { hurry = on; }
 
     std::uint32_t Me() {
         std::scoped_lock guard(lock);

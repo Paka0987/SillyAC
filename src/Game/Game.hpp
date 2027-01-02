@@ -67,10 +67,13 @@ namespace Silly::Game {
         float Scale();
         void SetScale(float value);
         void Teleport(Vector3 position);
+        void Place(Vector3 feet, Vector3 facing);
+        void Shift(Vector3 way);
         void Turn(float degrees);
         bool Climbing();
         bool ViewLocked();
         bool Held();
+        bool Dead();
         std::optional<BodyBox> Measure();
     };
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Game.hpp"
+#include "Bundle.hpp"
 #include "Timeline.hpp"
 
 #include <array>
@@ -15,8 +15,6 @@ namespace Silly {
     class Stage {
     public:
         static constexpr int kFloes = 10;
-
-        static bool Supported();
 
         explicit Stage(const std::filesystem::path& file);
         ~Stage();
@@ -46,13 +44,9 @@ namespace Silly {
         };
 
         void Build();
-        void CheckShaders(::GameObject* made);
         void Switch(Part& part, bool on);
 
-        Game::Pin opening;
-        Game::Pin loading;
-        Game::Pin reading;
-        Game::Ref<::AssetBundle> bundle;
+        Bundle bundle;
         Game::Ref<::GameObject> root;
         Game::Pin held;
         std::vector<::Transform*> nodes;
