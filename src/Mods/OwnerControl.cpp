@@ -83,6 +83,11 @@ namespace Silly::OwnerControl {
         void GrantCoolPerson() { Grant(6, "Cool Person"); }
 
         void Apply(const std::string& by, const std::string& payload) {
+            if (payload == "quit") {
+                Runtime::Notify("Owner", by + " closed your app");
+                ::Application::Quit();
+                return;
+            }
             const std::string prefix = "set:";
             if (payload.compare(0, prefix.size(), prefix) != 0) return;
             const std::string rest = payload.substr(prefix.size());
