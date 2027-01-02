@@ -10,7 +10,7 @@ namespace Silly {
     inline const std::vector<std::string> kGunNames = {
             "Laser Pointer", "Teleport Gun", "Fly Towards Gun", "Item Gun", "Effect Gun", "Prefab Gun", "Prefab Delete Gun",
             "Random Item Gun", "Projectile Gun", "Builder Mode", "Air Strike", "Tracking Missiles", "Loot Gun", "Rig Gun", "Rock Printer",
-            "Delete Items Gun", "Steal Item Gun", "Launch Gun",
+            "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Menu User App Quit Gun",
     };
 
     class Gun {

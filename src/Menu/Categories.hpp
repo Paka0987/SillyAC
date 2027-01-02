@@ -149,7 +149,7 @@ namespace Silly::Category {
             "Play Theremin", "Play Ukulele", "Song Player",
             "Rock Printer", "Undo Print",
             "Silly Bot", "Voice Control", "Test Voice",
-            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User",
+            "Powers Hurt Players", "Unlock All Cosmetics", "Delete Items Gun", "Steal Item Gun", "Launch Gun", "Menu User App Quit Gun", "Item Protection", "Anti Mute", "Anti Voice Chat Ban", "Join Random Menu User",
             "Owner Pick Target", "Owner Turn Mod On", "Owner Turn Mod Off", "Owner Grant Beta Tester", "Owner Grant Event Host", "Owner Grant Admin", "Owner Grant VIP", "Owner Grant Cool Person", "Owner Remove Role",
             "Whitelist Spawn Picked Item At Hand", "Whitelist Spawn Picked Prefab At Hand", "Whitelist Play Picked Effect At Hand", "Whitelist Light Fire At Hand", "Whitelist Blast At Hand", "Whitelist Splash At Hand", "Whitelist Smoke Puff At Hand", "Whitelist Smoke Burst At Hand", "Whitelist Fire Projectile From Hand",
             "Giant Water Ball", "Bot Movement", "Bag Of Held Item", "Item Kit Bag", "Increase Sell Value", "Sell From Anywhere", "Dev Mode", "Il2Cpp Dump",

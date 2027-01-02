@@ -6,7 +6,9 @@
 #include "Gun.hpp"
 #include "Hurt.hpp"
 #include "Loot.hpp"
+#include "MenuUsers.hpp"
 #include "Mods.hpp"
+#include "Online.hpp"
 #include "Prefabs.hpp"
 #include "Weapons.hpp"
 
@@ -22,6 +24,9 @@ namespace Silly::ItemGuns {
         Gun deleteGun;
         Gun stealGun;
         Gun launchGun;
+        Gun quitGun;
+
+        bool IsOwner() { return Online::Role() == Online::kOwner; }
 
         std::unordered_map<void*, double> deletePending;
 
@@ -148,6 +153,27 @@ namespace Silly::ItemGuns {
             else item->GetTransform()->SetPosition(target);
         }
 
+        void ShootQuit(const RaycastHit& hit) {
+            NetPlayer* target = FindPlayer(hit);
+            if (!target) target = NearestPlayer(hit.point, kReach);
+            if (!target) {
+                Runtime::Notify("Menu User App Quit Gun", "Aim at a menu user");
+                return;
+            }
+            const std::uint32_t net = MenuUsers::NumberOf(target);
+            if (!net) {
+                Runtime::Notify("Menu User App Quit Gun", "That player is not a menu user");
+                return;
+            }
+            std::string name = target->DisplayName();
+            if (name.empty()) name = "menu user";
+            const std::string room = MenuUsers::RoomKey();
+            Online::OwnerPoke(net, room, "quit", [name](bool worked, const std::string& problem) {
+                if (worked) Runtime::Notify("Menu User App Quit Gun", "Closing app for " + name);
+                else Runtime::Notify("Menu User App Quit Gun", problem);
+            });
+        }
+
         void ShootLaunch(const RaycastHit& hit) {
             const Vector3 direction = Vector3::Normalize(hit.point - player->Head()->GetPosition() + Vector3(0.0f, 0.5f, 0.0f));
             const float strength = Options::launchForce.Float();
@@ -193,5 +219,10 @@ namespace Silly::ItemGuns {
                   [] { launchGun.Tick(Options::launchRepeat.Float(), ShootLaunch); }, {},
                   [] { launchGun.Hide(); }, kGunNames)
                 .supported = LaunchSupported;
+        Mod& quitMod = AddToggle(Category::kWeapons, "Menu User App Quit Gun",
+                  "Owner only. Aim at a menu user and pull the trigger to close their app",
+                  [] { quitGun.Tick(kCooldown, ShootQuit); }, {},
+                  [] { quitGun.Hide(); }, kGunNames);
+        quitMod.shown = IsOwner;
     }
 }
